@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
 from app.models.artifact import Artifact
 from app.models.remark import (
@@ -33,7 +34,6 @@ from app.models.remark import (
     Remark,
 )
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.repositories.remark import RemarkRepository
 from app.schemas.artifact import ArtifactPatch, ArtifactRead
 from app.schemas.remark import (
@@ -56,18 +56,6 @@ FIELD_PROMPTS = {
 # Fields teachers are allowed to comment on. Students can comment on all.
 TEACHER_COMMENTABLE_ROLES = {"teacher", "admin"}
 
-
-async def _load_project_or_404(
-    project_id: UUID, ctx: TenantContext, db: AsyncSession
-):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 # Default empty payloads for known artifact kinds. When a project
@@ -141,7 +129,7 @@ async def get_artifact(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_artifact_or_404(project_id, kind, ctx, db)
     return artifact
 
@@ -162,7 +150,7 @@ async def patch_artifact(
 
     If the artifact is locked, rejects the write with 423 Locked.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_artifact_or_404(project_id, kind, ctx, db)
 
     if artifact.is_locked:
@@ -189,7 +177,7 @@ async def lock_artifact(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_artifact_or_404(project_id, kind, ctx, db)
 
     if artifact.is_locked:
@@ -221,7 +209,7 @@ async def unlock_artifact(
 
     Only the project owner or a teacher/admin can unlock.
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
     artifact = await _load_artifact_or_404(project_id, kind, ctx, db)
 
     is_owner = project.owner_id == ctx.user_id
@@ -247,7 +235,7 @@ async def list_remarks(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     repo = RemarkRepository(db, ctx)
     return await repo.list_for_project(project_id)
 
@@ -263,7 +251,7 @@ async def create_remark(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     # Find the current artifact for the project. For now we look up by
     # the phase the project is in — Idea phase → lean_canvas.
@@ -310,7 +298,7 @@ async def delete_remark(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     repo = RemarkRepository(db, ctx)
     remark = await repo.get_by_id(remark_id)
     if remark is None:
@@ -345,7 +333,7 @@ async def critique_field(
 
     The critique is stored as a Remark with author_role="ai".
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_artifact_or_404(project_id, kind, ctx, db)
 
     field_path = payload.field_path
@@ -398,6 +386,6 @@ async def list_artifact_versions(
     db: AsyncSession = Depends(get_tenant_db),
 ):
     """Return all versions of an artifact, newest first."""
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     repo = ArtifactRepository(db, ctx)
     return await repo.list_versions(project_id, kind)

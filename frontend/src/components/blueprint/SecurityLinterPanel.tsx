@@ -20,6 +20,7 @@ import {
   lintBlueprint,
 } from "@/lib/blueprint-api";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   projectId: string;
 }
@@ -102,12 +103,11 @@ export function SecurityLinterPanel({ projectId }: Props) {
             auth on mutations, direct DB access from the frontend, public
             endpoints without rate limits.
           </p>
-          <button
-            onClick={runLint}
-            className="w-full inline-flex items-center justify-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-slate-800 transition"
-          >
+          <Button variant="dark" size="sm"
+      onClick={runLint}
+      className="w-full px-4 py-2">
             Run security check
-          </button>
+          </Button>
         </>
       )}
 
@@ -175,13 +175,11 @@ export function SecurityLinterPanel({ projectId }: Props) {
             </ul>
           )}
 
-          <button
-            onClick={runLint}
-            disabled={loading}
-            className="text-xs text-terracotta-600 hover:text-terracotta-700 font-medium"
-          >
+          <Button variant="link" size="inline"
+      onClick={runLint}
+      disabled={loading}>
             Re-run
-          </button>
+          </Button>
         </div>
       )}
 
@@ -220,12 +218,11 @@ export function SecurityLinterPanel({ projectId }: Props) {
             <p className="text-xs text-terracotta-900 leading-relaxed whitespace-pre-wrap">
               {critique}
             </p>
-            <button
-              onClick={runCritique}
-              className="mt-2 text-[10px] text-terracotta-600 hover:text-terracotta-700 font-medium"
-            >
+            <Button variant="link" size="inline"
+       onClick={runCritique}
+       className="mt-2 text-[10px]">
               Ask again
-            </button>
+            </Button>
           </div>
         )}
       </div>

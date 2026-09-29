@@ -16,6 +16,7 @@ class PlanRead(BaseModel):
 
     id: UUID
     slug: str
+    plan_group: str
     name: str
     description: str | None
     price_cents: int

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.critical_path import (
     TaskGraphError,
     compute_critical_path,
@@ -17,7 +18,6 @@ from app.core.critical_path import (
 from app.core.tenant_context import TenantContext
 from app.models.artifact import Artifact
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.schemas.plan import (
     CriticalPathResponse,
     DependencyCreate,
@@ -36,16 +36,6 @@ router = APIRouter()
 
 KIND = "task_graph"
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _load_or_create_artifact(
@@ -211,7 +201,7 @@ async def get_plan(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     graph = _parse_graph(artifact)
     return _enrich_graph(graph)
@@ -224,7 +214,7 @@ async def update_plan_meta(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -249,7 +239,7 @@ async def add_task(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -277,7 +267,7 @@ async def update_task(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -308,7 +298,7 @@ async def delete_task(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -335,7 +325,7 @@ async def add_dependency(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -378,7 +368,7 @@ async def remove_dependency(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -405,7 +395,7 @@ async def get_critical_path(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     graph = _parse_graph(artifact)
 
@@ -432,7 +422,7 @@ async def get_plan_detailed(
     Plan response enriched with schedule summary — used by the
     diagram view.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     graph = _parse_graph(artifact)
     enriched = _enrich_graph(graph)
@@ -452,7 +442,7 @@ async def reorder_tasks(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 

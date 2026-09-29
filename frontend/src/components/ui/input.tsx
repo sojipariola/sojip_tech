@@ -1,22 +1,44 @@
-import * as React from "react"
+import * as React from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
+import { fieldBase, fieldSize, type FieldSize } from "./field-styles";
+import { FieldShell, describedBy, useFieldIds, type FieldProps } from "./field";
 
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
-  ({ className, type, ...props }, ref) => {
-    return (
+export interface InputProps
+  extends Omit<React.ComponentProps<"input">, "size">,
+    FieldProps {
+  size?: FieldSize;
+}
+
+/**
+ * The single text input. Give it `label`/`error`/`hint` and it renders the
+ * whole labelled field (with aria wiring); give it none and it's just the
+ * control, for use inside a layout you've built yourself.
+ */
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ label, error, hint, size = "default", className, id, name, type, ...rest }, ref) => {
+    const ids = useFieldIds(id, name);
+    const withField = Boolean(label || error || hint);
+    const control = (
       <input
-        type={type}
-        className={cn(
-          "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-          className
-        )}
         ref={ref}
-        {...props}
+        id={ids.controlId}
+        name={name}
+        type={type}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(ids, { error, hint }, rest["aria-describedby"])}
+        className={cn(fieldBase, fieldSize[size], !withField && className)}
+        {...rest}
       />
-    )
+    );
+    if (!withField) return control;
+    return (
+      <FieldShell {...ids} label={label} error={error} hint={hint} className={className}>
+        {control}
+      </FieldShell>
+    );
   }
-)
-Input.displayName = "Input"
+);
+Input.displayName = "Input";
 
-export { Input }
+export { Input };

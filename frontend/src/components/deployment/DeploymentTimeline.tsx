@@ -20,6 +20,7 @@ import {
   TARGET_META,
 } from "@/lib/deployment-api";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   deployments: Deployment[];
   refreshingId: string | null;
@@ -198,19 +199,18 @@ export function DeploymentTimeline({
                 {/* Actions */}
                 <div className="flex items-center gap-1 shrink-0">
                   {d.url && (
-                    <button
-                      onClick={() => onRefreshHealth(d.id)}
-                      disabled={refreshingId === d.id}
-                      className="p-1.5 text-slate-400 hover:text-slate-700 transition"
-                      title="Re-run health check"
-                    >
+                    <Button variant="ghost" size="icon-sm"
+           onClick={() => onRefreshHealth(d.id)}
+           disabled={refreshingId === d.id}
+           
+           title="Re-run health check">
                       <RefreshCw
                         className={clsx(
                           "w-3.5 h-3.5",
                           refreshingId === d.id && "animate-spin"
                         )}
                       />
-                    </button>
+                    </Button>
                   )}
 
                   {isRollbackCandidate && (

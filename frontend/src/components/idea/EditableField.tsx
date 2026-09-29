@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Check, Loader2, Pencil, Sparkles, X } from "lucide-react";
 import clsx from "clsx";
 
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 interface Props {
   label: string;
   prompt: string;
@@ -93,14 +95,13 @@ export function EditableField({
           )}
 
           {!locked && mode === "read" && (
-            <button
-              type="button"
-              onClick={startEdit}
-              className="text-slate-400 hover:text-slate-700 transition p-1 rounded"
-              title="Edit"
-            >
+            <Button variant="ghost" size="icon-sm"
+       type="button"
+       onClick={startEdit}
+       
+       title="Edit">
               <Pencil className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -117,40 +118,38 @@ export function EditableField({
         </div>
       ) : (
         <div className="space-y-3">
-          <textarea
+          <Textarea
             autoFocus
             rows={4}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 resize-none leading-relaxed"
+            className="w-full resize-none leading-relaxed"
           />
           {error && (
             <p className="text-xs text-red-600">{error}</p>
           )}
           <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={cancelEdit}
-              disabled={saving}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg transition disabled:opacity-50"
-            >
+            <Button variant="ghost" size="sm"
+       type="button"
+       onClick={cancelEdit}
+       disabled={saving}
+       className="gap-1">
               <X className="w-3.5 h-3.5" />
               Cancel
-            </button>
-            <button
-              type="button"
-              onClick={commit}
-              disabled={saving}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-terracotta-600 text-white hover:bg-terracotta-700 rounded-lg transition disabled:opacity-50"
-            >
+            </Button>
+            <Button size="sm"
+       type="button"
+       onClick={commit}
+       disabled={saving}
+       className="gap-1">
               {saving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Check className="w-3.5 h-3.5" strokeWidth={3} />
               )}
               Save
-            </button>
+            </Button>
           </div>
         </div>
       )}

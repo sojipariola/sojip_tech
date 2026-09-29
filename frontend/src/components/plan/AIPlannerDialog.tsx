@@ -18,6 +18,8 @@ import {
   aiProposeTasks,
 } from "@/lib/plan-api";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 interface Props {
   projectId: string;
   open: boolean;
@@ -100,13 +102,12 @@ export function AIPlannerDialog({
               Reading your Lean Canvas usually takes 30–90 seconds on CPU
               inference.
             </p>
-            <button
-              onClick={propose}
-              className="inline-flex items-center gap-2 bg-terracotta-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-terracotta-700 transition"
-            >
+            <Button
+       onClick={propose}
+       className="px-5">
               <Sparkles className="w-4 h-4" />
               Generate starter tasks
-            </button>
+            </Button>
           </div>
         )}
 
@@ -133,13 +134,12 @@ export function AIPlannerDialog({
                   key={t.id}
                   className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={!!selected[t.id]}
                     onChange={(e) =>
                       setSelected((s) => ({ ...s, [t.id]: e.target.checked }))
                     }
-                    className="mt-0.5 accent-terracotta-600"
+                    className="mt-0.5"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -170,21 +170,17 @@ export function AIPlannerDialog({
         <DialogFooter>
           {proposed && (
             <>
-              <button
-                onClick={() => setProposed(null)}
-                className="px-4 py-2 text-sm text-slate-600 hover:text-slate-900"
-              >
+              <Button variant="ghost"
+        onClick={() => setProposed(null)}>
                 Start over
-              </button>
-              <button
-                onClick={accept}
-                disabled={accepting}
-                className="inline-flex items-center gap-2 bg-terracotta-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-terracotta-700 transition disabled:opacity-50"
-              >
+              </Button>
+              <Button
+        onClick={accept}
+        disabled={accepting}>
                 {accepting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Add {Object.values(selected).filter(Boolean).length} task
                 {Object.values(selected).filter(Boolean).length === 1 ? "" : "s"}
-              </button>
+              </Button>
             </>
           )}
         </DialogFooter>

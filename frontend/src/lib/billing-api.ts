@@ -2,12 +2,13 @@ import { apiFetch } from "./api-client";
 
 export type Plan = {
   id: string;
-  slug: "free" | "pro" | "institution" | string;
+  slug: string;
+  plan_group: "free" | "pro" | "institution" | string;
   name: string;
   description: string | null;
   price_cents: number;
   currency: string;
-  billing_interval: "month" | "year" | string;
+  billing_interval: "week" | "month" | "year" | string;
   limits: Record<string, number | boolean | null>;
   is_active: boolean;
   sort_order: number;

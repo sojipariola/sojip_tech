@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { TaskWithTimeline } from "@/lib/plan-api";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   tasks: TaskWithTimeline[];
   locked: boolean;
@@ -233,13 +234,11 @@ export function DependencyCanvas({
                   >
                     <Link2 className="w-3.5 h-3.5" />
                   </button>
-                  <button
-                    onClick={() => onDeleteTask(task.id)}
-                    className="p-1.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
-                    title="Delete"
-                  >
+                  <Button variant="ghostDestructive" size="icon-sm"
+          onClick={() => onDeleteTask(task.id)}
+          title="Delete">
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 </div>
               )}
             </li>

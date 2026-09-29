@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Lock, Plus, Printer, Sparkles } from "lucide-react";
+import { Loader2, Lock, Plus, Printer, Sparkles } from "lucide-react";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { DependencyCanvas } from "@/components/plan/DependencyCanvas";
 import { CriticalPathPanel } from "@/components/plan/CriticalPathPanel";
@@ -33,6 +35,8 @@ import {
 } from "@/lib/plan-api";
 import { useAuthStore } from "@/store/authStore";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 type Project = {
   id: string;
   name: string;
@@ -178,13 +182,7 @@ export default function PlanWorkspacePage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -254,36 +252,35 @@ export default function PlanWorkspacePage() {
               {/* Add task bar — only in list mode */}
               {viewMode === "list" && (
               <div className="mb-4 flex items-center gap-2">
-                <input
+                <Input
                   value={newTaskName}
                   onChange={(e) => setNewTaskName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleAdd();
                   }}
                   placeholder="Add a task…"
-                  className="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+                  className="flex-1"
                 />
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={180}
                   value={newTaskDays}
                   onChange={(e) => setNewTaskDays(parseInt(e.target.value) || 1)}
-                  className="w-16 px-2 py-2.5 text-sm border border-slate-300 rounded-lg text-center"
+                  className="w-16 text-center"
                 />
                 <span className="text-xs text-slate-500">days</span>
-                <button
-                  onClick={handleAdd}
-                  disabled={adding || newTaskName.trim().length < 2}
-                  className="inline-flex items-center gap-1 px-4 py-2.5 text-sm font-medium bg-terracotta-600 text-white rounded-lg hover:bg-terracotta-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                <Button
+         onClick={handleAdd}
+         disabled={adding || newTaskName.trim().length < 2}
+         className="gap-1">
                   {adding ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <Plus className="w-4 h-4" />
                   )}
                   Add
-                </button>
+                </Button>
               </div>
               )}
 
@@ -311,13 +308,12 @@ export default function PlanWorkspacePage() {
                       Locked for review
                     </div>
                   ) : null}
-                  <button
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition"
-                  >
+                  <Button variant="outline" size="sm"
+          onClick={() => window.print()}
+          className="py-2">
                     <Printer className="w-3.5 h-3.5" />
                     Print
-                  </button>
+                  </Button>
                 </div>
 
                 <button
@@ -332,6 +328,7 @@ export default function PlanWorkspacePage() {
             </div>
 
             <aside className="space-y-4">
+              <TeacherNotesPanel phase="plan" />
               <SupportPanel projectId={project.id} phase="plan" />
 
               <AIMentorPanel projectId={project.id} gate="plan" />

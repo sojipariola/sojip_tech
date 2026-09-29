@@ -9,11 +9,40 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.core.database import get_db
 from app.core.tenant_context import TenantContext
+from app.models.tenant import Tenant
 from app.models.user import User
-from app.schemas.tenant import TenantUserRead
+from app.schemas.tenant import TenantOption, TenantUserRead
 
 router = APIRouter()
+
+
+@router.get("/public", response_model=list[TenantOption])
+async def list_public_tenants(
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Every institution's slug and name — nothing else. Public, no
+    authentication required, because this is what powers the Institution
+    picker on the login page itself, before anyone has a token.
+
+    Suspended institutions are listed too, so their students can still FIND
+    their school and sign in — where they'll be told, clearly, why they can't
+    come in. Leaving them out made the school vanish from the picker with no
+    explanation. A suspended institution is presented as closed to sign-ups,
+    and nothing in this response says it is suspended.
+    """
+    stmt = select(Tenant).order_by(Tenant.name.asc())
+    tenants = (await db.execute(stmt)).scalars().all()
+    return [
+        TenantOption(
+            name=t.name,
+            slug=t.slug,
+            registration_mode=t.registration_mode if t.is_active else "invite_only",
+        )
+        for t in tenants
+    ]
 
 
 @router.get("/me", response_model=dict)

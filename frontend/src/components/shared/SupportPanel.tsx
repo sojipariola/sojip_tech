@@ -277,13 +277,12 @@ function SupportDrawer({
               {PHASE_LABEL_LONG[phase]} phase
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 transition"
-            aria-label="Close support panel"
-          >
+          <Button variant="ghost" size="icon-sm"
+      onClick={onClose}
+      
+      aria-label="Close support panel">
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Tabs */}

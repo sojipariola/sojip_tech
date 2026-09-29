@@ -1,0 +1,33 @@
+# Routing and security headers, shared by the production Caddyfile and by the
+# local rehearsal (so what we test is what we ship).
+#
+# One domain serves everything:
+#   /api/*  /media/*  /static/*   -> the backend (FastAPI)
+#   everything else               -> the frontend (Next.js)
+# Same origin means the browser needs no CORS and there is a single certificate.
+
+encode zstd gzip
+
+header {
+	Strict-Transport-Security "max-age=31536000"
+	X-Content-Type-Options "nosniff"
+	# The workspace preview is framed by our own pages, so SAMEORIGIN, not DENY.
+	X-Frame-Options "SAMEORIGIN"
+	Referrer-Policy "strict-origin-when-cross-origin"
+	Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	-Server
+}
+
+@backend path /api/* /media/* /static/*
+handle @backend {
+	# Largest legitimate upload is a 5MB avatar; leave headroom, refuse the rest
+	# here rather than letting the backend buffer it.
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy {$BACKEND_UPSTREAM:backend:8000}
+}
+
+handle {
+	reverse_proxy {$FRONTEND_UPSTREAM:frontend:3000}
+}

@@ -13,9 +13,11 @@ import {
 
 interface Props {
   onAdd: (kind: string) => void;
+  /** True while the blueprint is locked for review — adding is blocked. */
+  disabled?: boolean;
 }
 
-export function NodePalette({ onAdd }: Props) {
+export function NodePalette({ onAdd, disabled = false }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
@@ -32,6 +34,7 @@ export function NodePalette({ onAdd }: Props) {
               key={kind.id}
               kind={kind}
               onAdd={() => onAdd(kind.id)}
+              disabled={disabled}
               expanded={expanded === kind.id}
               onToggle={() =>
                 setExpanded((e) => (e === kind.id ? null : kind.id))
@@ -41,8 +44,9 @@ export function NodePalette({ onAdd }: Props) {
         </div>
 
         <p className="text-[10px] text-slate-400 mt-3 leading-relaxed">
-          Click to add. Drag nodes to reposition. Drag from a node's bottom
-          dot to another node's top dot to connect.
+          {disabled
+            ? "This blueprint is locked, so nodes can't be added. Use “Unlock to edit” above the diagram to continue."
+            : "Click to add. Drag nodes to reposition. Drag from a node's bottom dot to another node's top dot to connect."}
         </p>
       </div>
     </TooltipProvider>
@@ -52,11 +56,13 @@ export function NodePalette({ onAdd }: Props) {
 function NodeKindButton({
   kind,
   onAdd,
+  disabled,
   expanded,
   onToggle,
 }: {
   kind: NodeKind;
   onAdd: () => void;
+  disabled: boolean;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -67,7 +73,8 @@ function NodeKindButton({
           <TooltipTrigger asChild>
             <button
               onClick={onAdd}
-              className="flex-1 flex items-center gap-2 px-3 py-2 hover:bg-terracotta-50 transition text-left"
+              disabled={disabled}
+              className="flex-1 flex items-center gap-2 px-3 py-2 hover:bg-terracotta-50 transition text-left disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
             >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"

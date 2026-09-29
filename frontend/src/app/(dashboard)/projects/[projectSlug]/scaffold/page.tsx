@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Rocket } from "lucide-react";
+import { Loader2, Rocket } from "lucide-react";
 import { toast } from "sonner";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
 import { GitHubBanner } from "@/components/scaffold/GitHubBanner";
@@ -34,6 +36,7 @@ import {
   startScaffold,
 } from "@/lib/scaffold-api";
 
+import { Button } from "@/components/ui/button";
 type Project = {
   id: string;
   name: string;
@@ -255,13 +258,7 @@ export default function ScaffoldPage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -350,18 +347,16 @@ export default function ScaffoldPage() {
                         ? "Pick a template above to continue."
                         : "Ready when you are."}
                     </p>
-                    <button
-                      onClick={handleStart}
-                      disabled={!canStart}
-                      className="inline-flex items-center gap-2 bg-terracotta-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-terracotta-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
+                    <Button size="lg"
+           onClick={handleStart}
+           disabled={!canStart}>
                       {starting ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <Rocket className="w-4 h-4" />
                       )}
                       Generate repository
-                    </button>
+                    </Button>
                   </div>
                 </>
               ) : (
@@ -370,6 +365,7 @@ export default function ScaffoldPage() {
             </div>
 
             <aside className="space-y-4">
+              <TeacherNotesPanel phase="scaffold" />
               <SupportPanel projectId={project.id} phase="scaffold" />
 
               <AIMentorPanel projectId={project.id} gate="scaffold" />

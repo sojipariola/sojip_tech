@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
-from app.repositories.project import ProjectRepository
 from app.repositories.validation import PeerValidationRepository
 from app.schemas.validation import (
     ValidationCreate,
@@ -21,18 +21,6 @@ from app.schemas.validation import (
 router = APIRouter()
 
 KIND = "lean_canvas"
-
-async def _load_project_or_404(
-    project_id: UUID, ctx: TenantContext, db: AsyncSession
-):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 
@@ -48,7 +36,11 @@ async def create_validation(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    project = await _load_project_or_404(project_id, ctx, db)
+    # require_view_access=False: a validator, by definition, does not
+    # own this project. The owner-check right below is the real access
+    # rule for this endpoint — rejecting the owner rather than
+    # requiring them, the opposite of every other endpoint here.
+    project = await load_project_or_404(project_id, ctx, db, require_view_access=False)
 
     if project.owner_id == ctx.user_id:
         raise HTTPException(
@@ -82,7 +74,7 @@ async def list_validations(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     repo = PeerValidationRepository(db, ctx)
     return await repo.list_for_project(project_id, phase="idea")
 

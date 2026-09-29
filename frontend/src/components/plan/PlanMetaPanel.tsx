@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Calendar, Loader2, Save } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 interface Props {
   deadline: string | null;
   budgetDays: number | null;
@@ -41,12 +43,12 @@ export function PlanMetaPanel({ deadline, budgetDays, locked, onSave }: Props) {
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Launch deadline
           </label>
-          <input
+          <Input
             type="date"
             value={draftDeadline}
             onChange={(e) => setDraftDeadline(e.target.value)}
             disabled={locked}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 disabled:bg-slate-50"
+            className="w-full disabled:bg-slate-50"
           />
         </div>
 
@@ -54,30 +56,29 @@ export function PlanMetaPanel({ deadline, budgetDays, locked, onSave }: Props) {
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Budget (days) <span className="text-slate-400">optional</span>
           </label>
-          <input
+          <Input
             type="number"
             min={1}
             value={draftBudget}
             onChange={(e) => setDraftBudget(e.target.value)}
             disabled={locked}
             placeholder="e.g., 90"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 disabled:bg-slate-50"
+            className="w-full disabled:bg-slate-50"
           />
         </div>
 
         {!locked && (
-          <button
-            onClick={save}
-            disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 bg-terracotta-600 text-white px-3 py-2 rounded-lg text-xs font-medium hover:bg-terracotta-700 transition disabled:opacity-50"
-          >
+          <Button size="sm"
+      onClick={save}
+      disabled={saving}
+      className="w-full py-2">
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
             Save timeline
-          </button>
+          </Button>
         )}
       </div>
     </div>

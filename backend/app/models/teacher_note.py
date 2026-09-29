@@ -3,12 +3,16 @@ Teacher notes.
 
 A note is a piece of teaching material — a short lesson, a set of
 hints, a list of online resources — anchored to a specific SOJIP
-phase. Students see the note for their current phase in the workspace
-sidebar.
+phase, and optionally tagged with a finer-grained topic (e.g. a tech
+curriculum unit like "js-react"). Students see every *published* note
+for their current phase in the workspace sidebar; several notes can
+be published for the same phase at once (e.g. one topic note per
+tech stack a class is using).
 
-Notes are per-tenant, not per-project. A teacher writes one note
-about the Blueprint phase and every student in their institution
-sees it.
+Notes are per-tenant, not per-project. A teacher writes a note about
+the Blueprint phase (or about a specific topic within it) and every
+student in their institution sees it once it's published — drafts
+stay teacher-only until pushed.
 """
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -35,6 +39,12 @@ class TeacherNote(Base, UUIDMixin, TimestampMixin):
         index=True,
     )
     phase: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    # Optional finer-grained tag, e.g. a specific tech-curriculum topic
+    # slug ("js-react", "py-django"). Independent of phase: a topic note
+    # is still filed under whichever phase it's most relevant to (usually
+    # "development" or "scaffold"), but topic lets teachers and students
+    # filter within a phase once several notes are published there.
+    topic: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     author_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -50,6 +60,13 @@ class TeacherNote(Base, UUIDMixin, TimestampMixin):
     )
 
     is_published: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    # Not every note is worth a downloadable PDF (a one-line reminder isn't).
+    # Defaults to True; a teacher can turn it off per note. The download
+    # endpoint checks this and 404s when it's False, rather than silently
+    # generating a PDF nobody asked to make available.
+    pdf_downloadable: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
 

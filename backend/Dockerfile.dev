@@ -1,6 +1,16 @@
 FROM python:3.11-slim
 WORKDIR /app
-RUN apt-get update && apt-get install -y build-essential curl libpq-dev && rm -rf /var/lib/apt/lists/*
+# build-essential/curl/libpq-dev: existing backend deps.
+# pandoc + texlive-xetex + lmodern + fonts-dejavu-core: the markdown -> PDF
+# pipeline used by app/services/pdf_service.py (teacher-note PDF downloads).
+# This is a genuine ~350MB image-size tradeoff for real LaTeX typesetting
+# rather than a lighter HTML-to-PDF renderer — worth it for print-quality
+# output, but worth knowing if a smaller image ever matters more.
+RUN apt-get update && apt-get install -y \
+      build-essential curl libpq-dev \
+      pandoc texlive-xetex texlive-latex-base texlive-fonts-recommended \
+      lmodern fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .

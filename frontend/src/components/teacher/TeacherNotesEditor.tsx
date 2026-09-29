@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
   EyeOff,
   Loader2,
   Plus,
   Save,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -27,18 +28,27 @@ import {
   updateNote,
 } from "@/lib/teacher-notes-api";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 const LINK_KINDS: NoteLinkKind[] = ["article", "video", "tool", "docs", "example"];
+
+/** Sentinel editingKey for "creating a new note under this phase". */
+const NEW_KEY = (phase: string) => `new:${phase}`;
 
 export function TeacherNotesEditor() {
   const [notes, setNotes] = useState<TeacherNote[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editingPhase, setEditingPhase] = useState<string | null>(null);
 
-  // Editor state for the currently-edited phase
+  // Editor state for the note currently being created/edited
+  const [topic, setTopic] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [links, setLinks] = useState<NoteLink[]>([]);
   const [isPublished, setIsPublished] = useState(true);
+  const [pdfDownloadable, setPdfDownloadable] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -59,31 +69,60 @@ export function TeacherNotesEditor() {
     load();
   }, [load]);
 
-  function startEdit(phase: string) {
-    const existing = notes.find((n) => n.phase === phase);
-    if (existing) {
-      setTitle(existing.title);
-      setBody(existing.body);
-      setLinks(existing.links || []);
-      setIsPublished(existing.is_published);
-    } else {
-      setTitle("");
-      setBody("");
-      setLinks([]);
-      setIsPublished(true);
+  const matchesSearch = useCallback(
+    (n: TeacherNote) => {
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        n.title.toLowerCase().includes(q) ||
+        (n.topic ?? "").toLowerCase().includes(q)
+      );
+    },
+    [search]
+  );
+
+  const notesByPhase = useMemo(() => {
+    const map: Record<string, TeacherNote[]> = {};
+    for (const phase of PHASE_ORDER) map[phase] = [];
+    for (const n of notes) {
+      if (map[n.phase]) map[n.phase].push(n);
     }
+    return map;
+  }, [notes]);
+
+  function startCreate(phase: string) {
+    setTopic("");
+    setTitle("");
+    setBody("");
+    setLinks([]);
+    setIsPublished(true);
+    setPdfDownloadable(true);
     setEditingPhase(phase);
+    setEditingKey(NEW_KEY(phase));
+  }
+
+  function startEdit(note: TeacherNote) {
+    setTopic(note.topic ?? "");
+    setTitle(note.title);
+    setBody(note.body);
+    setLinks(note.links || []);
+    setIsPublished(note.is_published);
+    setPdfDownloadable(note.pdf_downloadable);
+    setEditingPhase(note.phase);
+    setEditingKey(note.id);
   }
 
   function cancelEdit() {
+    setEditingKey(null);
     setEditingPhase(null);
+    setTopic("");
     setTitle("");
     setBody("");
     setLinks([]);
   }
 
   async function save() {
-    if (!editingPhase) return;
+    if (!editingKey || !editingPhase) return;
     if (title.trim().length < 3) {
       toast.error("Title is required");
       return;
@@ -95,36 +134,35 @@ export function TeacherNotesEditor() {
 
     setSaving(true);
     try {
-      const existing = notes.find((n) => n.phase === editingPhase);
-      if (existing) {
-        await updateNote(existing.id, {
-          title: title.trim(),
-          body: body.trim(),
-          links,
-          is_published: isPublished,
-        });
-        toast.success("Note updated");
-      } else {
+      const isCreating = editingKey === NEW_KEY(editingPhase);
+      if (isCreating) {
         await createNote({
           phase: editingPhase,
+          topic: topic.trim() || undefined,
           title: title.trim(),
           body: body.trim(),
           links,
           is_published: isPublished,
+          pdf_downloadable: pdfDownloadable,
         });
         toast.success("Note created");
+      } else {
+        await updateNote(editingKey, {
+          topic: topic.trim() || undefined,
+          title: title.trim(),
+          body: body.trim(),
+          links,
+          is_published: isPublished,
+          pdf_downloadable: pdfDownloadable,
+        });
+        toast.success("Note updated");
       }
       cancelEdit();
       await load();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Unknown error";
-      if (msg.toLowerCase().includes("already exists")) {
-        toast.error("A published note already exists for this phase", {
-          description: "Unpublish it first, or edit the existing one.",
-        });
-      } else {
-        toast.error("Could not save", { description: msg });
-      }
+      toast.error("Could not save", {
+        description: e instanceof Error ? e.message : "Unknown error",
+      });
     } finally {
       setSaving(false);
     }
@@ -163,11 +201,161 @@ export function TeacherNotesEditor() {
     );
   }
 
+  function renderEditorForm() {
+    return (
+      <div className="px-5 py-4 space-y-4 bg-terracotta-50/30">
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <div>
+            <Label className="text-xs text-slate-600 mb-1.5 block">
+              Title
+            </Label>
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., How to write a strong Problem statement"
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-slate-600 mb-1.5 block">
+              Topic (optional)
+            </Label>
+            <Input
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="e.g. js-react"
+              className="w-40"
+            />
+          </div>
+        </div>
+
+        <div>
+          <Label className="text-xs text-slate-600 mb-1.5 block">
+            Body
+          </Label>
+          <Textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={6}
+            placeholder="Write the note. Markdown is fine — this renders as the note body and as the downloadable PDF."
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <Label className="text-xs text-slate-600">
+              Links ({links.length})
+            </Label>
+            <Button variant="link" size="inline"
+       onClick={addLink}
+       disabled={links.length >= 20}
+       className="gap-1">
+              <Plus className="w-3 h-3" />
+              Add link
+            </Button>
+          </div>
+          {links.length === 0 ? (
+            <p className="text-[11px] text-slate-400 italic">
+              No links yet. Add articles, videos, tools, or docs.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {links.map((link, i) => (
+                <div
+                  key={i}
+                  className="flex items-start gap-2 bg-white rounded-lg p-2"
+                >
+                  <NativeSelect size="sm"
+                    value={link.kind}
+                    onChange={(e) =>
+                      updateLink(i, {
+                        kind: e.target.value as NoteLinkKind,
+                      })
+                    }
+                    className="shrink-0"
+                  >
+                    {LINK_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                  <Input
+                    value={link.label}
+                    onChange={(e) =>
+                      updateLink(i, { label: e.target.value })
+                    }
+                    placeholder="Label"
+                    className="text-xs h-8"
+                  />
+                  <Input
+                    value={link.url}
+                    onChange={(e) =>
+                      updateLink(i, { url: e.target.value })
+                    }
+                    placeholder="https://…"
+                    className="text-xs h-8 font-mono"
+                  />
+                  <Button variant="ghost" size="icon-sm"
+      onClick={() => removeLink(i)}
+      className="hover:text-red-600 shrink-0">
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between pt-3 border-t border-terracotta-100">
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <Checkbox
+                checked={isPublished}
+                onChange={(e) => setIsPublished(e.target.checked)}
+              />
+              Push to students (published)
+            </label>
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <Checkbox
+                checked={pdfDownloadable}
+                onChange={(e) => setPdfDownloadable(e.target.checked)}
+              />
+              Offer as PDF download
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={cancelEdit} disabled={saving}>
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={saving}>
+              {saving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              Save
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
+      <div className="relative max-w-xs">
+        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter by title or topic…"
+          className="pl-8 h-9 text-xs"
+        />
+      </div>
+
       {PHASE_ORDER.map((phase) => {
-        const note = notes.find((n) => n.phase === phase);
-        const isEditing = editingPhase === phase;
+        const phaseNotes = notesByPhase[phase].filter(matchesSearch);
+        if (search.trim() && phaseNotes.length === 0) return null;
 
         return (
           <div
@@ -177,169 +365,72 @@ export function TeacherNotesEditor() {
             <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className="phase-chip capitalize">{phase}</span>
-                {note ? (
-                  note.is_published ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                      <Check className="w-3 h-3" strokeWidth={3} />
-                      Published
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                      <EyeOff className="w-3 h-3" />
-                      Draft
-                    </span>
-                  )
-                ) : (
-                  <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-400">
-                    No note yet
-                  </span>
-                )}
-                {note && (
-                  <span className="text-xs text-slate-500 truncate max-w-xs">
-                    {note.title}
-                  </span>
-                )}
+                <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-400">
+                  {phaseNotes.length === 0
+                    ? "No notes yet"
+                    : `${phaseNotes.length} note${phaseNotes.length === 1 ? "" : "s"}`}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
-                {note && !isEditing && (
-                  <button
-                    onClick={() => remove(note.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 transition"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {!isEditing && (
-                  <button
-                    onClick={() => startEdit(phase)}
-                    className="text-xs font-medium text-terracotta-600 hover:text-terracotta-700 px-2.5 py-1 rounded hover:bg-terracotta-50 transition"
-                  >
-                    {note ? "Edit" : "Add note"}
-                  </button>
-                )}
-              </div>
+              {editingKey !== NEW_KEY(phase) && (
+                <button
+                  onClick={() => startCreate(phase)}
+                  className="text-xs font-medium text-terracotta-600 hover:text-terracotta-700 px-2.5 py-1 rounded hover:bg-terracotta-50 transition inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3 h-3" />
+                  Add note
+                </button>
+              )}
             </div>
 
-            {isEditing && (
-              <div className="px-5 py-4 space-y-4">
-                <div>
-                  <Label className="text-xs text-slate-600 mb-1.5 block">
-                    Title
-                  </Label>
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g., How to write a strong Problem statement"
-                  />
-                </div>
+            {editingKey === NEW_KEY(phase) && renderEditorForm()}
 
-                <div>
-                  <Label className="text-xs text-slate-600 mb-1.5 block">
-                    Body
-                  </Label>
-                  <Textarea
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    rows={6}
-                    placeholder="Write the note. Plain text, blank lines separate paragraphs."
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <Label className="text-xs text-slate-600">
-                      Links ({links.length})
-                    </Label>
-                    <button
-                      onClick={addLink}
-                      disabled={links.length >= 20}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-terracotta-600 hover:text-terracotta-700 disabled:opacity-50"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add link
-                    </button>
-                  </div>
-                  {links.length === 0 ? (
-                    <p className="text-[11px] text-slate-400 italic">
-                      No links yet. Add articles, videos, tools, or docs.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {links.map((link, i) => (
-                        <div
-                          key={i}
-                          className="flex items-start gap-2 bg-slate-50 rounded-lg p-2"
-                        >
-                          <select
-                            value={link.kind}
-                            onChange={(e) =>
-                              updateLink(i, {
-                                kind: e.target.value as NoteLinkKind,
-                              })
-                            }
-                            className="text-xs border border-slate-300 rounded px-2 py-1.5 bg-white shrink-0"
-                          >
-                            {LINK_KINDS.map((k) => (
-                              <option key={k} value={k}>
-                                {k}
-                              </option>
-                            ))}
-                          </select>
-                          <Input
-                            value={link.label}
-                            onChange={(e) =>
-                              updateLink(i, { label: e.target.value })
-                            }
-                            placeholder="Label"
-                            className="text-xs h-8"
-                          />
-                          <Input
-                            value={link.url}
-                            onChange={(e) =>
-                              updateLink(i, { url: e.target.value })
-                            }
-                            placeholder="https://…"
-                            className="text-xs h-8 font-mono"
-                          />
-                          <button
-                            onClick={() => removeLink(i)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 shrink-0"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isPublished}
-                      onChange={(e) => setIsPublished(e.target.checked)}
-                      className="accent-terracotta-600"
-                    />
-                    Publish (visible to students)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" onClick={cancelEdit} disabled={saving}>
-                      Cancel
-                    </Button>
-                    <Button onClick={save} disabled={saving}>
-                      {saving ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            {phaseNotes.map((note) => {
+              const isEditing = editingKey === note.id;
+              return (
+                <div key={note.id} className="border-t border-slate-100">
+                  <div className="px-5 py-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {note.is_published ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
+                          <Check className="w-3 h-3" strokeWidth={3} />
+                          Published
+                        </span>
                       ) : (
-                        <Save className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded shrink-0">
+                          <EyeOff className="w-3 h-3" />
+                          Draft
+                        </span>
                       )}
-                      Save
-                    </Button>
+                      {note.topic && (
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          {note.topic}
+                        </span>
+                      )}
+                      <span className="text-xs text-slate-700 truncate">
+                        {note.title}
+                      </span>
+                    </div>
+                    {!isEditing && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button variant="ghost" size="icon-sm"
+                onClick={() => remove(note.id)}
+                className="hover:text-red-600"
+                title="Delete">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                        <button
+                          onClick={() => startEdit(note)}
+                          className="text-xs font-medium text-terracotta-600 hover:text-terracotta-700 px-2.5 py-1 rounded hover:bg-terracotta-50 transition"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    )}
                   </div>
+                  {isEditing && renderEditorForm()}
                 </div>
-              </div>
-            )}
+              );
+            })}
           </div>
         );
       })}

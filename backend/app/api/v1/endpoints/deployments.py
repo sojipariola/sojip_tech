@@ -13,11 +13,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.deploy_scripts import generate_deploy_script, generate_env_example
 from app.core.tenant_context import TenantContext
 from app.core.token_crypto import TokenCryptoError, decrypt_token, encrypt_token
 from app.models.deployment import ENVIRONMENTS, STATUSES, TARGETS, Deployment
-from app.repositories.project import ProjectRepository
 from app.schemas.deployment import (
     DeploymentCreate,
     DeploymentRead,
@@ -33,16 +33,6 @@ router = APIRouter()
 
 
 # ─── Helpers ─────────────────────────────────────────────
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _load_deployment_or_404(deployment_id, project_id, ctx, db):
@@ -181,7 +171,7 @@ async def get_env_example(
     Return the current env keys as a .env.example file (values blank).
     Students can commit this to their repo as documentation.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     d = await _load_deployment_or_404(deployment_id, project_id, ctx, db)
 
     keys = list((d.env_vars_encrypted or {}).keys())
@@ -205,7 +195,7 @@ async def generate_script(
     Uses the most recent deployment's env keys (if one exists) to
     build the .env section of the script.
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     # Find the most recent deployment to grab env keys from
     stmt = (
@@ -248,7 +238,7 @@ async def list_deployments(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     stmt = (
         select(Deployment)
         .where(
@@ -272,7 +262,7 @@ async def create_deployment(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     if payload.target not in TARGETS:
         raise HTTPException(
@@ -331,7 +321,7 @@ async def update_deployment(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     d = await _load_deployment_or_404(deployment_id, project_id, ctx, db)
 
     if payload.url is not None:
@@ -370,7 +360,7 @@ async def delete_deployment(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     d = await _load_deployment_or_404(deployment_id, project_id, ctx, db)
     await db.delete(d)
 
@@ -385,7 +375,7 @@ async def check_health(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     d = await _load_deployment_or_404(deployment_id, project_id, ctx, db)
     result = await _run_health_check(d, db)
     return result
@@ -406,7 +396,7 @@ async def patch_env_vars(
     Merge env vars. Empty strings keep the existing value (so a client
     can send a masked form back without losing secrets).
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     d = await _load_deployment_or_404(deployment_id, project_id, ctx, db)
 
     current = dict(d.env_vars_encrypted or {})
@@ -440,7 +430,7 @@ async def reveal_env_var(
     the request) but we don't yet have an audit table. Adding that is
     a future task.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     d = await _load_deployment_or_404(deployment_id, project_id, ctx, db)
 
     encrypted = (d.env_vars_encrypted or {}).get(key)

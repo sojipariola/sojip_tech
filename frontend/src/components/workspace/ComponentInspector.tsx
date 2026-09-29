@@ -17,6 +17,8 @@ import {
 import { ComponentDef, PropField, getComponentDef } from "./registry";
 import { WorkspaceComponent } from "@/lib/workspace-ui-api";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 interface Props {
   component: WorkspaceComponent | null;
   onChange: (props: Record<string, unknown>) => void;
@@ -67,22 +69,20 @@ export function ComponentInspector({
           </p>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            onClick={() => {
-              if (confirm("Delete this component?")) onDelete();
-            }}
-            className="p-1 text-slate-400 hover:text-red-600 transition"
-            title="Delete"
-          >
+          <Button variant="ghost" size="icon-sm"
+      onClick={() => {
+       if (confirm("Delete this component?")) onDelete();
+      }}
+      className="hover:text-red-600"
+      title="Delete">
             <Trash2 className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 transition"
-            title="Close"
-          >
+          </Button>
+          <Button variant="ghost" size="icon-sm"
+      onClick={onClose}
+      
+      title="Close">
             <X className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -183,11 +183,10 @@ function PropEditor({
     case "boolean":
       return (
         <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={Boolean(value)}
             onChange={(e) => onChange(e.target.checked)}
-            className="accent-terracotta-600"
+            
           />
           {field.label}
         </label>

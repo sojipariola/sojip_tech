@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CheckCircle2, Github, Loader2, Settings } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   connected: boolean;
   username: string | null;
@@ -68,18 +69,17 @@ export function GitHubBanner({
           </p>
         </div>
       </div>
-      <button
-        onClick={onConnect}
-        disabled={connecting}
-        className="inline-flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-800 transition disabled:opacity-50"
-      >
+      <Button variant="dark" size="sm"
+    onClick={onConnect}
+    disabled={connecting}
+    className="gap-1.5">
         {connecting ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : (
           <Github className="w-3.5 h-3.5" />
         )}
         Connect GitHub
-      </button>
+      </Button>
     </div>
   );
 }

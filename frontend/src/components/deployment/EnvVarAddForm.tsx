@@ -91,13 +91,12 @@ export function EnvVarAddForm({ pending, onChange }: Props) {
               <span className="text-xs font-mono text-slate-400 flex-1 truncate">
                 {"•".repeat(Math.min(p.value.length, 16))}
               </span>
-              <button
-                type="button"
-                onClick={() => remove(p.key)}
-                className="p-1 text-slate-400 hover:text-red-600 transition shrink-0"
-              >
+              <Button variant="ghost" size="icon-sm"
+        type="button"
+        onClick={() => remove(p.key)}
+        className="hover:text-red-600 shrink-0">
                 <X className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </div>
           ))}
         </div>

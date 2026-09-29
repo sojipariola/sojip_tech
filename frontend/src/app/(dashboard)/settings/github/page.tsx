@@ -2,17 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  Check,
-  ExternalLink,
-  Github,
-  Loader2,
-  LogOut,
-  Shield,
-} from "lucide-react";
+import { Check, ExternalLink, Github, Loader2, LogOut, Shield } from "lucide-react";
 import { toast } from "sonner";
+
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 
 import {
   GitHubOrgsResponse,
@@ -23,6 +16,7 @@ import {
   startGitHubOAuth,
 } from "@/lib/github-api";
 
+import { Button } from "@/components/ui/button";
 export default function GitHubSettingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -82,8 +76,19 @@ export default function GitHubSettingsPage() {
     }
     setDisconnecting(true);
     try {
-      await disconnectGitHub();
-      toast.success("GitHub disconnected");
+      const result = await disconnectGitHub();
+      if (result.revoked) {
+        toast.success("GitHub disconnected", {
+          description: "GitHub confirmed SOJIP's access has been revoked.",
+        });
+      } else {
+        // Our copy is gone either way; be straight about the part we couldn't confirm.
+        toast.warning("Disconnected — but GitHub didn't confirm", {
+          description:
+            "We've deleted our stored token. To be sure SOJIP's access is gone, also remove it at github.com/settings/applications.",
+          duration: 12000,
+        });
+      }
       setStatus({ connected: false, username: null, connected_at: null });
       setOrgs({ orgs: [], connected: false });
     } catch (e) {
@@ -107,13 +112,7 @@ export default function GitHubSettingsPage() {
     <div className="min-h-screen bg-offwhite">
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <span className="text-sm text-slate-500">Settings</span>
         </div>
       </header>
@@ -205,18 +204,16 @@ export default function GitHubSettingsPage() {
               )}
 
               <div className="flex items-center justify-end">
-                <button
-                  onClick={handleDisconnect}
-                  disabled={disconnecting}
-                  className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition disabled:opacity-50"
-                >
+                <Button variant="outline"
+         onClick={handleDisconnect}
+         disabled={disconnecting}>
                   {disconnecting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <LogOut className="w-4 h-4" />
                   )}
                   Disconnect
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -233,18 +230,17 @@ export default function GitHubSettingsPage() {
                   for your projects. Your token is encrypted and never leaves
                   the platform.
                 </p>
-                <button
-                  onClick={handleConnect}
-                  disabled={connecting}
-                  className="inline-flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 transition disabled:opacity-50"
-                >
+                <Button variant="dark"
+         onClick={handleConnect}
+         disabled={connecting}
+         className="px-5">
                   {connecting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <Github className="w-4 h-4" />
                   )}
                   Connect GitHub
-                </button>
+                </Button>
               </div>
 
               <div className="mt-6 pt-6 border-t border-slate-100">

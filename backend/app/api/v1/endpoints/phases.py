@@ -39,6 +39,8 @@ PHASE_META: dict[str, dict[str, str]] = {
 
 @router.get("")
 async def list_phases():
+    """The seven phases in order, with their labels and short
+    descriptions — static metadata, not scoped to any project."""
     return {
         "phases": [
             {

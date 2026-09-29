@@ -6,9 +6,43 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
+const SITE_URL = "https://sojip.com";
+const SITE_NAME = "SOJIP";
+const SITE_DESCRIPTION =
+  "SOJIP is a phase-gated project workspace that turns abstract ideas into " +
+  "deployable software through seven disciplined phases — Idea, Plan, " +
+  "Blueprint, Scaffold, Development, Deployment, Maintenance — with an AI " +
+  "Mentor, peer validation, and teacher-guided review at every gate.";
+
 export const metadata: Metadata = {
-  title: "SOJIP — Seed, Offspring, Journey",
-  description: "A phase-gated workspace that translates abstract ideas into deployable code.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — From Idea to Deployed Code, Guided at Every Step`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "SOJIP", "project-based learning", "software engineering education",
+    "phase-gated development", "AI mentor", "coding bootcamp platform",
+    "student software projects", "teach software engineering",
+  ],
+  authors: [{ name: SITE_NAME }],
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — From Idea to Deployed Code, Guided at Every Step`,
+    description: SITE_DESCRIPTION,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: SITE_NAME }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — From Idea to Deployed Code, Guided at Every Step`,
+    description: SITE_DESCRIPTION,
+    images: ["/opengraph-image"],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

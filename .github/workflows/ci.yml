@@ -80,3 +80,69 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: UI theme tokens are all defined (no transparent dropdowns/dialogs)
+        run: npm run check:theme
+
+      - name: One Button, one Input, one AIMentorPanel (no duplicates or hand-rolled copies)
+        run: npm run check:components
+
+      - name: Suspended or deactivated people are told why (not 'Invalid credentials')
+        run: npm run check:access
+
+      - name: Legal pages behave (draft banner, no stray placeholders)
+        run: npm run check:legal
+
+      - name: The AI Mentor can't freeze the app (timeouts, cancel, waiting UI)
+        run: npm run check:client
+
+  # The production deployment files (compose, Dockerfiles, backup scripts).
+  # Nothing else exercises these, and a Dockerfile that doesn't build is only
+  # discovered on deploy day — so build them on every push.
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate the production compose file
+        run: docker compose -f docker-compose.prod.yml --env-file .env.production.example config -q
+
+      - name: Lint the operational shell scripts
+        run: shellcheck -s sh scripts/*.sh
+
+      - name: Build the backend image
+        run: docker build -t sojip-backend:ci ./backend
+
+      - name: Backend image sanity
+        run: |
+          test "$(docker run --rm sojip-backend:ci id -u)" = "10001"   # never root
+          docker run --rm sojip-backend:ci pandoc --version | head -1  # PDF toolchain present
+          docker run --rm sojip-backend:ci xelatex --version | head -1
+          if docker run --rm sojip-backend:ci python -c "import pytest" 2>/dev/null; then
+            echo "pytest must not ship in the production image"; exit 1
+          fi
+          docker run --rm \
+            -e ENVIRONMENT=production \
+            -e SECRET_KEY=ci-only-secret-key-that-is-long-enough-0123456789 \
+            -e CORS_ORIGINS='["https://ci.example.com"]' \
+            -e FRONTEND_URL=https://ci.example.com \
+            -e API_BASE_URL=https://ci.example.com \
+            -e SMTP_HOST=smtp.example.com -e TRUSTED_PROXY_HOPS=1 \
+            sojip-backend:ci python -c "import app.main; print('backend imports in production mode')"
+
+      - name: Build the frontend image
+        run: docker build --build-arg NEXT_PUBLIC_API_URL=https://ci.example.com/api/v1 -t sojip-frontend:ci ./frontend
+
+      - name: Frontend image sanity
+        run: |
+          test "$(docker run --rm sojip-frontend:ci id -u)" = "10001"
+          # The public API URL must be compiled into the shipped JavaScript,
+          # and the development default must not be.
+          docker run --rm --entrypoint sh sojip-frontend:ci -c \
+            "grep -rl 'ci.example.com/api/v1' .next/static | grep -q . && ! grep -rq 'localhost:8020' .next/static"
+
+      - name: The frontend build refuses to run without the API URL
+        run: |
+          if docker build -t sojip-frontend:nourl ./frontend; then
+            echo "expected the build to fail without NEXT_PUBLIC_API_URL"; exit 1
+          fi

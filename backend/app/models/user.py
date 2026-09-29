@@ -14,6 +14,13 @@ if TYPE_CHECKING:
 
 
 ROLES = ("student", "teacher", "innovator", "admin")
+
+# Roles a visitor may pick for themselves on the public register form.
+# teacher and admin carry staff powers over EVERY project and student in
+# the institution, so they can only be granted by an institution's admin
+# (see /admin/users) or by the platform admin when provisioning a tenant —
+# never chosen by whoever happens to know the institution's slug.
+SELF_REGISTRATION_ROLES = ("student", "innovator")
 SKILL_TIERS = (
     "beginner", "intermediate", "advanced",
     "expert", "professional", "veteran",
@@ -49,6 +56,28 @@ class User(Base, UUIDMixin, TimestampMixin):
     )
 
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+
+    # Platform operators only (the SOJIP company's own staff). Grants access
+    # to the cross-tenant /platform API. It is deliberately NOT settable
+    # through any API endpoint — only a seed script or direct DB change can
+    # grant it — and it is re-read from the database on every request, so
+    # revoking it takes effect immediately rather than at token expiry.
+    # When (and which version of) the Terms/Privacy Policy this person accepted
+    # at self-registration. NULL for accounts an institution's admin created.
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    terms_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+    is_platform_admin: Mapped[bool] = mapped_column(
+        default=False, server_default="false"
+    )
+
+    # Relative path under the media root, e.g. "avatars/<uuid>.webp".
+    # NULL means no uploaded picture — the frontend falls back to an
+    # initials-based placeholder. Never store a full URL here, since
+    # the media root's base URL can change between environments.
+    avatar_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     # GitHub OAuth
     github_username: Mapped[str | None] = mapped_column(String(100), nullable=True)

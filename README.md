@@ -664,3 +664,9 @@ After the README, I'd write these three in order:
 3. **`Makefile`** — the targets shown in the Development Workflow section.
 
 Would you like me to sketch the `system-design.md` next, or move directly into the first sprint's concrete code (tenant context dependency + Lean Canvas block schema)?
+
+---
+
+## Deploying to production
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (server, HTTPS, backups, disaster recovery) and [`docs/PLATFORM_ADMIN.md`](docs/PLATFORM_ADMIN.md) (accounts, roles, email, rate limiting, audit log).

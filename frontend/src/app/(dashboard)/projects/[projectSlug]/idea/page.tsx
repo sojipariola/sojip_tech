@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { EditableField } from "@/components/idea/EditableField";
 import { FieldRemarks } from "@/components/idea/FieldRemarks";
@@ -16,7 +18,7 @@ import { CanvasActions } from "@/components/idea/CanvasActions";
 import { AISuggestionsPanel } from "@/components/idea/AISuggestionsPanel";
 import { GateModal } from "@/components/idea/GateModal";
 import { PeerValidationList } from "@/components/idea/PeerValidationList";
-import { AIMentorPanel } from "@/components/idea/AIMentorPanel";
+import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
 import { apiFetch } from "@/lib/api-client";
 import {
   Artifact,
@@ -32,6 +34,7 @@ import {
 } from "@/lib/workspace-api";
 import { useAuthStore } from "@/store/authStore";
 
+import { Button } from "@/components/ui/button";
 const KIND = "lean_canvas";
 
 const FIELDS: {
@@ -258,13 +261,7 @@ export default function IdeaWorkspacePage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -336,11 +333,9 @@ export default function IdeaWorkspacePage() {
                   onUnlock={handleUnlock}
                 />
 
-                <button
-                  onClick={handleAdvance}
-                  disabled={advancing}
-                  className="inline-flex items-center gap-2 bg-slate-900 text-white px-5 py-3 rounded-lg text-sm font-medium hover:bg-slate-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                <Button variant="dark" size="lg"
+         onClick={handleAdvance}
+         disabled={advancing}>
                   {advancing ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -352,15 +347,16 @@ export default function IdeaWorkspacePage() {
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </div>
 
             {/* Right: AI + peer validations */}
             <aside className="space-y-4">
+              <TeacherNotesPanel phase="idea" />
               <SupportPanel projectId={project.id} phase="idea" />
 
-              <AIMentorPanel projectId={project.id} />
+              <AIMentorPanel projectId={project.id} gate="idea" />
               <PeerValidationList projectId={project.id} />
             </aside>
           </div>

@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
@@ -23,6 +24,7 @@ from app.config import settings
 from app.core.database import get_db
 from app.core.token_crypto import encrypt_token
 from app.models.user import User
+from app.services.github_revoke import revoke_github_grant
 
 router = APIRouter()
 
@@ -138,6 +140,26 @@ async def github_oauth_callback(
         url=settings.frontend_url + "/settings/github?connected=1",
         status_code=status.HTTP_302_FOUND,
     )
+
+
+@router.post("/github/disconnect")
+async def github_oauth_disconnect(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Forget the stored GitHub token AND ask GitHub to revoke it.
+
+    Our copy is cleared regardless. `revoked` says whether GitHub confirmed the
+    revocation; if it is false the person can finish the job themselves at
+    https://github.com/settings/applications.
+    """
+    revoked = await revoke_github_grant(user.github_token_encrypted)
+    row = (await db.execute(select(User).where(User.id == user.id))).scalar_one()
+    row.github_token_encrypted = None
+    row.github_username = None
+    row.github_connected_at = None
+    await db.flush()
+    return {"connected": False, "revoked": revoked}
 
 
 @router.get("/github/status")

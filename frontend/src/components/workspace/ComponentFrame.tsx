@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/context-menu";
 import { getComponentDef } from "./registry";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   id: string;
   type: string;
@@ -101,16 +102,15 @@ export function ComponentFrame({
             </div>
           )}
 
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (confirm("Delete this component?")) onDelete();
-            }}
-            className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 transition p-1 text-slate-400 hover:text-red-600"
-            title="Delete"
-          >
+          <Button variant="ghost" size="icon-sm"
+      onClick={(e) => {
+       e.stopPropagation();
+       if (confirm("Delete this component?")) onDelete();
+      }}
+      className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 hover:text-red-600"
+      title="Delete">
             <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          </Button>
 
           <div className="absolute right-2 bottom-2 opacity-0 group-hover:opacity-100 transition text-[9px] font-mono text-slate-400 uppercase tracking-wide">
             {def?.label || type}

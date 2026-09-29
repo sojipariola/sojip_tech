@@ -15,12 +15,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user, get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.database import AsyncSessionLocal
 from app.core.github_client import GITHUB_API
 from app.core.tenant_context import TenantContext
 from app.core.token_crypto import TokenCryptoError, decrypt_token
 from app.models.user import User
-from app.repositories.project import ProjectRepository
 from app.schemas.development import CommitReview, CommitReviewRequest
 from app.services.ai_service import AIServiceError, get_ai_service
 
@@ -46,16 +46,6 @@ def _parse_owner_repo(url: str | None) -> tuple[str, str] | None:
         return None
     return parts[0], parts[1]
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _fetch_commit_diff(token: str, owner: str, repo: str, sha: str) -> dict:
@@ -156,7 +146,7 @@ async def review_commit(
     Reads the diff, cross-references the Blueprint, returns structured
     feedback. Does not modify the repo — advisory only.
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     parsed = _parse_owner_repo(project.github_repo)
     if not parsed:
@@ -212,6 +202,7 @@ async def review_commit(
     ai = get_ai_service()
     try:
         result = await ai.chat_json(
+            max_tokens=2048,  # long output (plan / code / diagram text)
             system_prompt=system_prompt,
             user_message=user_message,
             timeout=180.0,
@@ -283,7 +274,7 @@ async def list_reviews(
 
     Reads from the `remarks` table where field_path starts with 'commit:'.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     from app.models.remark import KIND_CRITIQUE, ROLE_AI, Remark
     stmt = (

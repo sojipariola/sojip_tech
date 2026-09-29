@@ -67,6 +67,17 @@ export const COMPONENT_REGISTRY: ComponentDef[] = [
     defaultProps: {},
     propSchema: [],
   },
+  {
+    type: "link",
+    label: "Link",
+    category: "Typography",
+    previewText: "Styled anchor text",
+    defaultProps: { text: "Learn more", href: "#" },
+    propSchema: [
+      { kind: "text", key: "text", label: "Text" },
+      { kind: "text", key: "href", label: "Href", placeholder: "https://…" },
+    ],
+  },
 
   // ─── Buttons ───────────────────────────────────────────
   {
@@ -113,6 +124,55 @@ export const COMPONENT_REGISTRY: ComponentDef[] = [
     propSchema: [
       { kind: "text", key: "placeholder", label: "Placeholder" },
       { kind: "number", key: "rows", label: "Rows", min: 2, max: 12 },
+    ],
+  },
+  {
+    type: "select",
+    label: "Select",
+    category: "Inputs",
+    previewText: "Dropdown field",
+    defaultProps: {
+      label: "Choose an option",
+      placeholder: "Select…",
+      options: "Option 1, Option 2, Option 3",
+    },
+    propSchema: [
+      { kind: "text", key: "label", label: "Label" },
+      { kind: "text", key: "placeholder", label: "Placeholder" },
+      { kind: "text", key: "options", label: "Options (comma-separated)" },
+    ],
+  },
+  {
+    type: "checkbox",
+    label: "Checkbox",
+    category: "Inputs",
+    previewText: "Single checkbox",
+    defaultProps: { label: "I agree to the terms", checked: false },
+    propSchema: [
+      { kind: "text", key: "label", label: "Label" },
+      { kind: "boolean", key: "checked", label: "Checked" },
+    ],
+  },
+  {
+    type: "switch",
+    label: "Switch",
+    category: "Inputs",
+    previewText: "Toggle on/off",
+    defaultProps: { label: "Enable notifications", checked: true },
+    propSchema: [
+      { kind: "text", key: "label", label: "Label" },
+      { kind: "boolean", key: "checked", label: "On" },
+    ],
+  },
+  {
+    type: "radio-group",
+    label: "Radio Group",
+    category: "Inputs",
+    previewText: "Pick one of several",
+    defaultProps: { label: "Choose a plan", options: "Free, Pro, Institution" },
+    propSchema: [
+      { kind: "text", key: "label", label: "Label" },
+      { kind: "text", key: "options", label: "Options (comma-separated)" },
     ],
   },
 
@@ -170,6 +230,72 @@ export const COMPONENT_REGISTRY: ComponentDef[] = [
       { kind: "number", key: "height", label: "Height (px)", min: 8, max: 400 },
     ],
   },
+  {
+    type: "alert",
+    label: "Alert",
+    category: "Display",
+    previewText: "Info / success / warning / error banner",
+    defaultProps: { variant: "info", title: "Heads up", body: "This is an alert message." },
+    propSchema: [
+      {
+        kind: "select", key: "variant", label: "Variant",
+        options: ["info", "success", "warning", "error"],
+      },
+      { kind: "text", key: "title", label: "Title" },
+      { kind: "textarea", key: "body", label: "Body" },
+    ],
+  },
+  {
+    type: "avatar",
+    label: "Avatar",
+    category: "Display",
+    previewText: "Initials in a colored circle",
+    defaultProps: { name: "Jane Doe", size: "md" },
+    propSchema: [
+      { kind: "text", key: "name", label: "Name" },
+      { kind: "select", key: "size", label: "Size", options: ["sm", "md", "lg"] },
+    ],
+  },
+  {
+    type: "image-placeholder",
+    label: "Image Placeholder",
+    category: "Display",
+    previewText: "Where an image will go",
+    defaultProps: { width: 320, height: 180, label: "Image" },
+    propSchema: [
+      { kind: "number", key: "width", label: "Width (px)", min: 40, max: 800 },
+      { kind: "number", key: "height", label: "Height (px)", min: 40, max: 600 },
+      { kind: "text", key: "label", label: "Caption" },
+    ],
+  },
+  {
+    type: "list",
+    label: "List",
+    category: "Display",
+    previewText: "Bulleted or numbered list",
+    defaultProps: { items: "First item, Second item, Third item", ordered: false },
+    propSchema: [
+      { kind: "textarea", key: "items", label: "Items (comma-separated)" },
+      { kind: "boolean", key: "ordered", label: "Numbered" },
+    ],
+  },
+  {
+    type: "table",
+    label: "Table",
+    category: "Display",
+    previewText: "Simple data table",
+    defaultProps: {
+      columns: "Name, Status, Date",
+      rows: "Alice, Active, 2026-01-01 | Bob, Pending, 2026-01-05",
+    },
+    propSchema: [
+      { kind: "text", key: "columns", label: "Columns (comma-separated)" },
+      {
+        kind: "textarea", key: "rows", label: "Rows",
+        placeholder: "cell, cell, cell | cell, cell, cell",
+      },
+    ],
+  },
 
   // ─── Containers ────────────────────────────────────────
   {
@@ -210,6 +336,17 @@ export const COMPONENT_REGISTRY: ComponentDef[] = [
     propSchema: [
       { kind: "text", key: "trigger", label: "Trigger label" },
       { kind: "text", key: "items", label: "Menu items (comma-separated)" },
+    ],
+  },
+  {
+    type: "tooltip",
+    label: "Tooltip",
+    category: "Containers",
+    previewText: "Hover for more info",
+    defaultProps: { trigger: "Hover me", content: "Helpful tip text." },
+    propSchema: [
+      { kind: "text", key: "trigger", label: "Trigger label" },
+      { kind: "text", key: "content", label: "Tooltip text" },
     ],
   },
 ];

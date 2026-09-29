@@ -10,6 +10,11 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
+REGISTRATION_OPEN = "open"
+REGISTRATION_INVITE_ONLY = "invite_only"
+REGISTRATION_MODES = (REGISTRATION_OPEN, REGISTRATION_INVITE_ONLY)
+
+
 class Tenant(Base, UUIDMixin, TimestampMixin):
     """
     A Tenant is an institution, school, or organization.
@@ -26,6 +31,15 @@ class Tenant(Base, UUIDMixin, TimestampMixin):
         String(50), nullable=False, default="free", server_default="free"
     )
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+
+    # "open": anyone who knows the slug may self-register as a student or
+    # innovator (right for individual learners on the SOJIP home tenant).
+    # "invite_only": accounts are created by the institution's admin —
+    # the right default for a school, where a stranger registering would
+    # otherwise see classmates' Idea-phase canvases in the review queue.
+    registration_mode: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open", server_default="open"
+    )
 
     # Gate policy: "flexible" allows advancing without locking; "strict"
     # requires the artifact to be locked before a gate can pass.

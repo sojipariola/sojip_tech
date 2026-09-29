@@ -6,6 +6,8 @@ import clsx from "clsx";
 
 import { Remark } from "@/lib/workspace-api";
 
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 interface Props {
   remarks: Remark[];
   canPost: boolean;
@@ -118,22 +120,21 @@ export function FieldRemarks({
 
       {canPost && (
         <div className="space-y-2">
-          <textarea
+          <Textarea
             rows={2}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Add a remark for this field…"
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 resize-none"
+            className="w-full resize-none"
           />
           <div className="flex justify-end">
-            <button
-              onClick={submit}
-              disabled={posting || !draft.trim()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            <Button variant="dark" size="sm"
+       onClick={submit}
+       disabled={posting || !draft.trim()}
+       className="gap-1.5">
               {posting && <Loader2 className="w-3 h-3 animate-spin" />}
               Post remark
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user, get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.config import settings
 from app.core.database import AsyncSessionLocal
 from app.core.github_client import (
@@ -27,7 +28,6 @@ from app.core.tenant_context import TenantContext
 from app.core.token_crypto import TokenCryptoError, decrypt_token
 from app.models.scaffold_job import ScaffoldJob
 from app.models.user import User
-from app.repositories.project import ProjectRepository
 from app.schemas.scaffold import ScaffoldJobRead, ScaffoldStartRequest, TemplateInfo
 
 router = APIRouter()
@@ -35,16 +35,6 @@ templates_router = APIRouter()
 
 REPO_NAME_RE = re.compile(r"^[a-zA-Z0-9._-]+$")
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _append_log(job_id, stage_name: str, progress: int, extra: dict | None = None):
@@ -208,6 +198,9 @@ async def _run_real_scaffold(
 
 @templates_router.get("/templates", response_model=list[TemplateInfo])
 async def list_templates():
+    """The catalog of scaffold templates — what tech-stack combinations
+    a project's Blueprint can match against when generating a starter
+    repo."""
     return TEMPLATES
 
 
@@ -219,7 +212,7 @@ async def list_jobs(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     stmt = (
         select(ScaffoldJob)
         .where(
@@ -239,7 +232,7 @@ async def get_job(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     stmt = select(ScaffoldJob).where(
         ScaffoldJob.id == job_id,
         ScaffoldJob.tenant_id == ctx.tenant_id,
@@ -266,7 +259,7 @@ async def start_scaffold(
     db: AsyncSession = Depends(get_tenant_db),
     user: User = Depends(get_current_user),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     template = get_template(payload.template_id)
     if template is None:

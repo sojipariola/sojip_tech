@@ -3,22 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Circle,
-  Loader2,
-  NotebookPen,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Circle, Loader2, NotebookPen, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { ReleaseForm } from "@/components/maintenance/ReleaseForm";
 import { ReleaseTimeline } from "@/components/maintenance/ReleaseTimeline";
@@ -40,6 +34,8 @@ import {
   listReleases,
 } from "@/lib/releases-api";
 
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 type Project = {
   id: string;
   name: string;
@@ -255,13 +251,7 @@ export default function MaintenancePage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -330,12 +320,12 @@ export default function MaintenancePage() {
                       {p.hint}
                     </p>
                   </div>
-                  <textarea
+                  <Textarea
                     value={content[p.key]}
                     onChange={(e) => update(p.key, e.target.value)}
                     rows={4}
                     placeholder={p.placeholder}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 resize-none leading-relaxed"
+                    className="w-full resize-none leading-relaxed"
                   />
                 </div>
               ))}
@@ -359,22 +349,20 @@ export default function MaintenancePage() {
                 </div>
                 <div className="flex items-center gap-2">
                   {dirty && (
-                    <button
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="inline-flex items-center gap-1.5 border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition disabled:opacity-50"
-                    >
+                    <Button variant="outline"
+           onClick={handleSave}
+           disabled={saving}
+           className="gap-1.5">
                       {saving ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : null}
                       Save draft
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    onClick={handleCritique}
-                    disabled={!wordCount.passes_gate || critiquing}
-                    className="inline-flex items-center gap-1.5 bg-terracotta-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-terracotta-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button
+          onClick={handleCritique}
+          disabled={!wordCount.passes_gate || critiquing}
+          className="gap-1.5">
                     {critiquing ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -386,7 +374,7 @@ export default function MaintenancePage() {
                         Ask the AI
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -454,6 +442,7 @@ export default function MaintenancePage() {
 
             {/* Sidebar */}
             <aside className="space-y-4">
+              <TeacherNotesPanel phase="maintenance" />
               <SupportPanel projectId={project.id} phase="maintenance" />
 
               <div className="bg-white border border-slate-200 rounded-xl p-5">

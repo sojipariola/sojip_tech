@@ -2,14 +2,27 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+
+import { Logo } from "@/components/shared/Logo";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 
-import { SOJIPButton as Button } from "@/components/ui/SOJIPButton";
-import { SOJIPInput as Input } from "@/components/ui/SOJIPInput";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ApiError, apiFetch } from "@/lib/api-client";
+import { LEGAL } from "@/lib/legal";
+import { getPublicTenants, type TenantOption } from "@/lib/tenant-api";
 import { useAuthStore } from "@/store/authStore";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 type UserRead = {
   id: string;
   tenant_id: string;
@@ -19,10 +32,12 @@ type UserRead = {
   skill_tier: string;
 };
 
+// Only non-staff roles can be self-selected. Teachers and admins see every
+// student in an institution, so an institution's administrator creates
+// those accounts — the server refuses them here regardless of this list.
 const ROLES = [
   { value: "student", label: "Student" },
   { value: "innovator", label: "Innovator" },
-  { value: "teacher", label: "Teacher" },
 ] as const;
 
 const SKILL_TIERS = [
@@ -36,7 +51,9 @@ export default function RegisterPage() {
   const router = useRouter();
   const { user, initialized, login } = useAuthStore();
 
-  const [tenantSlug, setTenantSlug] = useState("alpha");
+  const [tenantSlug, setTenantSlug] = useState("");
+  const [openTenants, setOpenTenants] = useState<TenantOption[]>([]);
+  const [tenantsLoaded, setTenantsLoaded] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,8 +61,23 @@ export default function RegisterPage() {
   const [skillTier, setSkillTier] =
     useState<(typeof SKILL_TIERS)[number]["value"]>("beginner");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Offer only institutions that accept self-registration. If the list
+  // can't load, fall back to typing the code so sign-up is never blocked
+  // by this convenience.
+  useEffect(() => {
+    getPublicTenants()
+      .then((all) => {
+        const open = all.filter((t) => t.registration_mode === "open");
+        setOpenTenants(open);
+        if (open.length > 0) setTenantSlug(open[0].slug);
+      })
+      .catch(() => setOpenTenants([]))
+      .finally(() => setTenantsLoaded(true));
+  }, []);
 
   // If already logged in, skip registration
   useEffect(() => {
@@ -60,6 +92,10 @@ export default function RegisterPage() {
 
     if (fullName.trim().length < 2) {
       setError("Please enter your full name.");
+      return;
+    }
+    if (!acceptedTerms) {
+      setError("Please accept the Terms of Service and Privacy Policy to continue.");
       return;
     }
     if (password.length < 8) {
@@ -78,6 +114,7 @@ export default function RegisterPage() {
           password,
           role,
           skill_tier: skillTier,
+          accept_terms: acceptedTerms,
         },
       });
 
@@ -98,10 +135,8 @@ export default function RegisterPage() {
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
       {/* Header */}
       <div className="mb-8">
-        <Link href="/" className="inline-flex items-baseline gap-1 mb-6">
-          <span className="text-2xl font-bold tracking-tight">
-            SOJIP<span className="text-terracotta-500">.</span>
-          </span>
+        <Link href="/" className="inline-block mb-6">
+          <Logo textClassName="text-2xl" />
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           Create your account
@@ -113,15 +148,47 @@ export default function RegisterPage() {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="Institution code"
-          name="tenant_slug"
-          placeholder="e.g. alpha"
-          value={tenantSlug}
-          onChange={(e) => setTenantSlug(e.target.value)}
-          autoComplete="organization"
-          required
-        />
+        {openTenants.length > 0 ? (
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-slate-700">
+              Institution
+            </label>
+            <Select value={tenantSlug} onValueChange={setTenantSlug}>
+              <SelectTrigger className="h-auto w-full rounded-lg border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500">
+                <SelectValue placeholder="Choose your institution" />
+              </SelectTrigger>
+              <SelectContent>
+                {openTenants.map((t) => (
+                  <SelectItem key={t.slug} value={t.slug}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-slate-400">
+              Not listed? Your institution creates accounts itself &mdash; ask
+              its administrator.
+            </p>
+          </div>
+        ) : (
+          <>
+            <Input
+              label="Institution code"
+              name="tenant_slug"
+              placeholder="e.g. sojip"
+              value={tenantSlug}
+              onChange={(e) => setTenantSlug(e.target.value)}
+              autoComplete="organization"
+              required
+            />
+            {tenantsLoaded && (
+              <p className="text-xs text-slate-400 -mt-2">
+                Couldn&rsquo;t load the institution list &mdash; type your
+                institution&rsquo;s code directly.
+              </p>
+            )}
+          </>
+        )}
 
         <Input
           label="Full name"
@@ -177,7 +244,7 @@ export default function RegisterPage() {
           >
             I am a…
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {ROLES.map((r) => (
               <button
                 key={r.value}
@@ -194,6 +261,10 @@ export default function RegisterPage() {
               </button>
             ))}
           </div>
+          <p className="text-xs text-slate-400">
+            Teacher and admin accounts are created by your institution&rsquo;s
+            administrator.
+          </p>
         </div>
 
         <div className="space-y-1.5">
@@ -203,20 +274,20 @@ export default function RegisterPage() {
           >
             Experience level
           </label>
-          <select
+          <NativeSelect
             id="skill_tier"
             value={skillTier}
             onChange={(e) =>
               setSkillTier(e.target.value as typeof skillTier)
             }
-            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 transition"
+            className="w-full"
           >
             {SKILL_TIERS.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
         {error && (
@@ -225,7 +296,27 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <Button type="submit" loading={loading} className="w-full">
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="accept_terms"
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+            className="mt-1"
+          />
+          <label htmlFor="accept_terms" className="text-sm text-slate-600 leading-relaxed">
+            I agree to the{" "}
+            <Link href="/terms" target="_blank" className="text-terracotta-600 underline">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" target="_blank" className="text-terracotta-600 underline">
+              Privacy Policy
+            </Link>
+            , and I am at least {LEGAL.minAge} (or my school set up my account).
+          </label>
+        </div>
+
+        <Button type="submit" loading={loading} disabled={!acceptedTerms} className="w-full">
           Create account
         </Button>
       </form>

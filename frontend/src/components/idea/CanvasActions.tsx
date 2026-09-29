@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Lock, Loader2, Printer, Unlock } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   locked: boolean;
   canLock: boolean;
@@ -56,28 +57,24 @@ export function CanvasActions({
         </div>
       ) : (
         canLock && (
-          <button
-            onClick={handleLock}
-            disabled={working}
-            className="inline-flex items-center gap-2 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition disabled:opacity-50"
-          >
+          <Button variant="outline"
+      onClick={handleLock}
+      disabled={working}>
             {working ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Lock className="w-4 h-4" />
             )}
             Lock for review
-          </button>
+          </Button>
         )
       )}
 
-      <button
-        onClick={() => window.print()}
-        className="inline-flex items-center gap-2 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition"
-      >
+      <Button variant="outline"
+    onClick={() => window.print()}>
         <Printer className="w-4 h-4" />
         Print / Export
-      </button>
+      </Button>
     </div>
   );
 }

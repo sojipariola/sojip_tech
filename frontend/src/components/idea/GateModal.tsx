@@ -2,6 +2,7 @@
 
 import { ArrowRight, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -58,18 +59,14 @@ export function GateModal({
         </ul>
 
         <div className="flex items-center justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="px-4 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition"
-          >
+          <Button variant="ghost"
+      onClick={onClose}>
             Not yet
-          </button>
-          <button
-            onClick={onClose}
-            className="inline-flex items-center gap-2 bg-terracotta-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-terracotta-700 transition"
-          >
+          </Button>
+          <Button
+      onClick={onClose}>
             Keep working
-          </button>
+          </Button>
         </div>
       </div>
     </div>

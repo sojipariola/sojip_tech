@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Loader2, Shield } from "lucide-react";
+import { Check, Loader2, Shield } from "lucide-react";
+
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import clsx from "clsx";
 import { toast } from "sonner";
 
@@ -18,6 +20,40 @@ import {
   useSubscription,
 } from "@/hooks/useSubscription";
 
+const INTERVALS = ["week", "month", "year"] as const;
+type Interval = (typeof INTERVALS)[number];
+const INTERVAL_LABEL: Record<Interval, string> = {
+  week: "Weekly",
+  month: "Monthly",
+  year: "Annually",
+};
+
+type PlanGroup = {
+  group: string;
+  representative: Plan;
+  byInterval: Partial<Record<Interval, Plan>>;
+};
+
+function groupPlans(plans: Plan[]): PlanGroup[] {
+  const groups = new Map<string, PlanGroup>();
+  for (const plan of plans) {
+    if (!groups.has(plan.plan_group)) {
+      groups.set(plan.plan_group, {
+        group: plan.plan_group,
+        representative: plan,
+        byInterval: {},
+      });
+    }
+    const g = groups.get(plan.plan_group)!;
+    if (INTERVALS.includes(plan.billing_interval as Interval)) {
+      g.byInterval[plan.billing_interval as Interval] = plan;
+    }
+  }
+  return Array.from(groups.values()).sort(
+    (a, b) => a.representative.sort_order - b.representative.sort_order
+  );
+}
+
 export default function AdminBillingPage() {
   const { user } = useAuthStore();
   const { subscription, plan: currentPlan, loading: subLoading, refresh } =
@@ -25,6 +61,8 @@ export default function AdminBillingPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [switching, setSwitching] = useState<string | null>(null);
+  // Per-group interval selection, defaulting to monthly everywhere.
+  const [selectedInterval, setSelectedInterval] = useState<Record<string, Interval>>({});
 
   useEffect(() => {
     if (user && user.role !== "admin") return;
@@ -34,13 +72,15 @@ export default function AdminBillingPage() {
       .finally(() => setPlansLoading(false));
   }, [user]);
 
+  const groups = useMemo(() => groupPlans(plans), [plans]);
+
   if (!user || user.role !== "admin") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-offwhite">
         <div className="text-center max-w-md">
           <Shield className="w-8 h-8 text-slate-300 mx-auto mb-3" />
           <p className="text-slate-600 mb-4">
-            Only platform admins can access this page.
+            Only an institution administrator can access this page.
           </p>
           <Link
             href="/dashboard"
@@ -75,13 +115,7 @@ export default function AdminBillingPage() {
     <div className="min-h-screen bg-offwhite">
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <span className="text-sm text-slate-500">Admin</span>
         </div>
       </header>
@@ -93,7 +127,8 @@ export default function AdminBillingPage() {
           </h1>
           <p className="mt-2 text-slate-500">
             Change the plan for this tenant. Historical subscriptions are
-            preserved — the old row is marked <code>canceled</code>.
+            preserved — the old row is marked <code>canceled</code>. Pro and
+            Institution can be billed weekly, monthly, or annually.
           </p>
         </div>
 
@@ -110,6 +145,11 @@ export default function AdminBillingPage() {
                 </div>
                 <div className="text-lg font-semibold text-slate-900">
                   {currentPlan?.name || "Unknown"}
+                  {currentPlan && currentPlan.plan_group !== "free" && (
+                    <span className="ml-2 text-sm font-normal text-slate-400">
+                      ({INTERVAL_LABEL[currentPlan.billing_interval as Interval] || currentPlan.billing_interval})
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="text-right">
@@ -123,22 +163,27 @@ export default function AdminBillingPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {plans.map((p) => {
-                const isCurrent = p.slug === currentPlan?.slug;
+              {groups.map(({ group, representative, byInterval }) => {
+                const isFree = group === "free";
+                const hasIntervals = Object.keys(byInterval).length > 0;
+                const activeInterval = selectedInterval[group] || "month";
+                const displayed = isFree
+                  ? representative
+                  : byInterval[activeInterval] ?? byInterval.month ?? representative;
+                const isCurrent = displayed.slug === currentPlan?.slug;
+
                 return (
                   <div
-                    key={p.id}
+                    key={group}
                     className={clsx(
                       "bg-white border-2 rounded-xl p-5 flex flex-col",
-                      isCurrent
-                        ? "border-terracotta-400"
-                        : "border-slate-200"
+                      isCurrent ? "border-terracotta-400" : "border-slate-200"
                     )}
                   >
                     <div className="mb-3 flex-1">
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="text-base font-semibold text-slate-900">
-                          {p.name}
+                          {displayed.name}
                         </h3>
                         {isCurrent && (
                           <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide font-semibold text-terracotta-700 bg-terracotta-50 border border-terracotta-200 px-2 py-0.5 rounded">
@@ -147,17 +192,39 @@ export default function AdminBillingPage() {
                           </span>
                         )}
                       </div>
+
+                      {!isFree && hasIntervals && (
+                        <div className="inline-flex items-center bg-slate-100 rounded-full p-0.5 mb-3">
+                          {INTERVALS.filter((i) => byInterval[i]).map((i) => (
+                            <button
+                              key={i}
+                              onClick={() =>
+                                setSelectedInterval((prev) => ({ ...prev, [group]: i }))
+                              }
+                              className={clsx(
+                                "px-2.5 py-1 rounded-full text-[11px] font-medium transition",
+                                activeInterval === i
+                                  ? "bg-white text-slate-900 shadow-sm"
+                                  : "text-slate-500 hover:text-slate-700"
+                              )}
+                            >
+                              {INTERVAL_LABEL[i]}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
                       <div className="text-2xl font-bold text-slate-900 mb-2">
-                        {formatPrice(p)}
+                        {formatPrice(displayed)}
                       </div>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        {p.description}
+                        {displayed.description}
                       </p>
                     </div>
 
                     <button
-                      onClick={() => switchPlan(p.slug)}
-                      disabled={isCurrent || switching === p.slug}
+                      onClick={() => switchPlan(displayed.slug)}
+                      disabled={isCurrent || switching === displayed.slug}
                       className={clsx(
                         "w-full px-3 py-2 rounded-lg text-sm font-medium transition",
                         isCurrent
@@ -165,12 +232,12 @@ export default function AdminBillingPage() {
                           : "bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
                       )}
                     >
-                      {switching === p.slug ? (
+                      {switching === displayed.slug ? (
                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                       ) : isCurrent ? (
                         "Active"
                       ) : (
-                        `Switch to ${p.name}`
+                        `Switch to ${displayed.name}`
                       )}
                     </button>
                   </div>

@@ -15,17 +15,21 @@ class NoteLink(BaseModel):
 
 class TeacherNoteCreate(BaseModel):
     phase: str = Field(..., min_length=2, max_length=50)
+    topic: str | None = Field(None, min_length=1, max_length=100)
     title: str = Field(..., min_length=3, max_length=255)
     body: str = Field(..., min_length=10, max_length=20000)
     links: list[NoteLink] = Field(default_factory=list, max_length=20)
     is_published: bool = True
+    pdf_downloadable: bool = True
 
 
 class TeacherNoteUpdate(BaseModel):
+    topic: str | None = Field(None, min_length=1, max_length=100)
     title: str | None = Field(None, min_length=3, max_length=255)
     body: str | None = Field(None, min_length=10, max_length=20000)
     links: list[NoteLink] | None = None
     is_published: bool | None = None
+    pdf_downloadable: bool | None = None
 
 
 class TeacherNoteRead(BaseModel):
@@ -34,10 +38,12 @@ class TeacherNoteRead(BaseModel):
     id: UUID
     tenant_id: UUID
     phase: str
+    topic: str | None
     author_id: UUID | None
     title: str
     body: str
     links: list[NoteLink]
     is_published: bool
+    pdf_downloadable: bool
     created_at: datetime
     updated_at: datetime

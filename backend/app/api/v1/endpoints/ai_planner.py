@@ -13,9 +13,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.services.ai_service import AIServiceError, get_ai_service
 
 router = APIRouter()
@@ -36,16 +36,6 @@ class PlannerResponse(BaseModel):
     model: str
 
 
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
-
 
 @router.post(
     "/{project_id}/plan/ai-propose",
@@ -62,7 +52,7 @@ async def propose_tasks(
     The tasks are NOT persisted. The client receives them and can
     accept, edit, or discard each one.
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     artifact_repo = ArtifactRepository(db, ctx)
     artifact = await artifact_repo.get_current(project.id, "lean_canvas")
@@ -93,6 +83,7 @@ async def propose_tasks(
     ai = get_ai_service()
     try:
         result = await ai.chat_json(
+            max_tokens=2048,  # long output (plan / code / diagram text)
             system_prompt=system_prompt,
             user_message=user_message,
             timeout=180.0,
@@ -166,7 +157,7 @@ async def accept_proposed_tasks(
     The client sends back the subset it wants. Tasks are appended
     to the current task graph.
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     from app.schemas.plan import Task, TaskGraph
 

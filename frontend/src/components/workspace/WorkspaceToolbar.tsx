@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { Button } from "@/components/ui/button";
 type Mode = "stacked" | "grid" | "free";
 
 interface Props {
@@ -50,13 +51,12 @@ export function WorkspaceToolbar({
       <div className="flex items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
-              disabled={disabled}
-              className="inline-flex items-center gap-1.5 bg-terracotta-600 text-white px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-terracotta-700 transition disabled:opacity-50"
-            >
+            <Button size="sm"
+       disabled={disabled}
+       className="gap-1.5 px-3.5 py-2">
               <Plus className="w-3.5 h-3.5" />
               Add component
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"

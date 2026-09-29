@@ -3,17 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
+import { Download, Loader2, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { WorkspaceToolbar } from "@/components/workspace/WorkspaceToolbar";
 import { ComponentRenderer } from "@/components/workspace/ComponentRenderer";
 import { ComponentInspector } from "@/components/workspace/ComponentInspector";
 import { ComponentFrame } from "@/components/workspace/ComponentFrame";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, ApiError, downloadFile } from "@/lib/api-client";
 import {
   LayoutMode,
   WorkspaceArtifact,
@@ -43,6 +45,7 @@ export default function WorkspacePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [downloadingDossier, setDownloadingDossier] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -123,6 +126,23 @@ export default function WorkspacePage() {
       toast.error("Could not add component", {
         description: e instanceof Error ? e.message : "Unknown error",
       });
+    }
+  }
+
+  async function handleDownloadDossier() {
+    if (!project) return;
+    setDownloadingDossier(true);
+    try {
+      await downloadFile(
+        `/projects/${project.id}/dossier.pdf`,
+        `${project.slug}-dossier.pdf`
+      );
+    } catch (e) {
+      toast.error("Couldn't generate the dossier", {
+        description: e instanceof ApiError ? e.detail : "Unknown error",
+      });
+    } finally {
+      setDownloadingDossier(false);
     }
   }
 
@@ -282,13 +302,7 @@ export default function WorkspacePage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-[1600px] mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -296,11 +310,31 @@ export default function WorkspacePage() {
       </header>
 
       <div className="max-w-[1600px] mx-auto px-6 py-6">
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <span className="phase-chip mb-2 inline-block">UI Workspace</span>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {project.name}
+            </h1>
+          </div>
+          <button
+            onClick={handleDownloadDossier}
+            disabled={downloadingDossier}
+            className="shrink-0 mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 disabled:opacity-50 transition"
+            title="A portable PDF summary of this project's whole journey"
+          >
+            {downloadingDossier ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            {downloadingDossier ? "Generating…" : "Download Dossier"}
+          </button>
+        </div>
+
+        {/* Teacher notes — visible immediately, same as every phase page */}
         <div className="mb-4">
-          <span className="phase-chip mb-2 inline-block">UI Workspace</span>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {project.name}
-          </h1>
+          <TeacherNotesPanel phase={project.current_phase} />
         </div>
 
         {/* Support launcher — same three tabs as every phase page */}

@@ -32,6 +32,7 @@ import { toast } from "sonner";
 
 import { FileContents, saveFileContents } from "@/lib/github-api";
 
+import { Button } from "@/components/ui/button";
 // Register languages once
 SyntaxHighlighter.registerLanguage("javascript", js);
 SyntaxHighlighter.registerLanguage("typescript", ts);
@@ -181,16 +182,14 @@ export function CodeEditor({
         <div className="flex items-center gap-1 shrink-0">
           {!editing ? (
             <>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(file.content);
-                  toast.success("File copied to clipboard");
-                }}
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded transition"
-                title="Copy file contents"
-              >
+              <Button variant="ghost" size="icon-sm"
+        onClick={() => {
+         navigator.clipboard.writeText(file.content);
+         toast.success("File copied to clipboard");
+        }}
+        title="Copy file contents">
                 <Copy className="w-3.5 h-3.5" />
-              </button>
+              </Button>
               <a
                 href={file.html_url}
                 target="_blank"
@@ -210,26 +209,24 @@ export function CodeEditor({
             </>
           ) : (
             <>
-              <button
-                onClick={cancelEdit}
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
-              >
+              <Button variant="ghost" size="sm"
+        onClick={cancelEdit}
+        disabled={saving}
+        className="gap-1.5">
                 <X className="w-3 h-3" />
                 Cancel
-              </button>
-              <button
-                onClick={save}
-                disabled={saving || !dirty}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-terracotta-600 text-white hover:bg-terracotta-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+              </Button>
+              <Button size="sm"
+        onClick={save}
+        disabled={saving || !dirty}
+        className="gap-1.5">
                 {saving ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
                 ) : (
                   <Save className="w-3 h-3" />
                 )}
                 Commit
-              </button>
+              </Button>
             </>
           )}
         </div>

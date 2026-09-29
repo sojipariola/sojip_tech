@@ -40,6 +40,13 @@ PLAN_FREE = "free"
 PLAN_PRO = "pro"
 PLAN_INSTITUTION = "institution"
 
+# Billing intervals. A subscription's period length is computed from
+# whichever of these its plan uses — see _period_length_for_interval
+# in the subscriptions endpoint.
+INTERVAL_WEEK = "week"
+INTERVAL_MONTH = "month"
+INTERVAL_YEAR = "year"
+
 # Subscription lifecycle.
 STATUS_ACTIVE = "active"
 STATUS_TRIALING = "trialing"
@@ -53,6 +60,12 @@ class Plan(Base, UUIDMixin, TimestampMixin):
     slug: Mapped[str] = mapped_column(
         String(50), nullable=False, unique=True, index=True
     )
+    # Groups interval-variants of the same tier together — e.g. slugs
+    # "pro-weekly", "pro-monthly", "pro-annual" all share plan_group="pro".
+    # The free tier has no intervals, so its own slug and plan_group are
+    # both just "free". This is what lets the pricing page show one Pro
+    # card with a weekly/monthly/annual toggle instead of three cards.
+    plan_group: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -63,7 +76,7 @@ class Plan(Base, UUIDMixin, TimestampMixin):
     currency: Mapped[str] = mapped_column(
         String(3), nullable=False, default="usd", server_default="usd"
     )
-    # "month" | "year"
+    # "week" | "month" | "year"
     billing_interval: Mapped[str] = mapped_column(
         String(20), nullable=False, default="month", server_default="month"
     )

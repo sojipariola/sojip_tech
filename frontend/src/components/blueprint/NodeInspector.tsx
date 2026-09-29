@@ -6,6 +6,10 @@ import { toast } from "sonner";
 
 import { DiagramNode, NODE_KINDS } from "@/lib/blueprint-api";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { NativeSelect } from "@/components/ui/native-select";
 interface Props {
   node: DiagramNode | null;
   onClose: () => void;
@@ -87,10 +91,10 @@ export function NodeInspector({ node, onClose, onSave }: Props) {
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Label
           </label>
-          <input
+          <Input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+            className="w-full"
           />
         </div>
 
@@ -98,29 +102,29 @@ export function NodeInspector({ node, onClose, onSave }: Props) {
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Kind
           </label>
-          <select
+          <NativeSelect
             value={kind}
             onChange={(e) => setKind(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+            className="w-full"
           >
             {NODE_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Description
           </label>
-          <textarea
+          <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="What does this node do?"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 resize-none"
+            className="w-full resize-none"
           />
         </div>
 
@@ -129,7 +133,7 @@ export function NodeInspector({ node, onClose, onSave }: Props) {
             Tech stack
           </label>
           <div className="flex gap-2 mb-2">
-            <input
+            <Input size="sm"
               value={techInput}
               onChange={(e) => setTechInput(e.target.value)}
               onKeyDown={(e) => {
@@ -139,7 +143,7 @@ export function NodeInspector({ node, onClose, onSave }: Props) {
                 }
               }}
               placeholder="e.g., PostgreSQL"
-              className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+              className="flex-1"
             />
             <button
               onClick={addTech}
@@ -169,20 +173,17 @@ export function NodeInspector({ node, onClose, onSave }: Props) {
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
-          >
+          <Button variant="ghost" size="sm"
+      onClick={onClose}>
             Cancel
-          </button>
-          <button
-            onClick={save}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-terracotta-600 text-white rounded-lg hover:bg-terracotta-700 transition disabled:opacity-50"
-          >
+          </Button>
+          <Button size="sm"
+      onClick={save}
+      disabled={saving}
+      className="gap-1.5">
             <Save className="w-3 h-3" />
             {saving ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

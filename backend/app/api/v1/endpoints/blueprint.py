@@ -13,11 +13,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.blueprint_lint import lint_diagram
 from app.core.tenant_context import TenantContext
 from app.models.artifact import Artifact
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.schemas.blueprint import (
     DiagramEdge,
     DiagramNode,
@@ -33,16 +33,6 @@ KIND = "system_diagram"
 
 
 # ─── Helpers ─────────────────────────────────────────────
-
-async def _load_project_or_404(project_id: UUID, ctx: TenantContext, db: AsyncSession):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _load_or_create_artifact(
@@ -93,7 +83,7 @@ async def get_blueprint(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     return artifact
 
@@ -109,7 +99,7 @@ async def replace_blueprint(
     Bulk replace the diagram. Used by React Flow's onSave which sends
     the whole canvas state at once.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -132,7 +122,7 @@ async def add_node(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -156,7 +146,7 @@ async def update_node(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -188,7 +178,7 @@ async def delete_node(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -221,7 +211,7 @@ async def add_edge(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -245,7 +235,7 @@ async def update_edge(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -277,7 +267,7 @@ async def delete_edge(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -309,7 +299,7 @@ async def lint_blueprint(
 
     Fast, predictable. The AI critique (below) handles the nuanced stuff.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     diagram = _parse(artifact)
     return lint_diagram(diagram)
@@ -328,7 +318,7 @@ async def critique_blueprint(
 
     Returns a free-form paragraph plus a list of specific issues.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
     diagram = _parse(artifact)
 
@@ -370,6 +360,7 @@ async def critique_blueprint(
     ai = get_ai_service()
     try:
         text = await ai.chat(
+            max_tokens=2048,  # long output (plan / code / diagram text)
             system_prompt=system_prompt,
             user_message=user_message,
             timeout=120.0,

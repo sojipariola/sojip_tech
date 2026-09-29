@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, LogOut, ArrowRight } from "lucide-react";
+import { Plus, LogOut, ArrowRight, Gamepad2, BookOpen } from "lucide-react";
 
-import { SOJIPButton as Button } from "@/components/ui/SOJIPButton";
-import { apiFetch } from "@/lib/api-client";
+import { Button } from "@/components/ui/button";
+import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { getGitHubStatus } from "@/lib/github-api";
 import { Github } from "lucide-react";
 import { PHASE_LABEL, PHASE_ORDER, phaseLabel } from "@/lib/phases";
 import { PlanBadge } from "@/components/billing/PlanBadge";
+import { Avatar } from "@/components/shared/Avatar";
+import { Logo } from "@/components/shared/Logo";
 
 type Project = {
   id: string;
@@ -18,7 +20,18 @@ type Project = {
   slug: string;
   description: string | null;
   current_phase: string;
+  tier: string;
   owner_id: string;
+  owner_name: string | null;
+};
+
+const TIER_ORDER = ["beginner", "intermediate", "advanced", "professional", "expert"] as const;
+const TIER_LABEL: Record<string, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+  professional: "Professional",
+  expert: "Expert",
 };
 
 export default function DashboardPage() {
@@ -28,20 +41,22 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const data = await apiFetch<Project[]>("/projects");
-        if (!cancelled) setProjects(data);
-      } catch (e) {
-        if (!cancelled)
-          setError(e instanceof Error ? e.message : "Failed to load projects");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  async function loadProjects() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetch<Project[]>("/projects");
+      setProjects(data);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Couldn't load your projects.");
+    } finally {
+      setLoading(false);
     }
-    load();
+  }
+
+  useEffect(() => {
+    loadProjects();
+    let cancelled = false;
     getGitHubStatus()
       .then((s) => {
         if (!cancelled) setGithubConnected(s.connected);
@@ -50,6 +65,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -57,10 +73,8 @@ export default function DashboardPage() {
       {/* Top nav */}
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-baseline gap-1">
-            <span className="text-xl font-bold tracking-tight">
-              SOJIP<span className="text-terracotta-500">.</span>
-            </span>
+          <Link href="/dashboard" className="inline-block">
+            <Logo textClassName="text-xl" markClassName="w-6 h-6" />
           </Link>
           <div className="flex items-center gap-4">
             <PlanBadge />
@@ -86,6 +100,68 @@ export default function DashboardPage() {
               </Link>
             )}
 
+            {/* Institution admin: manage people and how they join */}
+            {user?.role === "admin" && (
+              <Link
+                href="/admin/users"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+                title="Create accounts, set roles, control how people join"
+              >
+                People
+              </Link>
+            )}
+
+            {/* SOJIP operators only: every institution, plans, provisioning */}
+            {user?.is_platform_admin && (
+              <Link
+                href="/platform"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-terracotta-50 text-terracotta-700 border border-terracotta-200 hover:bg-terracotta-100 transition"
+                title="Platform console — all institutions"
+              >
+                Platform
+              </Link>
+            )}
+
+            {/* Student roster + push-project — teachers and admins only */}
+            {(user?.role === "teacher" || user?.role === "admin") && (
+              <Link
+                href="/students"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+                title="View students and push projects to them"
+              >
+                Students
+              </Link>
+            )}
+
+            {/* Peer review queue — students only; teachers/admins see everything already */}
+            {user?.role === "student" && (
+              <Link
+                href="/review"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+                title="Review classmates' ideas awaiting peer validation"
+              >
+                Review
+              </Link>
+            )}
+
+            <Link
+              href={`/games/${projects[0]?.current_phase ?? "idea"}`}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+              title="Quick quiz on what actually gets checked at each gate"
+            >
+              <Gamepad2 className="w-3.5 h-3.5" />
+              Phase Rush
+            </Link>
+
+            <Link
+              href="/resources"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+              title="Curriculum guides for the stack you're building with"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              Resources
+            </Link>
+
             <Link
               href="/settings/github"
               className={
@@ -99,14 +175,21 @@ export default function DashboardPage() {
               {githubConnected ? "GitHub" : "Connect GitHub"}
             </Link>
 
-            <div className="text-right hidden sm:block">
-              <div className="text-sm font-medium text-slate-900">
-                {user?.full_name}
+            <Link
+              href="/profile"
+              className="flex items-center gap-2.5 hover:opacity-80 transition"
+              title="Your profile"
+            >
+              <Avatar name={user?.full_name ?? "?"} avatarUrl={user?.avatar_url} size="sm" />
+              <div className="text-right hidden sm:block">
+                <div className="text-sm font-medium text-slate-900">
+                  {user?.full_name}
+                </div>
+                <div className="text-xs text-slate-500 capitalize">
+                  {user?.role} · {user?.skill_tier}
+                </div>
               </div>
-              <div className="text-xs text-slate-500 capitalize">
-                {user?.role} · {user?.skill_tier}
-              </div>
-            </div>
+            </Link>
             <Button variant="ghost" onClick={logout} aria-label="Sign out">
               <LogOut className="w-4 h-4" />
             </Button>
@@ -139,8 +222,14 @@ export default function DashboardPage() {
         )}
 
         {error && (
-          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-            {error}
+          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-4">
+            <span>{error}</span>
+            <button
+              onClick={loadProjects}
+              className="shrink-0 font-medium underline decoration-red-300 hover:decoration-red-500 transition"
+            >
+              Try again
+            </button>
           </div>
         )}
 
@@ -160,49 +249,106 @@ export default function DashboardPage() {
 
         {/* Grid */}
         {!loading && projects.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projects.map((p) => (
-              <div
-                key={p.id}
-                className="group bg-white border border-slate-200 rounded-xl p-5 hover:border-terracotta-300 hover:shadow-sm transition"
-              >
-                <Link
-                  href={`/projects/${p.slug}/${p.current_phase}`}
-                  className="block"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <span className="phase-chip">
-                      {phaseLabel(p.current_phase)}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-terracotta-500 transition" />
-                  </div>
-                  <h3 className="font-semibold text-slate-900 mb-1 group-hover:text-terracotta-700 transition">
-                    {p.name}
-                  </h3>
-                  {p.description && (
-                    <p className="text-sm text-slate-500 line-clamp-2">
-                      {p.description}
-                    </p>
-                  )}
-                </Link>
-
-                {/* Phase jump links */}
-                <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-1">
-                  {PHASE_ORDER.map((phase) => (
-                    <Link
-                      key={phase}
-                      href={`/projects/${p.slug}/${phase}`}
-                      className="text-[10px] px-2 py-0.5 rounded text-slate-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition uppercase tracking-wide font-medium"
-                    >
-                      {PHASE_LABEL[phase]}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <ProjectsDisplay
+            projects={projects}
+            freeform={user?.role === "innovator" || user?.skill_tier === "expert"}
+          />
         )}
       </main>
+    </div>
+  );
+}
+
+function ProjectsDisplay({
+  projects,
+  freeform,
+}: {
+  projects: Project[];
+  freeform: boolean;
+}) {
+  if (freeform) {
+    // Experts and innovators aren't boxed into the fixed tier
+    // structure — their dashboard stays a single flat grid, same as
+    // it's always been, so they can organize their own work as they
+    // see fit rather than having a progression imposed on them.
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {projects.map((p) => (
+          <ProjectCard key={p.id} p={p} />
+        ))}
+      </div>
+    );
+  }
+
+  const byTier = new Map<string, Project[]>();
+  for (const p of projects) {
+    const tier = TIER_ORDER.includes(p.tier as (typeof TIER_ORDER)[number]) ? p.tier : "beginner";
+    if (!byTier.has(tier)) byTier.set(tier, []);
+    byTier.get(tier)!.push(p);
+  }
+
+  return (
+    <div className="space-y-8">
+      {TIER_ORDER.filter((tier) => byTier.has(tier)).map((tier) => (
+        <div key={tier}>
+          <div className="flex items-center gap-2 mb-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              {TIER_LABEL[tier]}
+            </h2>
+            <span className="text-xs text-slate-400">
+              {byTier.get(tier)!.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {byTier.get(tier)!.map((p) => (
+              <ProjectCard key={p.id} p={p} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProjectCard({ p }: { p: Project }) {
+  return (
+    <div className="group bg-white border border-slate-200 rounded-xl p-5 hover:border-terracotta-300 hover:shadow-sm transition">
+      <Link href={`/projects/${p.slug}/${p.current_phase}`} className="block">
+        <div className="flex items-start justify-between mb-3">
+          <span className="phase-chip">{phaseLabel(p.current_phase)}</span>
+          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-terracotta-500 transition" />
+        </div>
+        <h3 className="font-semibold text-slate-900 mb-1 group-hover:text-terracotta-700 transition">
+          {p.name}
+        </h3>
+        {p.owner_name && (
+          <p className="text-xs text-slate-400 mb-1">by {p.owner_name}</p>
+        )}
+        {p.description && (
+          <p className="text-sm text-slate-500 line-clamp-2">{p.description}</p>
+        )}
+      </Link>
+
+      {/* Phase jump links */}
+      <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1">
+        {PHASE_ORDER.map((phase) => (
+          <Link
+            key={phase}
+            href={`/projects/${p.slug}/${phase}`}
+            className="text-[10px] px-2 py-0.5 rounded text-slate-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition uppercase tracking-wide font-medium"
+          >
+            {PHASE_LABEL[phase]}
+          </Link>
+        ))}
+        <Link
+          href={`/games/${p.current_phase}`}
+          className="ml-auto inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded text-terracotta-600 hover:bg-terracotta-50 transition uppercase tracking-wide font-medium"
+          title={`Phase Rush for ${phaseLabel(p.current_phase)}`}
+        >
+          <Gamepad2 className="w-3 h-3" />
+          Rush
+        </Link>
+      </div>
     </div>
   );
 }

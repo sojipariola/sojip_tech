@@ -76,3 +76,10 @@ SOJIP-Plan.mdrepomix-output.xml
 project-code.zip
 repomix-output.xml
 project-code.zip
+
+# Uploaded user content — never checked in
+backend/media/
+
+# Production deployment
+.env.production
+backups/

@@ -1,11 +1,13 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    admin_users,
     ai_planner,
     auth,
     blueprint,
     deployments,
     development,
+    games,
     gates,
     github_oauth,
     health,
@@ -15,12 +17,15 @@ from app.api.v1.endpoints import (
     phases,
     plan,
     plans,
+    platform,
     projects,
     releases,
+    resources,
     scaffold,
     subscriptions,
     teacher_notes,
     tenant,
+    users,
     workspace,
     workspace_ui,
 )
@@ -30,6 +35,9 @@ api_router.include_router(health.router, tags=["health"])
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(github_oauth.router, prefix="/auth", tags=["github"])
 api_router.include_router(tenant.router, prefix="/tenants", tags=["tenants"])
+api_router.include_router(users.router, prefix="/users", tags=["users"])
+api_router.include_router(admin_users.router, prefix="/admin", tags=["admin-users"])
+api_router.include_router(platform.router, prefix="/platform", tags=["platform"])
 api_router.include_router(phases.router, prefix="/phases", tags=["phases"])
 
 # Templates at top level — avoids collision with /projects/{project_id}
@@ -70,3 +78,5 @@ api_router.include_router(
 api_router.include_router(
     workspace_ui.router, prefix="/projects", tags=["workspace-ui"]
 )
+api_router.include_router(games.router, prefix="/games", tags=["games"])
+api_router.include_router(resources.router, prefix="/resources", tags=["resources"])

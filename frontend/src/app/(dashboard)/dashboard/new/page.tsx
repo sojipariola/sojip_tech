@@ -3,12 +3,13 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
-import { SOJIPButton as Button } from "@/components/ui/SOJIPButton";
-import { SOJIPInput as Input } from "@/components/ui/SOJIPInput";
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ApiError, apiFetch } from "@/lib/api-client";
 
+import { Textarea } from "@/components/ui/textarea";
 type Project = {
   id: string;
   name: string;
@@ -47,13 +48,7 @@ export default function NewProjectPage() {
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-4">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to dashboard
-          </Link>
+          <HeaderBrand backLabel="Back to dashboard" />
         </div>
       </header>
 
@@ -93,7 +88,7 @@ export default function NewProjectPage() {
               Short description
               <span className="text-slate-400 font-normal ml-2">(optional)</span>
             </label>
-            <textarea
+            <Textarea
               id="description"
               name="description"
               rows={4}
@@ -101,7 +96,7 @@ export default function NewProjectPage() {
               placeholder="One or two sentences about what this project is and who it's for."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 transition resize-none"
+              className="w-full resize-none"
             />
           </div>
 
@@ -113,7 +108,7 @@ export default function NewProjectPage() {
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <Link href="/dashboard">
-              <Button type="button" variant="secondary">
+              <Button type="button" variant="outline">
                 Cancel
               </Button>
             </Link>

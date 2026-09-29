@@ -13,9 +13,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
 from app.models.release import SEVERITIES, Release
-from app.repositories.project import ProjectRepository
 from app.schemas.release import (
     ReleaseCreate,
     ReleaseRead,
@@ -27,16 +27,6 @@ router = APIRouter()
 
 VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-[\w.]+)?$")
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 def _parse_version(tag: str) -> tuple[int, int, int] | None:
@@ -65,7 +55,7 @@ async def list_releases(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     stmt = (
         select(Release)
         .where(
@@ -91,7 +81,7 @@ async def suggest_version(
     """
     Suggest the next version tag based on the latest release.
     """
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     if severity not in SEVERITIES:
         raise HTTPException(
@@ -142,7 +132,7 @@ async def create_release(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     if payload.severity not in SEVERITIES:
         raise HTTPException(
@@ -195,7 +185,7 @@ async def delete_release(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     stmt = select(Release).where(
         Release.id == release_id,
         Release.tenant_id == ctx.tenant_id,

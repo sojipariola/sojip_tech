@@ -7,6 +7,7 @@ import clsx from "clsx";
 
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   projectId: string;
   projectSlug: string;
@@ -61,13 +62,12 @@ export function DangerZone({
                   it. You'll be asked to type the project slug to confirm.
                 </p>
               </div>
-              <button
-                onClick={() => setDialogOpen(true)}
-                className="shrink-0 inline-flex items-center gap-1.5 border-2 border-red-300 text-red-700 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-red-100 transition"
-              >
+              <Button variant="destructiveOutline"
+        onClick={() => setDialogOpen(true)}
+        className="shrink-0 gap-1.5 border-2">
                 <Trash2 className="w-4 h-4" />
                 Delete project…
-              </button>
+              </Button>
             </div>
           </div>
         )}

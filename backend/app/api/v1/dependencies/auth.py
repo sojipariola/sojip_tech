@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.database import get_db
+from app.core.errors import ensure_access
+from app.models.tenant import Tenant
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -48,16 +50,23 @@ async def get_current_user(
             detail="Token missing required claims (sub, tid)",
         )
 
-    stmt = select(User).where(
-        User.id == UUID(user_id),
-        User.tenant_id == UUID(tenant_id),
-        User.is_active.is_(True),
+    # Re-checked on EVERY request, not just at login: tokens live 24 hours,
+    # so without the tenant check a suspended institution's people would
+    # keep full access until their tokens expired.
+    stmt = (
+        select(User, Tenant.is_active)
+        .join(Tenant, Tenant.id == User.tenant_id)
+        .where(User.id == UUID(user_id), User.tenant_id == UUID(tenant_id))
     )
-    result = await db.execute(stmt)
-    user = result.scalar_one_or_none()
-    if user is None:
+    row = (await db.execute(stmt)).first()
+    if row is None:
+        # No such person (e.g. their account was deleted): we don't know who this is.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found or inactive",
+            detail="User not found",
         )
+    user, tenant_active = row
+    # A valid token proves who they are, so now we can say WHY they're refused —
+    # 403 with a code, not a bare 401 that would silently log them out.
+    ensure_access(role=user.role, user_active=user.is_active, tenant_active=tenant_active)
     return user

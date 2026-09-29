@@ -30,6 +30,7 @@ from app.schemas.billing import (
     SubscriptionRead,
     SubscriptionWithPlan,
 )
+from app.services.billing_periods import period_for_plan
 
 router = APIRouter()
 
@@ -118,10 +119,13 @@ async def change_my_subscription(
         old_sub.canceled_at = now
 
     new_status = payload.status or STATUS_ACTIVE
+    period_start, period_end = period_for_plan(target_plan, now)
     sub = Subscription(
         tenant_id=ctx.tenant_id,
         plan_id=target_plan.id,
         status=new_status,
+        current_period_start=period_start,
+        current_period_end=period_end,
         note=payload.note,
     )
     db.add(sub)

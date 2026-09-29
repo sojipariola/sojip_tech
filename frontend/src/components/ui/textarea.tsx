@@ -1,22 +1,37 @@
-import * as React from "react"
+import * as React from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
+import { fieldBase, fieldSize, type FieldSize } from "./field-styles";
+import { FieldShell, describedBy, useFieldIds, type FieldProps } from "./field";
 
-const Textarea = React.forwardRef<
-  HTMLTextAreaElement,
-  React.ComponentProps<"textarea">
->(({ className, ...props }, ref) => {
-  return (
-    <textarea
-      className={cn(
-        "flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        className
-      )}
-      ref={ref}
-      {...props}
-    />
-  )
-})
-Textarea.displayName = "Textarea"
+export interface TextareaProps extends React.ComponentProps<"textarea">, FieldProps {
+  size?: FieldSize;
+}
 
-export { Textarea }
+/** The single multi-line input. Same props and look as Input. */
+const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ label, error, hint, size = "default", className, id, name, ...rest }, ref) => {
+    const ids = useFieldIds(id, name);
+    const withField = Boolean(label || error || hint);
+    const control = (
+      <textarea
+        ref={ref}
+        id={ids.controlId}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(ids, { error, hint }, rest["aria-describedby"])}
+        className={cn(fieldBase, fieldSize[size], "min-h-[5rem] resize-y", !withField && className)}
+        {...rest}
+      />
+    );
+    if (!withField) return control;
+    return (
+      <FieldShell {...ids} label={label} error={error} hint={hint} className={className}>
+        {control}
+      </FieldShell>
+    );
+  }
+);
+Textarea.displayName = "Textarea";
+
+export { Textarea };

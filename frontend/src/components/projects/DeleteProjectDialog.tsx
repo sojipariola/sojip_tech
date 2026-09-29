@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import { deleteProject } from "@/lib/projects-api";
 import { ApiError } from "@/lib/api-client";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 interface Props {
   projectId: string;
   projectSlug: string;
@@ -115,13 +117,12 @@ export function DeleteProjectDialog({
               This action cannot be undone.
             </p>
           </div>
-          <button
-            onClick={() => !submitting && onClose()}
-            className="text-slate-400 hover:text-slate-700 transition p-1"
-            aria-label="Close"
-          >
+          <Button variant="ghost" size="icon-sm"
+      onClick={() => !submitting && onClose()}
+      
+      aria-label="Close">
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Body — stage 1: confirm slug */}
@@ -204,11 +205,10 @@ export function DeleteProjectDialog({
             </div>
 
             <label className="flex items-start gap-3 cursor-pointer select-none">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={acknowledged}
                 onChange={(e) => setAcknowledged(e.target.checked)}
-                className="mt-1 w-4 h-4 accent-red-600"
+                className="mt-1 accent-red-600"
               />
               <span className="text-sm text-slate-700 leading-relaxed">
                 I understand this is permanent and I want to delete{" "}

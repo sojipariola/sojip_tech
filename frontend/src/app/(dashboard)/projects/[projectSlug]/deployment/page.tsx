@@ -3,19 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Loader2,
-  Rocket,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Rocket } from "lucide-react";
 import { toast } from "sonner";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import {
   DeploymentPath,
@@ -206,13 +202,7 @@ export default function DeploymentPage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -281,6 +271,7 @@ export default function DeploymentPage() {
             </div>
 
             <aside className="space-y-4">
+              <TeacherNotesPanel phase="deployment" />
               <SupportPanel projectId={project.id} phase="deployment" />
 
               {/* Current status */}

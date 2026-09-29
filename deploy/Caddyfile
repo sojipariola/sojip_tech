@@ -1,0 +1,16 @@
+# Production reverse proxy. Caddy obtains and renews the HTTPS certificate
+# automatically (Let's Encrypt) — nothing to install or renew by hand.
+#
+# Needs: DOMAIN (e.g. sojip.com), ACME_EMAIL, and DNS for DOMAIN (and www.)
+# pointing at this server, with ports 80 and 443 open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	import /etc/caddy/routes.caddy
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

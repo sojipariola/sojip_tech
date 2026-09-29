@@ -1,9 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { Bot, Loader2, Sparkles } from "lucide-react";
+/**
+ * THE AI Mentor panel. Every phase uses this one component (`gate` picks the phase);
+ * there is deliberately no per-phase copy. Change the mentor's look, wording,
+ * waiting behaviour or result box here and it changes everywhere.
+ * (scripts/check-components.js fails the build if a second one appears.)
+ */
 
-import { apiFetch } from "@/lib/api-client";
+import { useEffect, useRef, useState } from "react";
+import { Bot, Sparkles } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { isAbortError } from "@/lib/api-client";
+import { askMentor } from "@/lib/mentor-request";
+import { MentorWaiting } from "@/components/shared/MentorWaiting";
 import type { PhaseId } from "@/lib/phases";
 
 export type GateResult = {
@@ -31,6 +41,17 @@ const DEFAULT_DESCRIPTIONS: Record<PhaseId, string> = {
   maintenance: "Your AI Mentor reviews your retrospective and the state of the codebase.",
 };
 
+/** What the waiting screen says while the mentor reads each phase's work. */
+const LOADING_LABELS: Record<PhaseId, string> = {
+  idea: "Reading your canvas…",
+  plan: "Reading your task graph…",
+  blueprint: "Reading your system diagram…",
+  scaffold: "Checking your scaffold…",
+  development: "Reviewing your commits…",
+  deployment: "Reviewing your deployment plan…",
+  maintenance: "Reading your retrospective…",
+};
+
 export function AIMentorPanel({
   projectId,
   gate,
@@ -41,17 +62,31 @@ export function AIMentorPanel({
   const [result, setResult] = useState<GateResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Cancel button + navigating away both abort the request, so a hung mentor call
+  // can't sit on one of the browser's few connections and stall the rest of the app.
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+  function cancel() {
+    abortRef.current?.abort();
+  }
+
   async function run() {
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<GateResult>(
+      const res = await askMentor<GateResult>(
         `/projects/${projectId}/gates/${gate}/validate`,
-        { method: "POST" }
+        controller.signal
       );
       setResult(res);
       onResult?.(res);
     } catch (e) {
+      if (isAbortError(e)) {
+        setError("Cancelled. Ask again whenever you like.");
+        return;
+      }
       // 501 = gate not implemented yet for this phase
       if (
         e &&
@@ -90,43 +125,23 @@ export function AIMentorPanel({
           <p className="text-sm text-slate-500 mb-4 leading-relaxed">
             {description || DEFAULT_DESCRIPTIONS[gate]}
           </p>
-          <button
-            onClick={run}
-            className="w-full inline-flex items-center justify-center gap-2 bg-terracotta-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-terracotta-700 transition"
-          >
+          <Button type="button" onClick={run} className="w-full">
             <Sparkles className="w-4 h-4" />
             Ask the AI Mentor
-          </button>
+          </Button>
         </>
       )}
 
-      {loading && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-terracotta-600" />
-            Reading your work…
-          </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            20–60 seconds on CPU inference. Under 5 seconds on GPU.
-          </p>
-          <div className="space-y-2 pt-2">
-            <div className="h-3 bg-slate-100 rounded animate-pulse" />
-            <div className="h-3 bg-slate-100 rounded animate-pulse w-4/5" />
-          </div>
-        </div>
-      )}
+      {loading && <MentorWaiting label={LOADING_LABELS[gate]} onCancel={cancel} />}
 
       {error && (
         <div className="space-y-3">
           <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2.5 text-sm text-red-700">
             {error}
           </div>
-          <button
-            onClick={run}
-            className="text-sm text-terracotta-600 hover:text-terracotta-700 font-medium"
-          >
+          <Button type="button" variant="link" size="inline" onClick={run}>
             Try again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -170,12 +185,9 @@ export function AIMentorPanel({
             )}
           </div>
 
-          <button
-            onClick={run}
-            className="text-sm text-terracotta-600 hover:text-terracotta-700 font-medium"
-          >
+          <Button type="button" variant="link" size="inline" onClick={run}>
             Ask again
-          </button>
+          </Button>
         </div>
       )}
     </div>

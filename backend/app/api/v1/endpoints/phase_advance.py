@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.idea_gate import (
     check_canvas_completeness,
     evaluate_idea_gate,
@@ -30,22 +31,11 @@ from app.models.artifact import Artifact
 from app.models.gate_evaluation import GateEvaluation
 from app.models.tenant import Tenant
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.repositories.validation import PeerValidationRepository
 from app.services.ai_service import AIServiceError, get_ai_service
 
 router = APIRouter()
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _load_tenant(ctx, db):
@@ -276,7 +266,7 @@ async def advance_phase(
     db: AsyncSession = Depends(get_tenant_db),
 ):
     """Advance the project to the next phase if the current gate passes."""
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     is_owner = project.owner_id == ctx.user_id
     is_teacher = ctx.role in {"teacher", "admin"}

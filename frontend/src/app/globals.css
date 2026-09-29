@@ -2,6 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Theme tokens for the shadcn/ui components (Select, Dialog, Button, Card,
+ * Tabs, Badge, toasts…). Their classes (bg-popover, bg-background, bg-primary…)
+ * point at these, and until they were defined those classes produced NO css:
+ * dropdowns and dialogs rendered with no background at all.
+ *
+ * H S L triplets (no hsl() wrapper) so Tailwind can add opacity: bg-popover/95.
+ * Brand: terracotta primary, slate neutrals, on white.
+ */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 14 57% 42%;            /* terracotta-600 #a84a2e */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 19% 35%;  /* slate-600-ish: 4.5:1+ on white */
+  --accent: 17 60% 95%;             /* terracotta-50-ish hover wash */
+  --accent-foreground: 13 56% 24%;
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 32% 91%;
+  --input: 213 27% 84%;            /* slate-300: field and outline-button borders */
+  --ring: 14 56% 51%;               /* terracotta-500 */
+}
+
+
 @layer base {
   body {
     @apply bg-offwhite text-slate-800 antialiased;

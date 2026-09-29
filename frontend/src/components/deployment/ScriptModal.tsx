@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { DeploymentScript } from "@/lib/deployment-api";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -118,24 +119,22 @@ export function ScriptModal({ open, onOpenChange, script, loading }: Props) {
                 secrets.
               </p>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => copy(displayContent, tab)}
-                  className="inline-flex items-center gap-1.5 border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 transition"
-                >
+                <Button variant="outline" size="sm"
+         onClick={() => copy(displayContent, tab)}
+         className="gap-1.5">
                   {copied === tab ? (
                     <Check className="w-3.5 h-3.5 text-emerald-500" strokeWidth={3} />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
                   Copy
-                </button>
-                <button
-                  onClick={() => download(displayContent, displayFilename)}
-                  className="inline-flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-800 transition"
-                >
+                </Button>
+                <Button variant="dark" size="sm"
+         onClick={() => download(displayContent, displayFilename)}
+         className="gap-1.5">
                   <Download className="w-3.5 h-3.5" />
                   Download
-                </button>
+                </Button>
               </div>
             </div>
           </>

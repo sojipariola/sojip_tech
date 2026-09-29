@@ -45,6 +45,16 @@ class Project(Base, UUIDMixin, TimestampMixin):
         String(50), nullable=False, default="idea", server_default="idea"
     )
 
+    # Set from the owner's skill_tier at creation time and never changed
+    # automatically afterward — a project stays labeled at the tier its
+    # owner was working at when they started it, even after they advance
+    # to a higher tier and start a new project there. Powers the tiered
+    # grouping (beginner/intermediate/advanced/professional/expert) on
+    # a student's dashboard.
+    tier: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="beginner", server_default="beginner"
+    )
+
     github_repo: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     # Per-project override of the tenant's gate policy.

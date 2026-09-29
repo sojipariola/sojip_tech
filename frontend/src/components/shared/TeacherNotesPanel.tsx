@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
+  Download,
   ExternalLink,
   FileText,
   GraduationCap,
@@ -14,11 +15,15 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 
-import { NoteLink, TeacherNote, getNoteForPhase } from "@/lib/teacher-notes-api";
+import { NoteLink, TeacherNote, downloadNotePdf, getNotesForPhase } from "@/lib/teacher-notes-api";
+import { ApiError } from "@/lib/api-client";
 import { PhaseId } from "@/lib/phases";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   phase: PhaseId;
+  /** Narrow to a single tech-curriculum topic (e.g. "js-react") when known. */
+  topic?: string;
 }
 
 const LINK_META: Record<
@@ -32,23 +37,21 @@ const LINK_META: Record<
   example: { icon: GraduationCap, color: "text-terracotta-600" },
 };
 
-export function TeacherNotesPanel({ phase }: Props) {
-  const [note, setNote] = useState<TeacherNote | null>(null);
+export function TeacherNotesPanel({ phase, topic }: Props) {
+  const [notes, setNotes] = useState<TeacherNote[]>([]);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const n = await getNoteForPhase(phase);
-      setNote(n);
+      const n = await getNotesForPhase(phase, topic);
+      setNotes(n);
     } catch {
-      // 404 = no note for this phase, treat as null
-      setNote(null);
+      setNotes([]);
     } finally {
       setLoading(false);
     }
-  }, [phase]);
+  }, [phase, topic]);
 
   useEffect(() => {
     load();
@@ -63,7 +66,7 @@ export function TeacherNotesPanel({ phase }: Props) {
     );
   }
 
-  if (!note) {
+  if (notes.length === 0) {
     return (
       <div className="bg-white border border-dashed border-slate-200 rounded-xl p-4">
         <div className="flex items-center gap-2 mb-1">
@@ -73,10 +76,36 @@ export function TeacherNotesPanel({ phase }: Props) {
           </h3>
         </div>
         <p className="text-[11px] text-slate-400 leading-relaxed">
-          Your teacher hasn't published notes for this phase yet.
+          Your teacher hasn't pushed any notes for this phase yet.
         </p>
       </div>
     );
+  }
+
+  return (
+    <div className="space-y-2">
+      {notes.map((note) => (
+        <NoteCard key={note.id} note={note} defaultOpen={notes.length === 1} />
+      ))}
+    </div>
+  );
+}
+
+function NoteCard({ note, defaultOpen }: { note: TeacherNote; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      await downloadNotePdf(note.id, `${note.topic ?? note.phase}-teacher-note.pdf`);
+    } catch (e) {
+      setDownloadError(e instanceof ApiError ? e.detail : "Couldn't generate the PDF.");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   return (
@@ -89,7 +118,7 @@ export function TeacherNotesPanel({ phase }: Props) {
           <GraduationCap className="w-4 h-4 text-terracotta-600 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-wide font-semibold text-terracotta-600">
-              Teacher notes
+              Teacher notes{note.topic ? ` · ${note.topic}` : ""}
             </div>
             <div className="text-sm font-medium text-slate-900 truncate">
               {note.title}
@@ -108,6 +137,25 @@ export function TeacherNotesPanel({ phase }: Props) {
           <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
             {note.body}
           </div>
+
+          {note.pdf_downloadable && (
+            <div className="mt-3">
+              <Button variant="link" size="inline"
+        onClick={handleDownload}
+        disabled={downloading}
+        className="gap-1.5">
+                {downloading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                {downloading ? "Generating PDF…" : "Download as PDF"}
+              </Button>
+              {downloadError && (
+                <p className="text-[11px] text-red-600 mt-1">{downloadError}</p>
+              )}
+            </div>
+          )}
 
           {note.links.length > 0 && (
             <div className="mt-4 pt-3 border-t border-slate-100">

@@ -10,6 +10,9 @@ export type User = {
   full_name: string;
   role: string;
   skill_tier: string;
+  avatar_url: string | null;
+  // Cosmetic: shows the Platform link. The server enforces access itself.
+  is_platform_admin: boolean;
 };
 
 type LoginResponse = {
@@ -25,12 +28,15 @@ type AuthState = {
   login: (tenantSlug: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   loadUser: () => Promise<void>;
+  setUser: (user: User) => void;
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   loading: false,
   initialized: false,
+
+  setUser: (user) => set({ user }),
 
   login: async (tenantSlug, email, password) => {
     set({ loading: true });

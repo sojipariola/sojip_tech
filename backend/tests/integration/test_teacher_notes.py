@@ -84,12 +84,12 @@ async def test_student_cannot_create_note(client, alpha_tenant):
     assert "teacher" in resp.text.lower()
 
 
-async def test_only_one_published_note_per_phase(auth_client, alpha_tenant):
+async def test_multiple_published_notes_per_phase_allowed(auth_client, alpha_tenant):
     """
-    Creating a second published note for the same phase is rejected
-    with 409. Drafts are allowed to coexist.
+    Publishing a second note for a phase that already has one is fine
+    now — several notes (e.g. one per tech topic) can be live for the
+    same phase at once.
     """
-    # First published note
     first = await auth_client.post(
         "/api/v1/teacher-notes",
         json={
@@ -102,19 +102,24 @@ async def test_only_one_published_note_per_phase(auth_client, alpha_tenant):
     )
     assert first.status_code == 201, first.text
 
-    # Second published note for same phase — should fail
     second = await auth_client.post(
         "/api/v1/teacher-notes",
         json={
             "phase": "plan",
+            "topic": "js-react",
             "title": "Second published note",
             "body": NOTE_BODY,
             "links": [],
             "is_published": True,
         },
     )
-    assert second.status_code == 409
-    assert "already exists" in second.text.lower()
+    assert second.status_code == 201, second.text
+    assert second.json()["topic"] == "js-react"
+
+    resp = await auth_client.get("/api/v1/teacher-notes/phase/plan")
+    assert resp.status_code == 200, resp.text
+    titles = {n["title"] for n in resp.json()}
+    assert titles == {"First published note", "Second published note"}
 
 
 async def test_drafts_can_coexist_with_published(auth_client, alpha_tenant):
@@ -150,7 +155,7 @@ async def test_student_sees_published_not_draft(
 ):
     """
     When both a published and a draft exist for a phase, a student
-    sees only the published one.
+    sees only the published one — the draft never appears in the list.
     """
     # Teacher creates both
     await auth_client.post(
@@ -174,16 +179,52 @@ async def test_student_sees_published_not_draft(
         },
     )
 
-    # Student fetches the note for the phase
+    # Student fetches the notes for the phase
     token = await _login(client, "bob@test.edu")
     resp = await client.get(
         "/api/v1/teacher-notes/phase/idea",
         headers=_auth(token),
     )
     assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["title"] == "The published guide"
-    assert body["is_published"] is True
+    notes = resp.json()
+    titles = {n["title"] for n in notes}
+    assert "The published guide" in titles
+    assert "The secret draft" not in titles
+    assert all(n["is_published"] for n in notes)
+
+
+async def test_topic_filters_notes_within_a_phase(auth_client, alpha_tenant):
+    """A topic query param narrows the phase list to matching notes only."""
+    await auth_client.post(
+        "/api/v1/teacher-notes",
+        json={
+            "phase": "development",
+            "topic": "js-react",
+            "title": "React unit notes",
+            "body": NOTE_BODY,
+            "links": [],
+            "is_published": True,
+        },
+    )
+    await auth_client.post(
+        "/api/v1/teacher-notes",
+        json={
+            "phase": "development",
+            "topic": "py-django",
+            "title": "Django unit notes",
+            "body": NOTE_BODY,
+            "links": [],
+            "is_published": True,
+        },
+    )
+
+    resp = await auth_client.get(
+        "/api/v1/teacher-notes/phase/development?topic=js-react"
+    )
+    assert resp.status_code == 200, resp.text
+    notes = resp.json()
+    assert len(notes) == 1
+    assert notes[0]["title"] == "React unit notes"
 
 
 async def test_cross_tenant_notes_are_isolated(
@@ -241,9 +282,10 @@ async def test_cross_tenant_notes_are_isolated(
         f"belonging to Alpha. Titles: {[n['title'] for n in notes]}"
     )
 
-    # Beta teacher asks for the idea-phase note — 404 (not theirs)
+    # Beta teacher asks for the idea-phase notes — empty list (not theirs)
     resp = await client.get(
         "/api/v1/teacher-notes/phase/idea",
         headers=_auth(beta_token),
     )
-    assert resp.status_code == 404
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == []

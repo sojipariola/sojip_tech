@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Network } from "lucide-react";
+import { Loader2, Network } from "lucide-react";
 import { toast } from "sonner";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
+import { LockedBanner } from "@/components/shared/LockedBanner";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
 import { BlueprintCanvas } from "@/components/blueprint/BlueprintCanvas";
@@ -17,7 +20,8 @@ import { NodePalette } from "@/components/blueprint/NodePalette";
 import { NodeInspector } from "@/components/blueprint/NodeInspector";
 import { EdgeInspector } from "@/components/blueprint/EdgeInspector";
 import { SecurityLinterPanel } from "@/components/blueprint/SecurityLinterPanel";
-import { apiFetch } from "@/lib/api-client";
+import { ApiError, apiFetch } from "@/lib/api-client";
+import { unlockArtifact } from "@/lib/workspace-api";
 import { useAuthStore } from "@/store/authStore";
 import {
   BlueprintArtifact,
@@ -70,14 +74,41 @@ export default function BlueprintPage() {
     load();
   }, [load]);
 
+  // Locked blueprints reject every edit. Rather than let the user hit a
+  // failed save, point them at the banner that explains how to unlock.
+  const explainLocked = useCallback(() => {
+    toast.info("This blueprint is locked", {
+      description:
+        "Use “Unlock to edit” in the banner above the diagram to keep editing.",
+    });
+    document
+      .getElementById("blueprint-locked-banner")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, []);
+
   const handleChange = useCallback(
     async (nodes: DiagramNode[], edges: DiagramEdge[]) => {
       if (!project || !artifact) return;
+      if (artifact.locked_at) {
+        explainLocked();
+        return;
+      }
       setSaving(true);
       try {
         const updated = await saveBlueprint(project.id, { nodes, edges });
         setArtifact(updated);
       } catch (e) {
+        if (e instanceof ApiError && e.status === 423) {
+          // Locked since this page loaded (e.g. by someone else) —
+          // refresh so the banner and its unlock button appear.
+          explainLocked();
+          try {
+            setArtifact(await getBlueprint(project.id));
+          } catch {
+            // The refresh failing shouldn't mask the lock explanation.
+          }
+          return;
+        }
         toast.error("Could not save diagram", {
           description: e instanceof Error ? e.message : "Unknown error",
         });
@@ -85,7 +116,7 @@ export default function BlueprintPage() {
         setSaving(false);
       }
     },
-    [project, artifact]
+    [project, artifact, explainLocked]
   );
 
   const handleAddNode = useCallback(
@@ -165,6 +196,27 @@ export default function BlueprintPage() {
 
   const locked = !!artifact.locked_at;
 
+  // Mirrors the server's rule for unlocking: the project owner, or a
+  // teacher/admin. Anyone else sees who to ask instead of a button.
+  const isOwner = user?.id === project.owner_id;
+  const isStaff = user?.role === "teacher" || user?.role === "admin";
+  const canUnlock = isOwner || isStaff;
+
+  async function handleUnlock() {
+    if (!project) return;
+    try {
+      await unlockArtifact(project.id, "system_diagram");
+      setArtifact(await getBlueprint(project.id));
+      toast.success("Blueprint unlocked", {
+        description: "You can edit the diagram again.",
+      });
+    } catch (e) {
+      toast.error("Couldn't unlock the blueprint", {
+        description: e instanceof ApiError ? e.detail : "Unknown error",
+      });
+    }
+  }
+
   return (
     <div className="min-h-screen bg-offwhite">
       <PhaseJumpBar
@@ -175,13 +227,7 @@ export default function BlueprintPage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -218,6 +264,16 @@ export default function BlueprintPage() {
 
           <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-8">
             <div>
+              {locked && (
+                <div id="blueprint-locked-banner" className="mb-4">
+                  <LockedBanner
+                    artifactLabel="Blueprint"
+                    canUnlock={canUnlock}
+                    onUnlock={handleUnlock}
+                  />
+                </div>
+              )}
+
               <BlueprintCanvas
                 nodes={artifact.data.nodes}
                 edges={artifact.data.edges}
@@ -245,6 +301,7 @@ export default function BlueprintPage() {
             </div>
 
             <aside className="space-y-4">
+              <TeacherNotesPanel phase="blueprint" />
               <SupportPanel projectId={project.id} phase="blueprint" />
 
               {selectedEdgeId && (
@@ -286,7 +343,7 @@ export default function BlueprintPage() {
                   onSave={handleUpdateNode}
                 />
               )}
-              <NodePalette onAdd={handleAddNode} />
+              <NodePalette onAdd={handleAddNode} disabled={locked} />
               <SecurityLinterPanel projectId={project.id} />
               <AIMentorPanel projectId={project.id} gate="blueprint" />
             </aside>

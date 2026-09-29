@@ -56,7 +56,9 @@ services:
       - SECRET_KEY=dev-secret-key-change-in-production
       - AI_BACKEND=ollama
       - OLLAMA_URL=http://ollama:11434/v1
-      - OLLAMA_MODEL=qwen3:8b
+      # Override in .env for a machine without a GPU, e.g. OLLAMA_MODEL=qwen3:4b
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:8b}
+      - AI_TIMEOUT_SECONDS=${AI_TIMEOUT_SECONDS:-120}
       - AI_CONTEXT_LENGTH=8192
     ports:
       - "8020:8000"
@@ -89,6 +91,10 @@ services:
     image: ollama/ollama:latest
     stop_signal: SIGTERM
     stop_grace_period: 60s
+    environment:
+      # Default is 5 minutes: after that the model is unloaded and the NEXT click
+      # pays 30-120s to load it again (the long 'freeze' on the first click).
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
     ports:
       - "11434:11434"
     volumes:

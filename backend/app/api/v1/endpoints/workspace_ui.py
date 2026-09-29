@@ -19,10 +19,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
 from app.models.artifact import Artifact
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.schemas.workspace import (
     ComponentCreate,
     ComponentReorder,
@@ -37,16 +37,6 @@ router = APIRouter()
 
 KIND = "ui_workspace"
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _load_or_create(project_id: UUID, ctx: TenantContext, db: AsyncSession) -> Artifact:
@@ -95,7 +85,7 @@ async def get_workspace(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     return artifact
 
@@ -107,7 +97,7 @@ async def patch_workspace(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -134,7 +124,7 @@ async def replace_workspace(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -157,7 +147,7 @@ async def add_component(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -198,7 +188,7 @@ async def update_component(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -232,7 +222,7 @@ async def delete_component(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     _ensure_unlocked(artifact)
 
@@ -259,7 +249,7 @@ async def reorder_components(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
     _ensure_unlocked(artifact)
 

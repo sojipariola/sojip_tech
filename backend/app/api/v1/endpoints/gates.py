@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.idea_gate import (
     check_canvas_completeness,
     evaluate_idea_gate,
@@ -20,23 +21,12 @@ from app.core.idea_gate import (
 from app.core.tenant_context import TenantContext
 from app.models.tenant import Tenant
 from app.repositories.artifact import ArtifactRepository
-from app.repositories.project import ProjectRepository
 from app.schemas.validation import GateCheckResult
 from app.services.ai_service import AIServiceError, get_ai_service
 
 router = APIRouter()
 
 
-
-async def _load_project_or_404(project_id, ctx, db):
-    repo = ProjectRepository(db, ctx)
-    project = await repo.get_by_id(project_id)
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
-    return project
 
 
 async def _load_tenant(ctx, db):
@@ -62,7 +52,7 @@ async def validate_idea_gate(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
     tenant = await _load_tenant(ctx, db)
 
     artifact_repo = ArtifactRepository(db, ctx)
@@ -135,7 +125,7 @@ async def validate_plan_gate(
     Plan gate: every task must have an owner, and the critical path
     must be within the budget (if a budget is set).
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     artifact_repo = ArtifactRepository(db, ctx)
     artifact = await artifact_repo.get_current(project_id, "task_graph")
@@ -260,7 +250,7 @@ async def validate_blueprint_gate(
     4. Deterministic linter reports no errors.
     5. AI architecture review approves (advisory).
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     artifact_repo = ArtifactRepository(db, ctx)
     artifact = await artifact_repo.get_current(project_id, "system_diagram")
@@ -375,7 +365,7 @@ async def validate_scaffold_gate(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     ai_feedback: str | None = None
     try:
@@ -412,7 +402,7 @@ async def validate_development_gate(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     ai_feedback: str | None = None
     try:
@@ -449,7 +439,7 @@ async def validate_maintenance_gate(
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    await _load_project_or_404(project_id, ctx, db)
+    await load_project_or_404(project_id, ctx, db)
 
     ai_feedback: str | None = None
     try:
@@ -488,7 +478,7 @@ async def validate_deployment_gate(
     """
     Deployment gate: at least one healthy deployment + env vars documented.
     """
-    project = await _load_project_or_404(project_id, ctx, db)
+    project = await load_project_or_404(project_id, ctx, db)
 
     from sqlalchemy import select
 

@@ -3,10 +3,14 @@ Teacher notes endpoints.
 
 Read access: any authenticated user in the tenant.
 Write access: teacher or admin role only.
+
+Several notes can be published for the same phase at once (e.g. one
+per tech-curriculum topic a class is using) — students only ever see
+published notes, never drafts.
 """
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
@@ -19,6 +23,7 @@ from app.schemas.teacher_note import (
     TeacherNoteRead,
     TeacherNoteUpdate,
 )
+from app.services.pdf_service import PdfGenerationError, render_markdown_to_pdf
 
 router = APIRouter()
 
@@ -33,9 +38,41 @@ def _ensure_can_write(ctx: TenantContext) -> None:
         )
 
 
+def _note_to_pdf_response(note: TeacherNote) -> Response:
+    if not note.pdf_downloadable:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This note isn't available as a PDF.",
+        )
+    sections = []
+    if note.links:
+        link_lines = "\n".join(f"- [{link['label']}]({link['url']})" for link in note.links)
+        sections.append(("Resources", link_lines))
+    try:
+        pdf_bytes = render_markdown_to_pdf(
+            title=note.title,
+            body_markdown=note.body,
+            subtitle=f"SOJIP Teacher Note — {note.phase.capitalize()} Phase",
+            sections=sections,
+        )
+    except PdfGenerationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Couldn't generate the PDF right now: {e}",
+        ) from e
+
+    filename = f"{note.phase}-{note.id}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.get("", response_model=list[TeacherNoteRead])
 async def list_notes(
     include_drafts: bool = False,
+    topic: str | None = None,
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
@@ -46,29 +83,45 @@ async def list_notes(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only teachers can view drafts",
         )
-    return await repo.list_for_tenant(include_drafts=include_drafts)
+    return await repo.list_for_tenant(include_drafts=include_drafts, topic=topic)
 
 
-@router.get("/phase/{phase}", response_model=TeacherNoteRead | None)
-async def get_note_for_phase(
+@router.get("/phase/{phase}", response_model=list[TeacherNoteRead])
+async def get_notes_for_phase(
     phase: str,
+    topic: str | None = None,
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    """Return the published note for a phase, or 404 if none exists."""
+    """
+    Return every published note for a phase, optionally narrowed to one
+    topic. Several notes can be published for the same phase at once
+    (e.g. one per tech stack a class is using) — a student only ever
+    sees the ones a teacher has actually pushed.
+    """
     if phase not in PHASE_ORDER:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unknown phase '{phase}'",
         )
     repo = TeacherNoteRepository(db, ctx)
-    note = await repo.get_published_for_phase(phase)
+    return await repo.list_published_for_phase(phase, topic=topic)
+
+
+@router.get("/{note_id}/pdf")
+async def download_note(
+    note_id: UUID,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: AsyncSession = Depends(get_tenant_db),
+):
+    """Download a single note (by id) as a PDF."""
+    repo = TeacherNoteRepository(db, ctx)
+    note = await repo.get_by_id(note_id)
     if note is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"No published note for phase '{phase}'",
-        )
-    return note
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    if not note.is_published and ctx.role not in WRITE_ROLES:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+    return _note_to_pdf_response(note)
 
 
 @router.post("", response_model=TeacherNoteRead,
@@ -86,28 +139,16 @@ async def create_note(
             detail=f"phase must be one of: {', '.join(PHASE_ORDER)}",
         )
 
-    repo = TeacherNoteRepository(db, ctx)
-
-    # If publishing and one already exists, reject with a clear message.
-    if payload.is_published:
-        existing = await repo.get_published_for_phase(payload.phase)
-        if existing is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=(
-                    f"A published note already exists for '{payload.phase}'. "
-                    "Unpublish it or update it instead."
-                ),
-            )
-
     note = TeacherNote(
         tenant_id=ctx.tenant_id,
         phase=payload.phase,
+        topic=payload.topic,
         author_id=ctx.user_id,
         title=payload.title,
         body=payload.body,
         links=[link.model_dump() for link in payload.links],
         is_published=payload.is_published,
+        pdf_downloadable=payload.pdf_downloadable,
     )
     db.add(note)
     await db.flush()
@@ -132,24 +173,17 @@ async def update_note(
             detail="Note not found",
         )
 
+    if payload.topic is not None:
+        note.topic = payload.topic
     if payload.title is not None:
         note.title = payload.title
     if payload.body is not None:
         note.body = payload.body
     if payload.links is not None:
         note.links = [link.model_dump() for link in payload.links]
+    if payload.pdf_downloadable is not None:
+        note.pdf_downloadable = payload.pdf_downloadable
     if payload.is_published is not None:
-        # Check for a collision when publishing
-        if payload.is_published and not note.is_published:
-            existing = await repo.get_published_for_phase(note.phase)
-            if existing is not None and existing.id != note.id:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=(
-                        f"Another published note already exists for "
-                        f"'{note.phase}'."
-                    ),
-                )
         note.is_published = payload.is_published
 
     await db.flush()

@@ -1,13 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Check,
-  Crown,
-  Loader2,
-  Minus,
-} from "lucide-react";
+import { Check, Crown, Loader2, Minus } from "lucide-react";
+
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import clsx from "clsx";
 
 import { useAuthStore } from "@/store/authStore";
@@ -53,13 +49,7 @@ export default function MyPlanPage() {
     <div className="min-h-screen bg-offwhite">
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <span className="text-sm text-slate-500">Settings</span>
         </div>
       </header>

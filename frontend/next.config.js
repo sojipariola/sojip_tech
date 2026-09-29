@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Self-contained server output for the production Docker image
+  // (`node server.js`, no node_modules). Harmless in development.
+  output: "standalone",
   async rewrites() {
     return [
       {

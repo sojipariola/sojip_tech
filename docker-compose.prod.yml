@@ -1,0 +1,195 @@
+# Production stack.
+#
+#   cp .env.production.example .env.production      # then fill it in
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Add the AI mentor (needs RAM — see docs/DEPLOYMENT.md):   --profile ai
+#
+# Only Caddy publishes ports (80/443). Postgres, Redis and the app containers
+# are reachable only from inside this compose network.
+name: sojip
+
+x-logging: &logging
+  # Without rotation, container logs grow until the disk is full.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  build:
+    context: ./backend
+  image: sojip-backend:local
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+  environment: &backend-env
+    ENVIRONMENT: production
+    SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env.production}
+    # POSTGRES_PASSWORD is used inside a URL, so it must be URL-safe (openssl rand -hex 24).
+    DATABASE_URL: postgresql+asyncpg://sojip_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}@postgres:5432/sojip_db
+    REDIS_URL: redis://redis:6379/0
+    # One public origin serves the site AND the API, so this is the only
+    # origin the browser will ever use.
+    CORS_ORIGINS: '["https://${DOMAIN:?Set DOMAIN in .env.production}"]'
+    FRONTEND_URL: https://${DOMAIN}
+    API_BASE_URL: https://${DOMAIN}
+    GITHUB_OAUTH_CALLBACK: https://${DOMAIN}/api/v1/auth/github/callback
+    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    GITHUB_ORG: ${GITHUB_ORG:-sojip-projects}
+    TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+    # Exactly one proxy (Caddy) sits in front: read the client address it
+    # appended to X-Forwarded-For. Left at 0, every user would share one
+    # sign-in rate limit (the address of Caddy).
+    TRUSTED_PROXY_HOPS: "1"
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+    SMTP_USERNAME: ${SMTP_USERNAME:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    SMTP_FROM: ${SMTP_FROM:-SOJIP <no-reply@sojip.com>}
+    SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    AI_BACKEND: ollama
+    OLLAMA_URL: http://ollama:11434/v1
+    OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 60s
+    environment:
+      POSTGRES_USER: sojip_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: sojip_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sojip_user -d sojip_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    # Only ever holds sign-in/reset throttling counters, all with an expiry,
+    # so persistence is pointless and the memory cap is generous.
+    command: ["redis-server", "--save", "", "--appendonly", "no",
+              "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: brings the database schema up to date, then exits. The backend
+  # does not start until this has SUCCEEDED, so a failed migration stops the
+  # deploy instead of running new code against an old schema.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    volumes:
+      - media:/app/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Compiled into the JavaScript at BUILD time (see frontend/Dockerfile).
+        NEXT_PUBLIC_API_URL: https://${DOMAIN:?Set DOMAIN in .env.production}/api/v1
+    image: sojip-frontend:local
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.production}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/routes.caddy:/etc/caddy/routes.caddy:ro
+      # Certificates live here. Losing this volume means re-issuing them, and
+      # Let's Encrypt rate-limits re-issuance — keep it.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+  # Nightly database backup, followed by a RESTORE DRILL: the dump is restored
+  # into a scratch database and checked against the live one. A backup that
+  # has never been restored is a hope, not a backup. Turns "unhealthy" in
+  # `docker compose ps` if no good backup exists from the last ~26 hours.
+  backup:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ["sh", "/scripts/backup-loop.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: sojip_user
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: sojip_db
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-02}
+    volumes:
+      - ./scripts:/scripts:ro
+      # A plain host directory (not a Docker volume) so you can copy it OFF this server.
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'sojip-*.dump' -mmin -1560 | grep -q ."]
+      interval: 30m
+      timeout: 10s
+      retries: 1
+      start_period: 15m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Optional AI mentor. Heavy: qwen3:8b wants ~8GB RAM (and is slow on CPU).
+  ollama:
+    profiles: ["ai"]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  postgres_data:
+  media:
+  caddy_data:
+  caddy_config:
+  ollama_data:

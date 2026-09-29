@@ -23,7 +23,6 @@ export function getDashboardSteps(): DriveStep[] {
         description:
           "This is your project home. Everything you build starts here. " +
           "Let's take 30 seconds to see how it works.",
-        side: "over",
         align: "center",
       },
     },

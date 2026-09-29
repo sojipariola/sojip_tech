@@ -33,10 +33,16 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     - Admin operations that intentionally cross tenants
 
     For all tenant-scoped operations, use `get_tenant_db`.
+
+    Same transaction contract as `get_tenant_db`: commits when the request
+    succeeds, rolls back if it raises. (It used to do neither — it just
+    closed the session, which silently discarded every write. Registration
+    and password reset returned success and saved nothing.)
     """
     async with AsyncSessionLocal() as session:
         try:
             yield session
+            await session.commit()
         except Exception:
             await session.rollback()
             raise

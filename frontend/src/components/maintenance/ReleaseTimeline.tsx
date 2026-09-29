@@ -5,6 +5,7 @@ import clsx from "clsx";
 
 import { Release, SEVERITY_META } from "@/lib/releases-api";
 
+import { Button } from "@/components/ui/button";
 interface Props {
   releases: Release[];
   repoUrl: string | null;
@@ -101,16 +102,15 @@ export function ReleaseTimeline({ releases, repoUrl, onDelete }: Props) {
                 </div>
 
                 {/* Right: delete */}
-                <button
-                  onClick={() => {
-                    if (confirm("Delete release " + r.version_tag + "?"))
-                      onDelete(r.id);
-                  }}
-                  className="opacity-0 group-hover:opacity-100 transition p-1 text-slate-400 hover:text-red-600 shrink-0"
-                  title="Delete release"
-                >
+                <Button variant="ghost" size="icon-sm"
+         onClick={() => {
+          if (confirm("Delete release " + r.version_tag + "?"))
+           onDelete(r.id);
+         }}
+         className="opacity-0 group-hover:opacity-100 hover:text-red-600 shrink-0"
+         title="Delete release">
                   <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                </Button>
               </div>
             </li>
           );

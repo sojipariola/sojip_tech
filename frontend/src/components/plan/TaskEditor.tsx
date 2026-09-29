@@ -16,6 +16,8 @@ import clsx from "clsx";
 import { Task } from "@/lib/plan-api";
 import { TaskOwnerPicker } from "./TaskOwnerPicker";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 interface Props {
   tasks: Task[];
   criticalTaskIds: Set<string>;
@@ -123,29 +125,27 @@ export function TaskEditor({
               <div className="flex-1 min-w-0">
                 {isEditing ? (
                   <div className="space-y-2">
-                    <input
+                    <Input size="sm"
                       autoFocus
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full px-2 py-1 text-sm border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+                      className="w-full"
                     />
                     <div className="flex items-center gap-2">
-                      <input
+                      <Input size="sm"
                         type="number"
                         min={1}
                         max={180}
                         value={editDays}
                         onChange={(e) => setEditDays(parseInt(e.target.value) || 1)}
-                        className="w-20 px-2 py-1 text-sm border border-slate-300 rounded"
+                        className="w-20"
                       />
                       <span className="text-xs text-slate-500">days</span>
                       <div className="ml-auto flex items-center gap-1">
-                        <button
-                          onClick={() => setEditingId(null)}
-                          className="p-1 text-slate-400 hover:text-slate-700"
-                        >
+                        <Button variant="ghost" size="icon-sm"
+             onClick={() => setEditingId(null)}>
                           <X className="w-3.5 h-3.5" />
-                        </button>
+                        </Button>
                         <button
                           onClick={() => commitEdit(task.id)}
                           className="p-1 text-terracotta-600 hover:text-terracotta-700"
@@ -227,36 +227,35 @@ export function TaskEditor({
       {!locked && (
         <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2">
-            <input
+            <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") submitNew();
               }}
               placeholder="Add a task…"
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+              className="flex-1"
             />
-            <input
+            <Input
               type="number"
               min={1}
               max={180}
               value={newDays}
               onChange={(e) => setNewDays(parseInt(e.target.value) || 1)}
-              className="w-16 px-2 py-2 text-sm border border-slate-300 rounded-lg text-center"
+              className="w-16 text-center"
             />
             <span className="text-xs text-slate-500">days</span>
-            <button
-              onClick={submitNew}
-              disabled={adding || newName.trim().length < 2}
-              className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium bg-terracotta-600 text-white rounded-lg hover:bg-terracotta-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            <Button
+       onClick={submitNew}
+       disabled={adding || newName.trim().length < 2}
+       className="gap-1 px-3">
               {adding ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Plus className="w-3.5 h-3.5" />
               )}
               Add
-            </button>
+            </Button>
           </div>
         </div>
       )}

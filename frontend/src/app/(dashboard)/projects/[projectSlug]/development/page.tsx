@@ -3,29 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ExternalLink,
-  Files,
-  GitBranch,
-  GitCommit,
-  Github,
-  LayoutDashboard,
-  Loader2,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Package,
-  RefreshCw,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
+import { ExternalLink, Files, GitBranch, GitCommit, Github, LayoutDashboard, Loader2, PanelLeftClose, PanelLeftOpen, Package, RefreshCw, Sparkles, Terminal } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 
+import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
 import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
+import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
 import { FileTree } from "@/components/development/FileTree";
@@ -45,6 +32,7 @@ import {
 import { CommitReview, reviewCommit } from "@/lib/development-api";
 import { TaskGraph, getPlan } from "@/lib/plan-api";
 
+import { Button } from "@/components/ui/button";
 type Project = {
   id: string;
   name: string;
@@ -231,13 +219,7 @@ export default function DevelopmentPage() {
 
       <header className="border-b border-slate-200 bg-white">
         <div className="max-w-[1600px] mx-auto px-6 py-3 flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Dashboard
-          </Link>
+          <HeaderBrand />
           <div className="text-sm text-slate-500 truncate max-w-xs">
             {project.name}
           </div>
@@ -322,16 +304,15 @@ export default function DevelopmentPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => load({ silent: true })}
-                        disabled={refreshing}
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 px-2 py-1.5 rounded-lg hover:bg-slate-50 transition"
-                      >
+                      <Button variant="ghost" size="sm"
+            onClick={() => load({ silent: true })}
+            disabled={refreshing}
+            className="gap-1.5 px-2">
                         <RefreshCw
                           className={"w-3 h-3 " + (refreshing ? "animate-spin" : "")}
                         />
                         Refresh
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -569,10 +550,9 @@ export default function DevelopmentPage() {
 
                     {/* File content area */}
                     <div className="flex-1 min-w-0 flex flex-col gap-2">
-                      <button
-                        onClick={() => setSidebarOpen((s) => !s)}
-                        className="self-start inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 px-2 py-1 rounded-lg hover:bg-slate-100 transition"
-                      >
+                      <Button variant="ghost" size="sm"
+            onClick={() => setSidebarOpen((s) => !s)}
+            className="self-start gap-1.5 px-2">
                         {sidebarOpen ? (
                           <>
                             <PanelLeftClose className="w-3.5 h-3.5" />
@@ -584,7 +564,7 @@ export default function DevelopmentPage() {
                             Show tree
                           </>
                         )}
-                      </button>
+                      </Button>
                       <div className="flex-1 min-h-0">
                         <CodeEditor
                           owner={ownerLogin}
@@ -604,6 +584,7 @@ export default function DevelopmentPage() {
               </div>
 
               <aside className="space-y-4">
+              <TeacherNotesPanel phase="development" />
               <SupportPanel projectId={project.id} phase="development" />
 
                 <AIMentorPanel projectId={project.id} gate="development" />

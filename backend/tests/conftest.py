@@ -10,24 +10,93 @@ Design:
 """
 import asyncio
 import os
+
+# ─── Never touch a real database ─────────────────────────
+# The tests roll back almost everything, but not everything (the plan seeding
+# below commits, migrations run, avatar files are written), and a suite that
+# can be pointed at your dev or production data will eventually be. So it is
+# NOT possible to: the suite always runs against a database whose name ends in
+# "_test", and creates it if it doesn't exist.
+#
+#   * TEST_DATABASE_URL set  -> used, but must end in "_test" or we refuse.
+#   * otherwise              -> DATABASE_URL with "_test" appended to the
+#                               database name (sojip_db -> sojip_db_test), unless
+#                               it already ends in "_test" (CI: sojip_test).
+#
+# Redis likewise: TEST_REDIS_URL, else database 15, never the dev app's database
+# 0 (the tests clear and create sign-in throttling counters).
+import re  # noqa: E402
 import subprocess
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
+from urllib.parse import urlparse, urlunparse  # noqa: E402
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
+from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-# Ensure the app uses the test database BEFORE any app import.
-# Use setdefault so CI can override via its own env (localhost instead of postgres).
-os.environ.setdefault(
-    "DATABASE_URL",
-    "postgresql+asyncpg://sojip_user:sojip_pass@postgres:5432/sojip_test",
-)
-os.environ.setdefault("ENVIRONMENT", "test")
+_DEFAULT_DB = "postgresql+asyncpg://sojip_user:sojip_pass@postgres:5432/sojip_test"
+
+
+def _isolate_test_infrastructure() -> tuple[str, str]:
+    explicit = os.environ.get("TEST_DATABASE_URL")
+    url = make_url(explicit or os.environ.get("DATABASE_URL", _DEFAULT_DB))
+    name = url.database or ""
+    if explicit:
+        if not name.endswith("_test"):
+            raise RuntimeError(
+                f"TEST_DATABASE_URL must point at a database whose name ends in '_test' "
+                f"(got '{name}'). The tests refuse to run against anything else."
+            )
+    elif not name.endswith("_test"):
+        name = f"{name}_test"
+        url = url.set(database=name)
+    if not re.fullmatch(r"[A-Za-z0-9_]+", name):
+        raise RuntimeError(f"Unsafe test database name: {name!r}")
+
+    # Create the database if it isn't there yet (needs CREATEDB; the compose
+    # Postgres user is a superuser). A private loop: this runs at import time,
+    # before pytest-asyncio owns one.
+    import asyncpg
+
+    async def _ensure() -> None:
+        admin = url.set(drivername="postgresql", database="postgres")
+        conn = await asyncpg.connect(admin.render_as_string(hide_password=False))
+        try:
+            if not await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", name):
+                await conn.execute(f'CREATE DATABASE "{name}"')
+        finally:
+            await conn.close()
+
+    loop = asyncio.new_event_loop()
+    try:
+        loop.run_until_complete(_ensure())
+    finally:
+        loop.close()
+
+    redis_url = os.environ.get("TEST_REDIS_URL")
+    if not redis_url:
+        base = urlparse(os.environ.get("REDIS_URL", "redis://redis:6379/0"))
+        redis_url = urlunparse(base._replace(path="/15"))
+    return url.render_as_string(hide_password=False), redis_url
+
+
+_TEST_DATABASE_URL, _TEST_REDIS_URL = _isolate_test_infrastructure()
+os.environ["DATABASE_URL"] = _TEST_DATABASE_URL     # override, not setdefault: the dev
+os.environ["REDIS_URL"] = _TEST_REDIS_URL           # container sets these to REAL services
+os.environ["ENVIRONMENT"] = "test"
+
+
+def pytest_report_header(config):
+    return (
+        f"test database: {make_url(_TEST_DATABASE_URL).database} | "
+        f"test redis: {urlparse(_TEST_REDIS_URL).path}  (isolated from your dev data)"
+    )
+
 
 from app.core.database import AsyncSessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
@@ -41,7 +110,6 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 # loops, and pytest-asyncio creates a fresh loop per test. NullPool
 # opens a new connection per checkout and closes it immediately,
 # which removes the cross-loop state entirely.
-from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
 import app.core.database as _db_module  # noqa: E402
@@ -52,7 +120,7 @@ _test_engine = create_async_engine(
     echo=False,
 )
 _db_module.engine = _test_engine
-engine = _test_engine  # rebind the name conftest imports too
+engine = _test_engine  # noqa: F811  (deliberate: rebind the name conftest imports too)
 
 
 # ─── Alembic migrations ──────────────────────────────────
@@ -96,8 +164,10 @@ def _apply_migrations():
                     select(Plan).where(Plan.slug == slug)
                 )).scalar_one_or_none()
                 if existing is None:
-                    s.add(Plan(slug=slug, name=name, price_cents=cents,
-                               limits=limits, is_active=True))
+                    # plan_group is NOT NULL since graded pricing; these
+                    # single-interval test plans are each their own group.
+                    s.add(Plan(slug=slug, plan_group=slug, name=name,
+                               price_cents=cents, limits=limits, is_active=True))
             await s.commit()
 
     asyncio.get_event_loop().run_until_complete(_seed_plans())

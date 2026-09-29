@@ -21,16 +21,148 @@ export function clearToken(): void {
 export class ApiError extends Error {
   status: number;
   detail: string;
-  constructor(status: number, detail: string) {
+  /** Machine-readable reason when the server gave one (see BLOCK_CODES). */
+  code?: string;
+  /** Where someone who is blocked can get help (the server's SUPPORT_EMAIL), if configured. */
+  supportEmail?: string | null;
+  constructor(
+    status: number,
+    detail: string,
+    extra: { code?: string; supportEmail?: string | null } = {}
+  ) {
     super(detail);
     this.status = status;
     this.detail = detail;
+    this.code = extra.code;
+    this.supportEmail = extra.supportEmail;
+  }
+}
+
+/**
+ * Reasons the server refuses someone who HAS proved who they are (403 + `code`).
+ * Unlike a wrong password or an expired session, signing in again won't help,
+ * so the app explains instead of silently returning people to the login page.
+ * A 403 WITHOUT one of these codes (e.g. "wrong password" on Delete my account)
+ * is an ordinary refusal and must not log anyone out.
+ */
+export const BLOCK_CODES = ["institution_suspended", "account_deactivated"] as const;
+export type BlockCode = (typeof BLOCK_CODES)[number];
+export const isBlockCode = (c: unknown): c is BlockCode =>
+  typeof c === "string" && (BLOCK_CODES as readonly string[]).includes(c);
+
+export type BlockedNotice = { code: BlockCode; message: string; supportEmail: string | null };
+const BLOCKED_KEY = "sojip_blocked";
+
+/** Remembered (for this tab only) so the explanation survives the redirect to /account-blocked. */
+function rememberBlocked(notice: BlockedNotice) {
+  try {
+    window.sessionStorage.setItem(BLOCKED_KEY, JSON.stringify(notice));
+  } catch {
+    // Storage unavailable: the page falls back to generic wording for the code.
+  }
+}
+
+export function readBlockedNotice(): BlockedNotice | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(BLOCKED_KEY);
+    if (!raw) return null;
+    const n = JSON.parse(raw);
+    if (!isBlockCode(n?.code) || typeof n?.message !== "string") return null; // never trust storage blindly
+    return { code: n.code, message: n.message, supportEmail: typeof n.supportEmail === "string" ? n.supportEmail : null };
+  } catch {
+    return null;
+  }
+}
+
+export function clearBlockedNotice() {
+  try {
+    window.sessionStorage.removeItem(BLOCKED_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function redirectUnlessOn(prefixes: string[], to: string) {
+  if (typeof window === "undefined") return;
+  if (prefixes.some((p) => window.location.pathname.startsWith(p))) return;
+  window.location.href = to;
+}
+
+/**
+ * The one place a failed response becomes an ApiError — used by apiFetch and
+ * downloadFile alike, so they can't drift apart (they had): 401 = we don't know
+ * who you are (session over), 403 + block code = we know, and you can't come in.
+ */
+async function throwForFailedResponse(response: Response, fallback: string): Promise<never> {
+  let detail = fallback;
+  let code: string | undefined;
+  let supportEmail: string | null = null;
+  try {
+    const data = await response.json();
+    detail = data.detail || detail;
+    code = data.code;
+    supportEmail = data.support_email ?? null;
+  } catch {
+    // Not JSON: keep the fallback.
+  }
+
+  if (response.status === 401) {
+    clearToken();
+    redirectUnlessOn(["/login"], "/login");
+    // Keep the server's words when it gave some ("Invalid credentials" on a wrong password).
+    throw new ApiError(401, detail !== fallback ? detail : "Unauthorized");
+  }
+  if (response.status === 403 && isBlockCode(code)) {
+    rememberBlocked({ code, message: detail, supportEmail });
+    clearToken();
+    redirectUnlessOn(["/login", "/account-blocked"], `/account-blocked?reason=${code}`);
+  }
+  throw new ApiError(response.status, detail, { code, supportEmail });
+}
+
+/**
+ * True when `error` is the raw browser-level failure fetch() throws when it
+ * can't even reach the server — backend down, wrong port, CORS rejection,
+ * offline. This is NOT an HTTP error response (those parse into ApiError
+ * with a real status code below); it's the request never completing at
+ * all. Every caller sees this as `TypeError: Failed to fetch` verbatim if
+ * left unhandled, which is why apiFetch/downloadFile below turn it into a
+ * status-0 ApiError with an actionable message instead.
+ */
+function isNetworkFailure(error: unknown): boolean {
+  return error instanceof TypeError;
+}
+
+const UNREACHABLE_DETAIL =
+  "Can't reach the SOJIP server. Check that the backend is running and " +
+  "reachable, then try again.";
+
+async function fetchOrThrowApiError(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    if (isNetworkFailure(e)) {
+      throw new ApiError(0, UNREACHABLE_DETAIL);
+    }
+    throw e;
   }
 }
 
 type RequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
+  /** Stop waiting after this many ms and throw an ApiError(408). Browsers allow
+   *  only ~6 connections per server, so a request that hangs for minutes can
+   *  starve every other call and make the whole app look frozen. */
+  timeoutMs?: number;
+  /** Shown when `timeoutMs` elapses. */
+  timeoutMessage?: string;
 };
+
+/** True when a request was cancelled by its caller (e.g. a Cancel button). */
+export function isAbortError(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { name?: string }).name === "AbortError";
+}
 
 export async function apiFetch<T = unknown>(
   path: string,
@@ -46,34 +178,109 @@ export async function apiFetch<T = unknown>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
-
-  if (response.status === 401) {
-    clearToken();
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-      window.location.href = "/login";
+  const { timeoutMs, timeoutMessage, ...init } = options;
+  let signal = init.signal ?? undefined;
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (timeoutMs) {
+    // One controller that fires on our timeout OR the caller's own signal.
+    const controller = new AbortController();
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const caller = init.signal;
+    if (caller) {
+      if (caller.aborted) controller.abort();
+      else caller.addEventListener("abort", () => controller.abort(), { once: true });
     }
-    throw new ApiError(401, "Unauthorized");
+    signal = controller.signal;
   }
 
-  if (!response.ok) {
-    let detail = `Request failed (${response.status})`;
-    try {
-      const data = await response.json();
-      detail = data.detail || detail;
-    } catch {
-      // Ignore JSON parse errors
+  let response: Response;
+  try {
+    response = await fetchOrThrowApiError(`${API_URL}${path}`, {
+      ...init,
+      signal,
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch (e) {
+    if (timedOut) {
+      throw new ApiError(408, timeoutMessage ?? "This is taking longer than expected. Please try again.");
     }
-    throw new ApiError(response.status, detail);
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
+
+  if (!response.ok) await throwForFailedResponse(response, `Request failed (${response.status})`);
 
   if (response.status === 204) {
     return undefined as T;
   }
+
+  return response.json();
+}
+
+/**
+ * Fetch a binary endpoint (e.g. a PDF) with the auth header attached, and
+ * trigger a normal browser download — plain <a href="..."> can't carry the
+ * Bearer token, so this does the fetch + Blob + temporary-anchor dance
+ * instead. Reads the server's suggested filename from Content-Disposition
+ * when present, falling back to `fallbackFilename`.
+ */
+export async function downloadFile(
+  path: string,
+  fallbackFilename: string
+): Promise<void> {
+  const token = getToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const response = await fetchOrThrowApiError(`${API_URL}${path}`, { headers });
+
+  if (!response.ok) await throwForFailedResponse(response, `Download failed (${response.status})`);
+
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="([^"]+)"/);
+  const filename = match ? match[1] : fallbackFilename;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Upload a file as multipart/form-data. Deliberately does NOT set a
+ * Content-Type header — the browser sets it itself, including the
+ * multipart boundary, which a hand-set header can't replicate.
+ */
+export async function apiUpload<T = unknown>(
+  path: string,
+  file: File,
+  fieldName = "file"
+): Promise<T> {
+  const token = getToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const formData = new FormData();
+  formData.append(fieldName, file);
+
+  const response = await fetchOrThrowApiError(`${API_URL}${path}`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+
+  if (!response.ok) await throwForFailedResponse(response, `Upload failed (${response.status})`);
 
   return response.json();
 }

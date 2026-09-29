@@ -6,6 +6,10 @@ import { toast } from "sonner";
 
 import { DiagramEdge } from "@/lib/blueprint-api";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 interface Props {
   edge: DiagramEdge | null;
   sourceLabel: string;
@@ -117,17 +121,17 @@ export function EdgeInspector({
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Kind
           </label>
-          <select
+          <NativeSelect
             value={kind}
             onChange={(e) => setKind(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+            className="w-full"
           >
             {EDGE_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <p className="text-[10px] text-slate-500 mt-1 italic">
             {kindMeta.hint}
           </p>
@@ -137,11 +141,11 @@ export function EdgeInspector({
           <label className="block text-xs font-medium text-slate-600 mb-1">
             Label <span className="text-slate-400">(optional)</span>
           </label>
-          <input
+          <Input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="e.g., fetch user data"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+            className="w-full"
           />
         </div>
 
@@ -152,10 +156,10 @@ export function EdgeInspector({
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Method
                 </label>
-                <select
+                <NativeSelect
                   value={method}
                   onChange={(e) => setMethod(e.target.value)}
-                  className="w-full px-2 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500"
+                  className="w-full"
                 >
                   <option value="">—</option>
                   {HTTP_METHODS.map((m) => (
@@ -163,17 +167,17 @@ export function EdgeInspector({
                       {m}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Path
                 </label>
-                <input
+                <Input size="sm"
                   value={path}
                   onChange={(e) => setPath(e.target.value)}
                   placeholder="/api/users/:id"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-terracotta-500/40 focus:border-terracotta-500 font-mono text-xs"
+                  className="w-full font-mono"
                 />
               </div>
             </div>
@@ -183,20 +187,18 @@ export function EdgeInspector({
 
             <div className="space-y-2 pt-1">
               <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={authenticated}
                   onChange={(e) => setAuthenticated(e.target.checked)}
-                  className="accent-terracotta-600"
+                  
                 />
                 Requires authentication
               </label>
               <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={rateLimited}
                   onChange={(e) => setRateLimited(e.target.checked)}
-                  className="accent-terracotta-600"
+                  
                 />
                 Rate limited
               </label>
@@ -213,20 +215,17 @@ export function EdgeInspector({
             Delete
           </button>
           <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
-            >
+            <Button variant="ghost" size="sm"
+       onClick={onClose}>
               Cancel
-            </button>
-            <button
-              onClick={save}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-terracotta-600 text-white rounded-lg hover:bg-terracotta-700 transition disabled:opacity-50"
-            >
+            </Button>
+            <Button size="sm"
+       onClick={save}
+       disabled={saving}
+       className="gap-1.5">
               <Save className="w-3 h-3" />
               {saving ? "Saving…" : "Save"}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

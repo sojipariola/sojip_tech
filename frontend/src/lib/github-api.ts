@@ -32,7 +32,7 @@ export function startGitHubOAuth() {
 }
 
 export function disconnectGitHub() {
-  return apiFetch<{ status: string }>("/auth/github/disconnect", {
+  return apiFetch<{ connected: boolean; revoked: boolean }>("/auth/github/disconnect", {
     method: "POST",
   });
 }
