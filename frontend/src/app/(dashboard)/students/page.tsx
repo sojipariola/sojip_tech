@@ -25,9 +25,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
-import { getStudents, pushProject, type StudentSummary } from "@/lib/students-api";
+import {
+  getStudentProjects,
+  getStudents,
+  notifyProjectViewed,
+  pushProject,
+  type StudentProject,
+  type StudentSummary,
+} from "@/lib/students-api";
 import { ApiError } from "@/lib/api-client";
+import { PHASE_LABEL } from "@/lib/phases";
 
 const TIERS = ["beginner", "intermediate", "advanced", "professional", "expert"] as const;
 const TIER_LABEL: Record<string, string> = {
@@ -44,6 +53,7 @@ export default function StudentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [target, setTarget] = useState<StudentSummary | null>(null);
+  const [projectsFor, setProjectsFor] = useState<StudentSummary | null>(null);
 
   async function load() {
     setLoading(true);
@@ -133,9 +143,13 @@ export default function StudentsPage() {
                 <span className="text-[10px] uppercase tracking-wide font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">
                   {TIER_LABEL[s.skill_tier] ?? s.skill_tier}
                 </span>
-                <span className="text-xs text-slate-400">
+                <button
+                  onClick={() => setProjectsFor(s)}
+                  disabled={s.project_count === 0}
+                  className="text-xs text-slate-400 underline decoration-dotted hover:text-terracotta-600 hover:decoration-terracotta-400 transition disabled:no-underline disabled:hover:text-slate-400 disabled:cursor-default"
+                >
                   {s.project_count} project{s.project_count === 1 ? "" : "s"}
-                </span>
+                </button>
                 <Button size="sm" variant="outline" onClick={() => setTarget(s)}>
                   <Rocket className="w-3.5 h-3.5" />
                   Push project
@@ -156,7 +170,90 @@ export default function StudentsPage() {
           }}
         />
       )}
+
+      {projectsFor && (
+        <StudentProjectsDialog
+          student={projectsFor}
+          onClose={() => setProjectsFor(null)}
+        />
+      )}
     </div>
+  );
+}
+
+function StudentProjectsDialog({
+  student,
+  onClose,
+}: {
+  student: StudentSummary;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [projects, setProjects] = useState<StudentProject[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getStudentProjects(student.id)
+      .then((r) => setProjects(r.projects))
+      .catch((e) =>
+        toast.error("Could not load projects", {
+          description: e instanceof ApiError ? e.detail : "Unknown error",
+        })
+      )
+      .finally(() => setLoading(false));
+  }, [student.id]);
+
+  async function openProject(p: StudentProject) {
+    // Let the student know a teacher opened their work before navigating
+    // — best-effort: a failed notification shouldn't block viewing it.
+    try {
+      await notifyProjectViewed(p.id);
+    } catch {
+      // intentionally swallowed
+    }
+    onClose();
+    router.push(`/projects/${p.slug}/${p.current_phase}`);
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{student.full_name}&rsquo;s projects</DialogTitle>
+        </DialogHeader>
+
+        <div className="py-2">
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+            </div>
+          ) : projects.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-8">No projects yet.</p>
+          ) : (
+            <div className="space-y-1.5 max-h-80 overflow-y-auto">
+              {projects.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => openProject(p)}
+                  className="w-full text-left bg-white border border-slate-200 rounded-lg px-4 py-3 hover:border-terracotta-300 hover:shadow-sm transition flex items-center justify-between gap-3"
+                >
+                  <span className="font-medium text-slate-900 truncate">{p.name}</span>
+                  <span className="phase-chip shrink-0">
+                    {PHASE_LABEL[p.current_phase as keyof typeof PHASE_LABEL] ?? p.current_phase}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

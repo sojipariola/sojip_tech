@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "SOJIP (dev)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "sojip_db",
+      "Username": "sojip_user",
+      "SSLMode": "prefer",
+      "Comment": "Password is sojip_pass (see docker-compose.dev.yml) — pgAdmin will prompt for it the first time you connect."
+    }
+  }
+}

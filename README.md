@@ -454,6 +454,22 @@ Git
 
 Optional: NVIDIA GPU with CUDA 12+ for local AI
 
+Starting from only the zip
+sojip.zip is the whole project. Nothing from an earlier zip is needed, and extracting a newer
+one over an older folder is safe: it replaces files but never touches your .env.
+bash
+unzip sojip.zip && cd sojip
+make init           # creates .env from .env.example if you don't have one (never overwrites)
+make dev            # first run builds the images; leave this terminal running
+# in a second terminal, from the same folder:
+make migrate        # create the database tables
+make seed-all       # demo institutions, accounts, resources, teacher notes, concept guides
+make check-links    # proves every link on the Resources page works
+make version        # which build you have
+make verify-build   # lists any file that differs from that build (stale, or edited by you)
+Ports: web http://localhost:3001, API http://localhost:8020, pgAdmin http://localhost:5050
+(or your PGADMIN_PORT). Demo sign-in details are shown on the sign-in page.
+
 Quick Start
 bash
 # Clone
@@ -474,11 +490,11 @@ make migrate
 make seed
 Open:
 
-Frontend: http://localhost:3000
+Frontend: http://localhost:3001
 
-Backend API: http://localhost:8000/api/v1/health
+Backend API: http://localhost:8020/api/v1/health
 
-API Docs: http://localhost:8000/docs
+API Docs: http://localhost:8020/docs
 
 Ollama: http://localhost:11434
 
@@ -496,7 +512,7 @@ bash
 # ─── Core ────────────────────────────────────────────
 ENVIRONMENT=development              # development | staging | production
 SECRET_KEY=change-me-in-production
-API_BASE_URL=http://localhost:8000
+API_BASE_URL=http://localhost:8020
 
 # ─── Database ────────────────────────────────────────
 DATABASE_URL=postgresql://sojip_user:sojip_pass@postgres:5432/sojip_db
@@ -528,8 +544,8 @@ GITHUB_TOKEN=
 GITHUB_ORG=sojip-projects
 
 # ─── Frontend ────────────────────────────────────────
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-NEXT_PUBLIC_WS_URL=ws://localhost:8000/ws
+NEXT_PUBLIC_API_URL=http://localhost:8020/api/v1
+NEXT_PUBLIC_WS_URL=ws://localhost:8020/ws
 
 # ─── Email ───────────────────────────────────────────
 RESEND_API_KEY=
@@ -550,6 +566,15 @@ make seed         # Seed database with demo data
 make test         # Run backend + frontend tests
 make lint         # Run linters
 make clean        # Remove volumes and build artifacts
+
+Browsing the dev database: `make dev` also starts pgAdmin at http://localhost:5050
+(override the port with PGADMIN_PORT in .env if 5050 is already taken on your machine;
+login admin@sojip.local / changeme, override via PGADMIN_EMAIL/PGADMIN_PASSWORD in .env).
+The "SOJIP (dev)" connection is pre-registered in the sidebar — pgAdmin will still ask for
+the database password the first time you open it, which is sojip_pass (see the postgres
+service in docker-compose.dev.yml). This is dev-only; it isn't part of the production
+compose file.
+
 Branch Strategy
 main — production-ready, protected
 

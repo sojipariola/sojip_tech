@@ -19,6 +19,8 @@ export type TeacherNote = {
   links: NoteLink[];
   is_published: boolean;
   pdf_downloadable: boolean;
+  sent_at: string | null;
+  recipient_user_ids: string[] | null;
   created_at: string;
   updated_at: string;
 };
@@ -79,4 +81,16 @@ export function updateNote(
 
 export function deleteNote(noteId: string) {
   return apiFetch<void>(`/teacher-notes/${noteId}`, { method: "DELETE" });
+}
+
+/**
+ * Makes a published note actually visible to students — the whole
+ * class (omit recipientUserIds) or a specific list of students.
+ * Publishing alone never does this; see the note's own sent_at field.
+ */
+export function sendNote(noteId: string, recipientUserIds?: string[]) {
+  return apiFetch<TeacherNote>(`/teacher-notes/${noteId}/send`, {
+    method: "POST",
+    body: recipientUserIds ? { recipient_user_ids: recipientUserIds } : {},
+  });
 }

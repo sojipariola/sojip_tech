@@ -5,9 +5,7 @@ Provides:
 - AI code review of individual commits
 - List of past reviews for a project
 """
-from datetime import UTC, datetime
-from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,25 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user, get_tenant_context, get_tenant_db
 from app.api.v1.dependencies.project_access import load_project_or_404
-from app.core.database import AsyncSessionLocal
 from app.core.github_client import GITHUB_API
 from app.core.tenant_context import TenantContext
 from app.core.token_crypto import TokenCryptoError, decrypt_token
 from app.models.user import User
 from app.schemas.development import CommitReview, CommitReviewRequest
-from app.services.ai_service import AIServiceError, get_ai_service
+from app.workers.ai_tasks import review_commit_task
 
 router = APIRouter()
-
-PROMPT_PATH = (
-    Path(__file__).parent.parent.parent.parent
-    / "prompts"
-    / "code_review.txt"
-)
-
-
-def _load_prompt() -> str:
-    return PROMPT_PATH.read_text(encoding="utf-8").strip()
 
 
 def _parse_owner_repo(url: str | None) -> tuple[str, str] | None:
@@ -104,9 +91,11 @@ async def _fetch_commit_diff(token: str, owner: str, repo: str, sha: str) -> dic
 
 async def _build_blueprint_context(project_id: UUID, ctx: TenantContext) -> str:
     """Fetch the Blueprint diagram and format it as text for the AI."""
+    from app.core.database import get_task_session_factory
     from app.repositories.artifact import ArtifactRepository
 
-    async with AsyncSessionLocal() as db:
+    session_factory = get_task_session_factory()
+    async with session_factory() as db:
         repo = ArtifactRepository(db, ctx)
         artifact = await repo.get_current(project_id, "system_diagram")
         if artifact is None:
@@ -131,7 +120,7 @@ async def _build_blueprint_context(project_id: UUID, ctx: TenantContext) -> str:
 
 @router.post(
     "/{project_id}/development/review-commit",
-    response_model=CommitReview,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 async def review_commit(
     project_id: UUID,
@@ -145,6 +134,12 @@ async def review_commit(
 
     Reads the diff, cross-references the Blueprint, returns structured
     feedback. Does not modify the repo — advisory only.
+
+    The GitHub fetch and the AI call (up to 2048 tokens of output —
+    the slowest of all the AI calls in this app) both run in the
+    background. Returns a job id immediately — poll
+    GET /ai/jobs/{job_id} for the result, a CommitReview-shaped dict
+    once the job's status is "done".
     """
     project = await load_project_or_404(project_id, ctx, db)
 
@@ -162,102 +157,28 @@ async def review_commit(
             detail="Connect GitHub to review commits",
         )
 
+    # Fail fast on a genuinely undecryptable token rather than
+    # discovering it only after a job has already been enqueued.
     try:
-        token = decrypt_token(user.github_token_encrypted)
+        decrypt_token(user.github_token_encrypted)
     except TokenCryptoError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not decrypt GitHub token: " + str(e),
         )
 
-    # Fetch the diff
-    commit_data = await _fetch_commit_diff(token, owner, repo_name, payload.sha)
-
-    if not commit_data["diff"]:
-        return CommitReview(
-            id=uuid4(),
-            commit_sha=payload.sha,
-            commit_short_sha=payload.sha[:7],
-            passed=True,
-            severity="info",
-            concern=None,
-            reasoning="No diff to review.",
-            model="",
-            created_at=datetime.now(UTC),
-        )
-
-    # Blueprint context
-    blueprint_ctx = await _build_blueprint_context(project_id, ctx)
-
-    system_prompt = _load_prompt()
-    user_message = (
-        "Commit message: " + commit_data["message"] + chr(10) + chr(10)
-        + "Files changed: " + str(commit_data["files_changed"])
-        + " (+" + str(commit_data["additions"])
-        + " / -" + str(commit_data["deletions"]) + ")" + chr(10) + chr(10)
-        + "Blueprint:" + chr(10) + blueprint_ctx + chr(10) + chr(10)
-        + "Diff:" + chr(10) + commit_data["diff"]
+    task = review_commit_task.delay(
+        tenant_id=str(ctx.tenant_id),
+        user_id=str(ctx.user_id),
+        role=ctx.role,
+        skill_tier=ctx.skill_tier,
+        project_id=str(project_id),
+        github_token_encrypted=user.github_token_encrypted,
+        owner=owner,
+        repo=repo_name,
+        sha=payload.sha,
     )
-
-    ai = get_ai_service()
-    try:
-        result = await ai.chat_json(
-            max_tokens=2048,  # long output (plan / code / diagram text)
-            system_prompt=system_prompt,
-            user_message=user_message,
-            timeout=180.0,
-        )
-    except AIServiceError as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI code review unavailable: " + str(e),
-        )
-
-    passed = bool(result.get("passed", True))
-    severity = str(result.get("severity", "info"))
-    concern = result.get("concern")
-    reasoning = str(result.get("reasoning", ""))
-
-    review_id = uuid4()
-
-    # Persist as a remark for history
-    from app.models.remark import KIND_CRITIQUE, ROLE_AI, Remark
-    from app.repositories.artifact import ArtifactRepository
-
-    artifact_repo = ArtifactRepository(db, ctx)
-    artifact = await artifact_repo.get_current(project_id, "system_diagram")
-    if artifact is not None:
-        body_parts = []
-        if concern:
-            body_parts.append(concern)
-        if reasoning:
-            body_parts.append(reasoning)
-        body = " | ".join(body_parts) if body_parts else "Code review."
-
-        remark = Remark(
-            tenant_id=ctx.tenant_id,
-            project_id=project_id,
-            artifact_id=artifact.id,
-            author_id=None,
-            field_path="commit:" + payload.sha[:7],
-            body=body[:2000],
-            author_role=ROLE_AI,
-            kind=KIND_CRITIQUE,
-        )
-        db.add(remark)
-        await db.flush()
-
-    return CommitReview(
-        id=review_id,
-        commit_sha=payload.sha,
-        commit_short_sha=payload.sha[:7],
-        passed=passed,
-        severity=severity,
-        concern=concern,
-        reasoning=reasoning,
-        model=ai.model,
-        created_at=datetime.now(UTC),
-    )
+    return {"job_id": task.id, "status": "pending"}
 
 
 @router.get(

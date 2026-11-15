@@ -162,7 +162,7 @@ export function lintBlueprint(projectId: string) {
 }
 
 export function critiqueBlueprint(projectId: string) {
-  return apiFetch<{ critique: string; model: string }>(
+  return apiFetch<{ job_id: string; status: string }>(
     `/projects/${projectId}/blueprint/critique`,
     { method: "POST" }
   );

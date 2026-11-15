@@ -5,9 +5,6 @@ Reads the project's Lean Canvas and asks the AI to propose a
 starter task list. The proposed tasks are returned to the client,
 not written to the database — the student reviews and accepts them.
 """
-from pathlib import Path
-from uuid import uuid4
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +13,7 @@ from app.api.v1.dependencies import get_tenant_context, get_tenant_db
 from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
 from app.repositories.artifact import ArtifactRepository
-from app.services.ai_service import AIServiceError, get_ai_service
+from app.workers.ai_tasks import propose_tasks_task
 
 router = APIRouter()
 
@@ -39,7 +36,7 @@ class PlannerResponse(BaseModel):
 
 @router.post(
     "/{project_id}/plan/ai-propose",
-    response_model=PlannerResponse,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 async def propose_tasks(
     project_id: str,
@@ -49,8 +46,13 @@ async def propose_tasks(
     """
     Read the Lean Canvas and propose 5–8 starter tasks.
 
-    The tasks are NOT persisted. The client receives them and can
-    accept, edit, or discard each one.
+    The tasks are NOT persisted — the client receives them and can
+    accept, edit, or discard each one via a separate endpoint.
+
+    The AI call (up to 2048 tokens of output) runs in the background.
+    Returns a job id immediately — poll GET /ai/jobs/{job_id} for the
+    result, a PlannerResponse-shaped dict once the job's status is
+    "done".
     """
     project = await load_project_or_404(project_id, ctx, db)
 
@@ -62,86 +64,14 @@ async def propose_tasks(
             detail="Complete the Lean Canvas before asking the AI to plan.",
         )
 
-    canvas = artifact.data
-    prompt_path = (
-        Path(__file__).parent.parent.parent.parent
-        / "prompts"
-        / "plan_planner.txt"
+    task = propose_tasks_task.delay(
+        tenant_id=str(ctx.tenant_id),
+        user_id=str(ctx.user_id),
+        role=ctx.role,
+        skill_tier=ctx.skill_tier,
+        project_id=str(project.id),
     )
-    system_prompt = prompt_path.read_text(encoding="utf-8").strip()
-
-    user_message = (
-        f"Project: {project.name}\n"
-        f"Description: {project.description or '(none)'}\n\n"
-        f"Lean Canvas:\n"
-        f"- Problem: {canvas.get('problem', '')}\n"
-        f"- Solution: {canvas.get('solution', '')}\n"
-        f"- Unique Value: {canvas.get('unique_value', '')}\n"
-        f"- Unfair Advantage: {canvas.get('unfair_advantage', '')}\n"
-    )
-
-    ai = get_ai_service()
-    try:
-        result = await ai.chat_json(
-            max_tokens=2048,  # long output (plan / code / diagram text)
-            system_prompt=system_prompt,
-            user_message=user_message,
-            timeout=180.0,
-        )
-    except AIServiceError as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"AI planner unavailable: {e}",
-        ) from e
-
-    raw_tasks = result.get("tasks", [])
-    reasoning = result.get("reasoning", "")
-
-    if not isinstance(raw_tasks, list):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="AI returned malformed tasks",
-        )
-
-    proposed: list[ProposedTask] = []
-    for t in raw_tasks[:8]:
-        if not isinstance(t, dict):
-            continue
-        name = str(t.get("name", "")).strip()
-        if len(name) < 2:
-            continue
-        days = t.get("estimate_days", 1)
-        try:
-            days = int(days)
-        except (ValueError, TypeError):
-            days = 1
-        days = max(1, min(days, 180))
-        deps = t.get("dependencies", []) or []
-        if not isinstance(deps, list):
-            deps = []
-
-        proposed.append(
-            ProposedTask(
-                id=str(uuid4()),
-                name=name[:200],
-                description=(t.get("description") or None),
-                estimate_days=days,
-                dependencies=[],
-                must_have=bool(t.get("must_have", False)),
-            )
-        )
-
-    if not proposed:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="AI returned no usable tasks",
-        )
-
-    return PlannerResponse(
-        tasks=proposed,
-        reasoning=reasoning,
-        model=ai.model,
-    )
+    return {"job_id": task.id, "status": "pending"}
 
 
 @router.post("/{project_id}/plan/ai-accept", status_code=201)

@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     # "starttls" (port 587), "ssl" (port 465) or "none" (local mail catchers
     # only — credentials are refused over an unencrypted connection).
     smtp_security: str = "starttls"
-    smtp_from: str = "SOJIP <no-reply@sojip.com>"
+    smtp_from: str = "SOJIP <no-reply@sojip.tech>"
     smtp_timeout_seconds: int = 10
     # Shown in "your email was changed" notices so someone who didn't do it has
     # somewhere to go. Empty = the notice points them to their administrator.

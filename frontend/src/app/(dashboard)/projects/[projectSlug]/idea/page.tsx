@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { SOJIPStepper } from "@/components/shared/SOJIPStepper";
@@ -16,10 +17,10 @@ import { EditableField } from "@/components/idea/EditableField";
 import { FieldRemarks } from "@/components/idea/FieldRemarks";
 import { CanvasActions } from "@/components/idea/CanvasActions";
 import { AISuggestionsPanel } from "@/components/idea/AISuggestionsPanel";
-import { GateModal } from "@/components/idea/GateModal";
+import { AdvanceButton } from "@/components/shared/AdvanceButton";
 import { PeerValidationList } from "@/components/idea/PeerValidationList";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, pollAiJob } from "@/lib/api-client";
 import {
   Artifact,
   Remark,
@@ -96,11 +97,16 @@ export default function IdeaWorkspacePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [critiquingField, setCritiquingField] = useState<string | null>(null);
-  const [advancing, setAdvancing] = useState(false);
-  const [gateModal, setGateModal] = useState<{
-    open: boolean;
-    missing: string[];
-  }>({ open: false, missing: [] });
+  // Guards handleCritique's poll loop: if the user navigates away
+  // mid-poll (a critique can take up to ~2 minutes), don't apply a
+  // stale result to an unmounted page.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // ─── Load project, artifact, remarks ───
   const load = useCallback(async () => {
@@ -167,13 +173,19 @@ export default function IdeaWorkspacePage() {
     if (!project) return;
     setCritiquingField(fieldPath);
     try {
-      const created = await critiqueField(project.id, KIND, fieldPath);
+      const { job_id } = await critiqueField(project.id, KIND, fieldPath);
+      const created = await pollAiJob<Remark>(job_id, {
+        isCancelled: () => !mountedRef.current,
+      });
+      if (!mountedRef.current) return;
       setRemarks((prev) => [...prev, created]);
     } catch (e) {
-      // Optimistic — silently ignore; a toast would be better
-      console.error(e);
+      if (!mountedRef.current) return;
+      toast.error("Couldn't get an AI critique for this field", {
+        description: e instanceof Error ? e.message : "Please try again.",
+      });
     } finally {
-      setCritiquingField(null);
+      if (mountedRef.current) setCritiquingField(null);
     }
   }
 
@@ -188,35 +200,6 @@ export default function IdeaWorkspacePage() {
     if (!project) return;
     const updated = await unlockArtifact(project.id, KIND);
     setArtifact(updated);
-  }
-
-  // ─── Advance to Plan ───
-  async function handleAdvance() {
-    if (!project) return;
-    setAdvancing(true);
-    try {
-      const result = await apiFetch<GateResult>(
-        `/projects/${project.id}/gates/idea/validate`,
-        { method: "POST" }
-      );
-      if (result.passed) {
-        setGateModal({
-          open: true,
-          missing: [
-            "Gate passed! Advance endpoint lands in Step 11.4.",
-          ],
-        });
-      } else {
-        setGateModal({ open: true, missing: result.missing });
-      }
-    } catch (e) {
-      setGateModal({
-        open: true,
-        missing: [e instanceof Error ? e.message : "Gate check failed"],
-      });
-    } finally {
-      setAdvancing(false);
-    }
   }
 
   // ─── Loading / error states ───
@@ -333,21 +316,13 @@ export default function IdeaWorkspacePage() {
                   onUnlock={handleUnlock}
                 />
 
-                <Button variant="dark" size="lg"
-         onClick={handleAdvance}
-         disabled={advancing}>
-                  {advancing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Checking the gate…
-                    </>
-                  ) : (
-                    <>
-                      Advance to Plan
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </Button>
+                <AdvanceButton
+                  projectId={project.id}
+                  projectSlug={project.slug}
+                  currentPhase={project.current_phase}
+                  viewedPhase="idea"
+                  ownerId={project.owner_id}
+                />
               </div>
             </div>
 
@@ -370,14 +345,6 @@ export default function IdeaWorkspacePage() {
         />
       </main>
       </div>
-
-      <GateModal
-        open={gateModal.open}
-        onClose={() => setGateModal({ open: false, missing: [] })}
-        currentPhaseName="Idea"
-        nextPhaseName="Plan"
-        missing={gateModal.missing}
-      />
     </div>
   );
 }

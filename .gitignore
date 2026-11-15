@@ -41,6 +41,10 @@ coverage/
 .env
 .env.*
 !.env.example
+# The production template has placeholders only. It MUST be in the repo: CI
+# validates the compose file with it and deploy/vps-setup.sh copies it to
+# .env.production on a new server.
+!.env.production.example
 *.pem
 *.key
 *.crt
@@ -56,6 +60,11 @@ temp/
 *.swo
 *.bak
 *.orig
+
+# Local-only notes and dumps that must never be published
+docs/TeachingNotes/Hostinger.txt
+notes/Hostinger.txt
+*.rdb
 
 # Databases
 *.sqlite3

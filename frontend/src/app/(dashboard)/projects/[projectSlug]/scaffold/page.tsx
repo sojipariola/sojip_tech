@@ -14,6 +14,7 @@ import { SupportPanel } from "@/components/shared/SupportPanel";
 import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
+import { AdvanceButton } from "@/components/shared/AdvanceButton";
 import { GitHubBanner } from "@/components/scaffold/GitHubBanner";
 import { TemplatePicker } from "@/components/scaffold/TemplatePicker";
 import { OwnerPicker } from "@/components/scaffold/OwnerPicker";
@@ -371,6 +372,16 @@ export default function ScaffoldPage() {
               <AIMentorPanel projectId={project.id} gate="scaffold" />
             </aside>
           </div>
+          <div className="mt-8 flex justify-end">
+            <AdvanceButton
+              projectId={project.id}
+              projectSlug={project.slug}
+              currentPhase={project.current_phase}
+              viewedPhase="scaffold"
+              ownerId={project.owner_id}
+            />
+          </div>
+
           <DangerZone
           projectId={project.id}
           projectSlug={project.slug}

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
 from app.api.v1.dependencies.plan import PlanContext, require_plan
+from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.tenant_context import TenantContext
 from app.models.artifact import Artifact
 from app.models.deployment import Deployment
@@ -500,5 +501,42 @@ async def delete_project(
     # artifacts, remarks, peer validations, scaffold jobs, releases,
     # and deployments in one shot.
     await db.delete(project)
+    await db.flush()
+    return None
+
+
+@router.post("/{project_id}/notify-viewed", status_code=status.HTTP_204_NO_CONTENT)
+async def notify_owner_viewed(
+    project_id: UUID,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: AsyncSession = Depends(get_tenant_db),
+):
+    """
+    Called by the frontend right before a teacher/admin opens a
+    student's project from the Students page drill-down — lets the
+    student know their work was looked at, rather than a teacher
+    silently reading or editing it with no visibility to the owner.
+
+    A no-op (still 204) when the caller is the project's own owner —
+    opening your own project never needs to notify yourself — so the
+    frontend can call this unconditionally without checking who owns
+    what first.
+    """
+    from app.services.notification_service import notify
+
+    project = await load_project_or_404(project_id, ctx, db)
+
+    if project.owner_id == ctx.user_id:
+        return None
+
+    notify(
+        db,
+        tenant_id=ctx.tenant_id,
+        user_ids=[project.owner_id],
+        actor_id=ctx.user_id,
+        message=f'Your teacher opened your project "{project.name}"',
+        kind="project_viewed",
+        link=f"/projects/{project.slug}/{project.current_phase}",
+    )
     await db.flush()
     return None

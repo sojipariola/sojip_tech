@@ -49,7 +49,9 @@ x-backend: &backend
     SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
     SMTP_USERNAME: ${SMTP_USERNAME:-}
     SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-    SMTP_FROM: ${SMTP_FROM:-SOJIP <no-reply@sojip.com>}
+    # Defaults to the site's own domain; the domain must be verified with your
+    # email provider, so set SMTP_FROM if you send from a different one.
+    SMTP_FROM: ${SMTP_FROM:-SOJIP <no-reply@${DOMAIN}>}
     SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     AI_BACKEND: ollama
     OLLAMA_URL: http://ollama:11434/v1
@@ -78,10 +80,16 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     logging: *logging
-    # Only ever holds sign-in/reset throttling counters, all with an expiry,
-    # so persistence is pointless and the memory cap is generous.
+    # Holds sign-in/reset throttling counters (all with an expiry) AND,
+    # doubles as the Celery broker and
+    # result backend for background AI jobs (see app/workers/). That's
+    # why persistence is still off below: a queued/in-progress AI job
+    # lost to a Redis restart just means the student's poll times out
+    # and they retry — annoying, not data loss, so the same "don't
+    # bother persisting this" choice still holds. Bumped the memory cap
+    # up from the original 128mb now that it has two jobs, not one.
     command: ["redis-server", "--save", "", "--appendonly", "no",
-              "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+              "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -101,6 +109,32 @@ services:
 
   backend:
     <<: *backend
+    volumes:
+      - media:/app/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  # Runs the AI mentor calls that `backend` used to await inline — an AI
+  # response can take up to ~2 minutes, and no request handler should
+  # block a server worker (or a student's browser tab) for that long.
+  # Same image/env as `backend`; only the command differs.
+  #
+  # ALWAYS runs, even without the "ai" profile. Leaving the Idea phase needs
+  # a mentor verdict, and that verdict is produced by this worker: with no
+  # worker the request is queued for ever and a student with a finished
+  # canvas can never advance (the page waits 150s, then gives up). With the
+  # worker running but no model (no `ollama`), it answers in a few seconds
+  # with "AI Mentor unavailable — gate evaluated without AI" and the rules
+  # alone decide. So: the worker is part of the site; only `ollama` is optional.
+  worker:
+    <<: *backend
+    command: celery -A app.workers.celery_app worker --loglevel=info --pool=solo
+    # The image's HEALTHCHECK asks port 8000, which only `backend` serves.
+    healthcheck:
+      disable: true
     volumes:
       - media:/app/media
     depends_on:

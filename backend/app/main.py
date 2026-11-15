@@ -44,6 +44,9 @@ app = FastAPI(
     version="0.1.0",
     docs_url="/docs" if settings.environment != "production" else None,
     redoc_url="/redoc" if settings.environment != "production" else None,
+    # The schema lists every route and field; with the docs pages off there
+    # is no reason to serve it in production either.
+    openapi_url="/openapi.json" if settings.environment != "production" else None,
     openapi_tags=[
         {"name": "meta", "description": "Root/service-info endpoint. Not part of /api/v1."},
         {"name": "health", "description": "Liveness check — actually pings Postgres and Redis."},
@@ -122,6 +125,9 @@ app = FastAPI(
         )},
         {"name": "resources", "description": (
             "The Resource Library — curriculum PDFs and other learning materials."
+        )},
+        {"name": "project-ideas", "description": (
+            "A read-only catalogue of real-world problems a student could take on as a project."
         )},
         {"name": "teacher-notes", "description": (
             "Per-phase guidance a teacher writes, optionally downloadable as a PDF."

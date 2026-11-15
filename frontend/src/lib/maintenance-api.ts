@@ -67,7 +67,7 @@ export function getWordCount(projectId: string) {
 }
 
 export function critiqueRetrospective(projectId: string) {
-  return apiFetch<CritiqueResponse>(
+  return apiFetch<{ job_id: string; status: string }>(
     `/projects/${projectId}/maintenance/critique`,
     { method: "POST" }
   );

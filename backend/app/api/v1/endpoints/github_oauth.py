@@ -10,10 +10,13 @@ Endpoints:
 Requires GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and TOKEN_ENCRYPTION_KEY
 in .env. See README for setup.
 """
-from datetime import UTC, datetime
+import secrets
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
+from uuid import UUID
 
 import httpx
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -33,6 +36,56 @@ GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token"
 GITHUB_USER_URL = "https://api.github.com/user"
 
+# ─── OAuth state ─────────────────────────────────────────
+# The callback is reached by a browser redirect from GitHub, so it carries no
+# Authorization header: `state` is the ONLY thing that says whose account the
+# GitHub token should be attached to. It therefore has to be something only
+# the server could have produced, for the person who started the flow, and
+# only for a few minutes. (It used to be the bare user id — anyone who knew or
+# guessed an id could attach their own GitHub account to someone else's
+# SOJIP account.)
+_STATE_PURPOSE = "github_oauth"
+_STATE_TTL = timedelta(minutes=10)
+
+
+def create_oauth_state(user_id: UUID) -> str:
+    """A signed, short-lived token naming the user who started the flow."""
+    now = datetime.now(UTC)
+    return jwt.encode(
+        {
+            "sub": str(user_id),
+            "purpose": _STATE_PURPOSE,
+            "nonce": secrets.token_urlsafe(16),
+            "iat": now,
+            "exp": now + _STATE_TTL,
+        },
+        settings.secret_key,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def read_oauth_state(state: str) -> UUID:
+    """The user id inside a state token we issued, or a 400.
+
+    Rejects anything unsigned, expired, or signed by us for another purpose
+    (a login token is not a state token, and vice versa: it has no `tid`
+    claim, so get_current_user refuses it).
+    """
+    invalid = HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Invalid or expired state parameter. Start the GitHub connection again.",
+    )
+    try:
+        payload = jwt.decode(state, settings.secret_key, algorithms=[settings.jwt_algorithm])
+    except jwt.PyJWTError:
+        raise invalid
+    if payload.get("purpose") != _STATE_PURPOSE:
+        raise invalid
+    try:
+        return UUID(str(payload.get("sub")))
+    except ValueError:
+        raise invalid
+
 
 @router.get("/github/start")
 async def github_oauth_start(
@@ -40,7 +93,8 @@ async def github_oauth_start(
 ):
     """
     Redirect the browser to GitHub's authorize page.
-    Includes a state parameter (the user's ID) so we can verify the callback.
+    Includes a signed, short-lived state parameter so the callback can prove
+    the flow was started by this user (see create_oauth_state).
     """
     if not settings.github_client_id:
         raise HTTPException(
@@ -55,7 +109,7 @@ async def github_oauth_start(
         "client_id": settings.github_client_id,
         "redirect_uri": settings.github_oauth_callback,
         "scope": "repo workflow user:email",
-        "state": str(user.id),
+        "state": create_oauth_state(user.id),
     }
     url = GITHUB_AUTHORIZE_URL + "?" + urlencode(params)
     return {"authorize_url": url}
@@ -71,15 +125,8 @@ async def github_oauth_callback(
     Receive the callback from GitHub, exchange code for a token, store it.
     Then redirect to the frontend.
     """
-    # Verify state matches a user
-    from uuid import UUID
-    try:
-        user_id = UUID(state)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid state parameter",
-        )
+    # Whose account is this for? Only a state we signed can answer that.
+    user_id = read_oauth_state(state)
 
     # Exchange code for token
     async with httpx.AsyncClient(timeout=30.0) as client:

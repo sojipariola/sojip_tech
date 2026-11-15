@@ -2,9 +2,12 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     admin_users,
+    ai_jobs,
     ai_planner,
     auth,
     blueprint,
+    code_snippets,
+    concepts,
     deployments,
     development,
     games,
@@ -13,11 +16,13 @@ from app.api.v1.endpoints import (
     health,
     ideas,
     maintenance,
+    notifications,
     phase_advance,
     phases,
     plan,
     plans,
     platform,
+    project_ideas,
     projects,
     releases,
     resources,
@@ -54,6 +59,7 @@ api_router.include_router(
 api_router.include_router(
     teacher_notes.router, prefix="/teacher-notes", tags=["teacher-notes"]
 )
+api_router.include_router(ai_jobs.router, prefix="/ai/jobs", tags=["ai-jobs"])
 api_router.include_router(plan.router, prefix="/projects", tags=["plan"])
 api_router.include_router(blueprint.router, prefix="/projects", tags=["blueprint"])
 api_router.include_router(development.router, prefix="/projects", tags=["development"])
@@ -80,3 +86,7 @@ api_router.include_router(
 )
 api_router.include_router(games.router, prefix="/games", tags=["games"])
 api_router.include_router(resources.router, prefix="/resources", tags=["resources"])
+api_router.include_router(concepts.router, prefix="/concepts", tags=["concepts"])
+api_router.include_router(code_snippets.router, prefix="/code-snippets", tags=["code-snippets"])
+api_router.include_router(project_ideas.router, prefix="/project-ideas", tags=["project-ideas"])
+api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])

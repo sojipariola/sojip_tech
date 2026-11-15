@@ -1,0 +1,1510 @@
+[
+  {
+    "slug": "js-basics",
+    "title": "JavaScript Basics",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "Syntax, variables, data types, operators \u2014 live-code in the browser console",
+        "code": "let age = 25;\nconst name = \"Ada\";\nvar oldStyle = \"avoid this\"; // function-scoped, leaks out of blocks\n\nconsole.log(typeof null); // \"object\" -- a famous JS quirk\nconsole.log(Boolean(0), Boolean(\"0\"), Boolean([])); // false true true"
+      },
+      {
+        "label": "Functions and scope, including a 'why does this closure return the same value' demo",
+        "code": "function makeCounter() {\n  let count = 0;\n  return () => ++count; // closure remembers `count` between calls\n}\nconst counter = makeCounter();\nconsole.log(counter(), counter(), counter()); // 1 2 3"
+      },
+      {
+        "label": "DOM selection and manipulation \u2014 build a small interactive page",
+        "code": "document.querySelector(\"#list\").addEventListener(\"click\", (e) => {\n  if (e.target.tagName === \"LI\") {\n    e.target.classList.toggle(\"done\"); // event delegation\n  }\n});"
+      },
+      {
+        "label": "Events (click, submit, keyup) and a simple form validator",
+        "code": "form.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  const email = form.email.value;\n  if (!email.includes(\"@\")) return showError(\"Enter a valid email\");\n  saveSignup(email);\n});"
+      },
+      {
+        "label": "Array/object methods on a sample dataset (e.g. a list of students)",
+        "code": "const nums = [1, 2, 3, 4, 5];\nconst total = nums\n  .filter(n => n % 2 === 0)          // [2, 4]\n  .map(n => n * 10)                  // [20, 40]\n  .reduce((sum, n) => sum + n, 0);   // 60\n\nconst [first, ...rest] = nums;\nconst combined = [...nums, 6, 7];"
+      },
+      {
+        "label": "Introduce Promises/async-await with a public API via fetch()",
+        "code": "async function loadTodos() {\n  const res = await fetch(\"/api/todos\");\n  if (!res.ok) throw new Error(\"Failed to load\");\n  return res.json();\n}\nloadTodos().then(render).catch(showError);"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const STORAGE_KEY = \"todos\";\nlet todos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];\n\nfunction save() {\n  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));\n  render();\n}\n\nfunction addTodo(text) {\n  todos = [...todos, { id: Date.now(), text, done: false }];\n  save();\n}\n\nfunction toggleTodo(id) {\n  todos = todos.map(t => t.id === id ? { ...t, done: !t.done } : t);\n  save();\n}\n\nfunction removeTodo(id) {\n  todos = todos.filter(t => t.id !== id);\n  save();\n}\n\nfunction render() {\n  const list = document.querySelector(\"#todo-list\");\n  list.innerHTML = \"\";\n  todos.forEach(t => {\n    const li = document.createElement(\"li\");\n    li.textContent = t.text;\n    li.className = t.done ? \"done\" : \"\";\n    li.addEventListener(\"click\", () => toggleTodo(t.id));\n\n    const del = document.createElement(\"button\");\n    del.textContent = \"x\";\n    del.addEventListener(\"click\", (e) => { e.stopPropagation(); removeTodo(t.id); });\n\n    li.appendChild(del);\n    list.appendChild(li);\n  });\n}\n\ndocument.querySelector(\"#todo-form\").addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  const input = document.querySelector(\"#todo-input\");\n  if (input.value.trim()) { addTodo(input.value.trim()); input.value = \"\"; }\n});\n\nrender();"
+    }
+  },
+  {
+    "slug": "js-react",
+    "title": "JavaScript + React",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "JSX and your first component; props as function arguments",
+        "code": "function MovieCard({ title, year }) {\n  return (\n    <div className=\"card\">\n      <h3>{title}</h3>\n      <p>{year}</p>\n    </div>\n  );\n}\n// <MovieCard title=\"Dune\" year={2021} />"
+      },
+      {
+        "label": "useState \u2014 build a counter, then a toggle, then a simple form",
+        "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => setCount(count + 1)}>{count}</button>;\n}"
+      },
+      {
+        "label": "Rendering lists, keys, and conditional UI",
+        "code": "function MovieList({ movies }) {\n  return (\n    <ul>\n      {movies.map(m => (\n        <li key={m.id}>{m.title}</li>\n      ))}\n      {movies.length === 0 && <p>No results</p>}\n    </ul>\n  );\n}"
+      },
+      {
+        "label": "useEffect \u2014 fetching data on mount, cleanup, the dependency array",
+        "code": "useEffect(() => {\n  const controller = new AbortController();\n  fetch(`/api/search?q=${query}`, { signal: controller.signal })\n    .then(res => res.json())\n    .then(setResults);\n  return () => controller.abort(); // cleanup: cancel stale requests\n}, [query]);"
+      },
+      {
+        "label": "Lifting state up between sibling components; intro to Context",
+        "code": "function App() {\n  const [selected, setSelected] = useState(null); // lifted to shared parent\n  return (\n    <>\n      <MovieList onSelect={setSelected} />\n      {selected && <MovieModal movie={selected} onClose={() => setSelected(null)} />}\n    </>\n  );\n}"
+      },
+      {
+        "label": "Project session + code review",
+        "code": "// Project session: wiring search state -> useEffect fetch -> MovieList -> modal\nfunction App() {\n  const [query, setQuery] = useState(\"\");\n  const [results, setResults] = useState([]);\n  const [selected, setSelected] = useState(null);\n  // ...useEffect from Session 4, MovieList from Session 3, modal from Session 5\n}"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import { useState, useEffect } from \"react\";\n\nfunction useMovieSearch(query) {\n  const [results, setResults] = useState([]);\n  useEffect(() => {\n    if (!query) return setResults([]);\n    const controller = new AbortController();\n    fetch(`https://www.omdbapi.com/?apikey=demo&s=${query}`, { signal: controller.signal })\n      .then(res => res.json())\n      .then(data => setResults(data.Search || []));\n    return () => controller.abort();\n  }, [query]);\n  return results;\n}\n\nfunction MovieModal({ movie, onClose }) {\n  return (\n    <div className=\"modal-backdrop\" onClick={onClose}>\n      <div className=\"modal\" onClick={e => e.stopPropagation()}>\n        <h2>{movie.Title} ({movie.Year})</h2>\n        <img src={movie.Poster} alt={movie.Title} />\n        <button onClick={onClose}>Close</button>\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  const [query, setQuery] = useState(\"\");\n  const [selected, setSelected] = useState(null);\n  const results = useMovieSearch(query);\n\n  return (\n    <div>\n      <input value={query} onChange={e => setQuery(e.target.value)} placeholder=\"Search movies...\" />\n      <ul className=\"results\">\n        {results.map(m => (\n          <li key={m.imdbID} onClick={() => setSelected(m)}>\n            <img src={m.Poster} alt={m.Title} />\n            <span>{m.Title} ({m.Year})</span>\n          </li>\n        ))}\n      </ul>\n      {selected && <MovieModal movie={selected} onClose={() => setSelected(null)} />}\n    </div>\n  );\n}"
+    }
+  },
+  {
+    "slug": "js-vue",
+    "title": "JavaScript + Vue.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "Templates, interpolation, v-bind/v-on \u2014 a static page made dynamic",
+        "code": "<template>\n  <h1>{{ title }}</h1>\n  <img :src=\"imageUrl\" @click=\"handleClick\" />\n</template>"
+      },
+      {
+        "label": "Reactivity \u2014 ref, reactive, computed; build a live-updating cart total",
+        "code": "import { ref, reactive, computed } from \"vue\";\nconst count = ref(0);\nconst user = reactive({ first: \"Ada\", last: \"Lovelace\" });\nconst fullName = computed(() => `${user.first} ${user.last}`); // cached\ncount.value++; // must use .value outside the template"
+      },
+      {
+        "label": "v-for/v-if with keys; v-model on a form",
+        "code": "<input v-model=\"search\" placeholder=\"Search recipes\" />\n<li v-for=\"recipe in filtered\" :key=\"recipe.id\">{{ recipe.name }}</li>"
+      },
+      {
+        "label": "Components, props down, emits up",
+        "code": "<!-- Child.vue -->\n<script setup>\ndefineProps([\"recipe\"]);\nconst emit = defineEmits([\"save\"]);\n</script>\n<template>\n  <button @click=\"emit('save', recipe)\">Save</button>\n</template>"
+      },
+      {
+        "label": "Vue Router \u2014 multiple views, navigation, route params",
+        "code": "const routes = [\n  { path: \"/\", component: RecipeList },\n  { path: \"/recipes/:id\", component: RecipeDetail },\n];\nconst router = createRouter({ history: createWebHistory(), routes });"
+      },
+      {
+        "label": "Project + review",
+        "code": "// Project session: RecipeList (v-for + :key) + search (computed)\n// + AddRecipeForm (v-model + emit) + the two routes wired together"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "<script setup>\nimport { ref, computed } from \"vue\";\n\nconst recipes = ref([{ id: 1, name: \"Pancakes\", minutes: 20 }]);\nconst search = ref(\"\");\nconst newName = ref(\"\");\n\nconst filtered = computed(() =>\n  recipes.value.filter(r => r.name.toLowerCase().includes(search.value.toLowerCase()))\n);\n\nfunction addRecipe() {\n  if (!newName.value.trim()) return;\n  recipes.value = [...recipes.value, { id: Date.now(), name: newName.value, minutes: 0 }];\n  newName.value = \"\";\n}\n</script>\n\n<template>\n  <input v-model=\"search\" placeholder=\"Search recipes\" />\n  <ul>\n    <li v-for=\"r in filtered\" :key=\"r.id\">{{ r.name }} ({{ r.minutes }} min)</li>\n  </ul>\n  <form @submit.prevent=\"addRecipe\">\n    <input v-model=\"newName\" placeholder=\"New recipe name\" />\n    <button type=\"submit\">Add</button>\n  </form>\n</template>"
+    }
+  },
+  {
+    "slug": "js-angular",
+    "title": "JavaScript + Angular",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "Angular CLI, project structure, your first component and data binding",
+        "code": "@Component({\n  selector: \"app-course-card\",\n  template: `<h3>{{ title }}</h3><button (click)=\"onSelect.emit(id)\">View</button>`\n})\nexport class CourseCardComponent {\n  @Input() title!: string;\n  @Input() id!: number;\n  @Output() onSelect = new EventEmitter<number>();\n}"
+      },
+      {
+        "label": "*ngIf/*ngFor, and passing data with @Input/@Output",
+        "code": "<li *ngFor=\"let course of courses; trackBy: trackById\">\n  {{ course.title }}\n</li>\n<p *ngIf=\"courses.length === 0\">No courses found</p>"
+      },
+      {
+        "label": "Services and dependency injection \u2014 a shared data service",
+        "code": "@Injectable({ providedIn: \"root\" })\nexport class CourseService {\n  constructor(private http: HttpClient) {}\n  getCourses() { return this.http.get<Course[]>(\"/api/courses\"); }\n}\n// any component just injects CourseService via its constructor"
+      },
+      {
+        "label": "Reactive forms with validation",
+        "code": "form = new FormGroup({\n  title: new FormControl(\"\", Validators.required),\n  level: new FormControl(\"beginner\"),\n});\n// form.valid, form.value.title -- all typed and validated"
+      },
+      {
+        "label": "HttpClient + RxJS + the async pipe, fetching from a real API",
+        "code": "<div *ngIf=\"courses$ | async as courses\">\n  <course-card *ngFor=\"let c of courses\" [title]=\"c.title\"></course-card>\n</div>\n<!-- the async pipe subscribes AND unsubscribes automatically -->"
+      },
+      {
+        "label": "Routing between two or three views",
+        "code": "const routes: Routes = [\n  { path: \"courses\", component: CourseListComponent },\n  { path: \"courses/:id\", component: CourseDetailComponent },\n];"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "@Injectable({ providedIn: \"root\" })\nexport class CourseService {\n  constructor(private http: HttpClient) {}\n  getCourses(): Observable<Course[]> {\n    return this.http.get<Course[]>(\"/api/courses\");\n  }\n}\n\n@Component({\n  selector: \"app-course-list\",\n  template: `\n    <input [formControl]=\"search\" placeholder=\"Filter courses\" />\n    <ul>\n      <li *ngFor=\"let c of courses$ | async\">\n        <a [routerLink]=\"['/courses', c.id]\">{{ c.title }}</a>\n      </li>\n    </ul>\n  `,\n})\nexport class CourseListComponent {\n  search = new FormControl(\"\");\n  courses$: Observable<Course[]>;\n\n  constructor(private courseService: CourseService) {\n    this.courses$ = combineLatest([\n      this.courseService.getCourses(),\n      this.search.valueChanges.pipe(startWith(\"\")),\n    ]).pipe(\n      map(([courses, term]) =>\n        courses.filter(c => c.title.toLowerCase().includes((term ?? \"\").toLowerCase()))\n      )\n    );\n  }\n}"
+    }
+  },
+  {
+    "slug": "js-node",
+    "title": "JavaScript + Node.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "Installing Node, npm init, running your first script, require/import",
+        "code": "const fs = require(\"fs\");           // CommonJS\n// or: import fs from \"node:fs\";     // ES modules (needs \"type\":\"module\")\nconsole.log(process.version, __dirname);"
+      },
+      {
+        "label": "File system operations \u2014 read a CSV/JSON file and log a summary",
+        "code": "{\n  \"name\": \"grade-tool\",\n  \"dependencies\": { \"express\": \"^4.19.0\" },\n  \"devDependencies\": { \"jest\": \"^29.7.0\" }\n}"
+      },
+      {
+        "label": "Build a raw HTTP server that returns different responses per URL",
+        "code": "fs.readFile(\"students.json\", \"utf8\", (err, data) => {\n  if (err) return console.error(err);\n  console.log(JSON.parse(data));\n});"
+      },
+      {
+        "label": "The event loop \u2014 demo blocking vs. non-blocking code with a visible delay",
+        "code": "console.log(\"1\");\nsetTimeout(() => console.log(\"2 (async, runs later)\"), 0);\nPromise.resolve().then(() => console.log(\"3 (microtask, before timeout)\"));\nconsole.log(\"4\");\n// prints: 1 4 3 2"
+      },
+      {
+        "label": "Environment variables, .env, and why secrets never go in git",
+        "code": "require(\"dotenv\").config();\nconst apiKey = process.env.API_KEY; // never hardcoded, never committed"
+      },
+      {
+        "label": "Project + intro to why frameworks like Express exist",
+        "code": "// Project: read students.json, compute averages, write report.txt\nconst students = JSON.parse(fs.readFileSync(\"students.json\", \"utf8\"));"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const fs = require(\"fs\");\nconst http = require(\"http\");\n\nfunction computeSummary(students) {\n  return students.map(s => {\n    const avg = s.grades.reduce((a, b) => a + b, 0) / s.grades.length;\n    return { name: s.name, average: Math.round(avg * 10) / 10 };\n  });\n}\n\nconst students = JSON.parse(fs.readFileSync(\"students.json\", \"utf8\"));\nconst summary = computeSummary(students);\nfs.writeFileSync(\"report.json\", JSON.stringify(summary, null, 2));\nconsole.log(\"Wrote report.json\");\n\n// Stretch goal: serve the same summary over HTTP\nhttp.createServer((req, res) => {\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(summary));\n}).listen(3000, () => console.log(\"Serving on http://localhost:3000\"));"
+    }
+  },
+  {
+    "slug": "js-express",
+    "title": "JavaScript + Express.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "First Express app, GET routes, route params vs. query strings",
+        "code": "app.get(\"/books/:id\", (req, res) => {\n  res.json({ id: req.params.id, sort: req.query.sort });\n});"
+      },
+      {
+        "label": "Middleware \u2014 logging middleware, then express.json()",
+        "code": "app.use(express.json()); // required, or req.body is undefined\napp.use((req, res, next) => { console.log(req.method, req.url); next(); });"
+      },
+      {
+        "label": "Full CRUD for one resource (in-memory array as a stand-in for a database)",
+        "code": "app.post(\"/books\", (req, res) => {\n  const book = { id: Date.now(), ...req.body };\n  books.push(book);\n  res.status(201).json(book);\n});\napp.get(\"/books/:id\", (req, res) => {\n  const book = books.find(b => b.id == req.params.id);\n  if (!book) return res.status(404).json({ error: \"Not found\" });\n  res.json(book);\n});"
+      },
+      {
+        "label": "Splitting routes into a Router, project structure",
+        "code": "// routes/books.js\nconst router = express.Router();\nrouter.get(\"/\", (req, res) => res.json(books));\nrouter.post(\"/\", (req, res) => { /* ... */ });\nmodule.exports = router;\n\n// server.js\napp.use(\"/books\", require(\"./routes/books\"));"
+      },
+      {
+        "label": "Error handling middleware and consistent error response shape",
+        "code": "app.use((err, req, res, next) => { // 4 args = error handler\n  console.error(err);\n  res.status(500).json({ error: \"Something went wrong\" });\n});"
+      },
+      {
+        "label": "CORS + connecting a real frontend (from the React/Vue units) to this API",
+        "code": "const cors = require(\"cors\");\napp.use(cors({ origin: \"http://localhost:5173\" }));"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const express = require(\"express\");\nconst router = express.Router();\nlet books = [{ id: 1, title: \"Dune\", author: \"Herbert\" }];\n\nrouter.get(\"/\", (req, res) => res.json(books));\n\nrouter.get(\"/:id\", (req, res) => {\n  const book = books.find(b => b.id == req.params.id);\n  if (!book) return res.status(404).json({ error: \"Book not found\" });\n  res.json(book);\n});\n\nrouter.post(\"/\", (req, res) => {\n  const { title, author } = req.body;\n  if (!title || !author) return res.status(400).json({ error: \"title and author required\" });\n  const book = { id: Date.now(), title, author };\n  books.push(book);\n  res.status(201).json(book);\n});\n\nrouter.put(\"/:id\", (req, res) => {\n  const book = books.find(b => b.id == req.params.id);\n  if (!book) return res.status(404).json({ error: \"Book not found\" });\n  Object.assign(book, req.body);\n  res.json(book);\n});\n\nrouter.delete(\"/:id\", (req, res) => {\n  const before = books.length;\n  books = books.filter(b => b.id != req.params.id);\n  if (books.length === before) return res.status(404).json({ error: \"Book not found\" });\n  res.status(204).end();\n});\n\nmodule.exports = router;"
+    }
+  },
+  {
+    "slug": "js-nextjs",
+    "title": "JavaScript + Next.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "File-based routing \u2014 static and dynamic routes",
+        "code": "// app/movies/[id]/page.js\nexport default function MoviePage({ params }) {\n  return <h1>Movie {params.id}</h1>;\n}"
+      },
+      {
+        "label": "Rendering strategies explained with a live 'view page source' comparison to plain React",
+        "code": "// Server Component (default) -- runs on the server, no \"use client\"\nexport default async function Page() {\n  const res = await fetch(\"https://api.example/movies\", { cache: \"force-cache\" });\n  const movies = await res.json();\n  return <MovieList movies={movies} />;\n}"
+      },
+      {
+        "label": "Server-side data fetching for a page",
+        "code": "// same pattern as Session 2 -- data is ready before HTML is sent,\n// no client-side loading flash the way useEffect-based fetching has"
+      },
+      {
+        "label": "API routes \u2014 build one, call it from the frontend",
+        "code": "// app/api/search/route.js\nexport async function GET(request) {\n  const q = request.nextUrl.searchParams.get(\"q\");\n  const res = await fetch(`https://omdbapi.com/?apikey=${process.env.OMDB_KEY}&s=${q}`);\n  return Response.json(await res.json());\n}"
+      },
+      {
+        "label": "Layouts, shared navigation, environment variables",
+        "code": "// app/layout.js\nexport default function RootLayout({ children }) {\n  return <html><body><Nav />{children}</body></html>;\n}\n// process.env.NEXT_PUBLIC_X is bundled to the browser; process.env.OMDB_KEY is not"
+      },
+      {
+        "label": "Project + a short discussion of deployment options",
+        "code": "# vercel deploy\n# or any Node-capable host -- a static export alone can't run API routes"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "// app/api/search/route.js -- keeps the API key server-only\nexport async function GET(request) {\n  const q = request.nextUrl.searchParams.get(\"q\") || \"\";\n  const res = await fetch(`https://www.omdbapi.com/?apikey=${process.env.OMDB_KEY}&s=${q}`);\n  const data = await res.json();\n  return Response.json(data.Search || []);\n}\n\n// app/movies/[id]/page.js -- server-rendered detail page, real HTML on view-source\nexport default async function MoviePage({ params }) {\n  const res = await fetch(`https://www.omdbapi.com/?apikey=${process.env.OMDB_KEY}&i=${params.id}`);\n  const movie = await res.json();\n  return (\n    <article>\n      <h1>{movie.Title} ({movie.Year})</h1>\n      <img src={movie.Poster} alt={movie.Title} />\n      <p>{movie.Plot}</p>\n    </article>\n  );\n}\n\n// app/page.js -- search form posts to our own API route, not the external API directly\n\"use client\";\nexport default function Home() {\n  const [q, setQ] = useState(\"\");\n  const [results, setResults] = useState([]);\n  async function search() {\n    const res = await fetch(`/api/search?q=${q}`);\n    setResults(await res.json());\n  }\n  return (\n    <div>\n      <input value={q} onChange={e => setQ(e.target.value)} />\n      <button onClick={search}>Search</button>\n      <ul>{results.map(m => <li key={m.imdbID}><a href={`/movies/${m.imdbID}`}>{m.Title}</a></li>)}</ul>\n    </div>\n  );\n}"
+    }
+  },
+  {
+    "slug": "js-nuxt",
+    "title": "JavaScript + Nuxt.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "File-based routing, dynamic routes, comparing to Vue Router from the last unit",
+        "code": "// pages/recipes/[id].vue -- file becomes route /recipes/:id automatically\nconst route = useRoute();\nconsole.log(route.params.id);"
+      },
+      {
+        "label": "Universal rendering \u2014 the same 'view source' comparison used in the Next.js unit",
+        "code": "// Universal rendering: first render happens on the server, producing\n// real HTML immediately -- then the same app hydrates in the browser"
+      },
+      {
+        "label": "Data fetching with useFetch on a real page",
+        "code": "const { data: recipes } = await useFetch(\"/api/recipes\"); // runs on server during SSR\n// vs: onMounted(() => { fetch(\"/api/recipes\").then(...) }) -- browser-only, later"
+      },
+      {
+        "label": "Server API routes; calling them from the frontend",
+        "code": "// server/api/recipes.get.js\nexport default defineEventHandler(async (event) => {\n  return await readRecipesFromFile();\n});"
+      },
+      {
+        "label": "Layouts and shared navigation",
+        "code": "<!-- layouts/default.vue -->\n<template><Nav /><slot /><Footer /></template>\n<!-- auto-imported components: <UiButton /> works with no import if named right -->"
+      },
+      {
+        "label": "Project + a look at nuxt.config for secrets",
+        "code": "// nuxt.config.ts\nexport default defineNuxtConfig({\n  runtimeConfig: {\n    apiSecret: process.env.API_SECRET,   // server-only\n    public: { apiBase: \"/api\" },         // bundled to the browser\n  },\n});"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "// server/api/recipes.get.js\nimport { readFile } from \"node:fs/promises\";\nexport default defineEventHandler(async () => {\n  const data = await readFile(\"recipes.json\", \"utf8\");\n  return JSON.parse(data);\n});\n\n// server/api/recipes.post.js\nimport { readFile, writeFile } from \"node:fs/promises\";\nexport default defineEventHandler(async (event) => {\n  const body = await readBody(event);\n  const recipes = JSON.parse(await readFile(\"recipes.json\", \"utf8\"));\n  recipes.push({ id: Date.now(), ...body });\n  await writeFile(\"recipes.json\", JSON.stringify(recipes));\n  return recipes;\n});\n\n<!-- pages/index.vue -->\n<script setup>\nconst { data: recipes, refresh } = await useFetch(\"/api/recipes\");\nconst newName = ref(\"\");\nasync function add() {\n  await $fetch(\"/api/recipes\", { method: \"POST\", body: { name: newName.value } });\n  newName.value = \"\";\n  refresh();\n}\n</script>\n<template>\n  <ul><li v-for=\"r in recipes\" :key=\"r.id\"><NuxtLink :to=\"`/recipes/${r.id}`\">{{ r.name }}</NuxtLink></li></ul>\n  <input v-model=\"newName\" /><button @click=\"add\">Add</button>\n</template>"
+    }
+  },
+  {
+    "slug": "js-d3",
+    "title": "JavaScript + D3.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "SVG basics and D3 selections \u2014 draw shapes with fixed coordinates first",
+        "code": "d3.select(\"svg\")\n  .append(\"rect\")\n  .attr(\"x\", 10).attr(\"y\", 20)\n  .attr(\"width\", 50).attr(\"height\", 100)\n  .attr(\"fill\", \"steelblue\");"
+      },
+      {
+        "label": "Scales \u2014 map an array of numbers to pixel heights, by hand first, then with d3.scaleLinear",
+        "code": "const x = d3.scaleBand().domain(data.map(d => d.month)).range([0, width]).padding(0.1);\nconst y = d3.scaleLinear().domain([0, d3.max(data, d => d.sales)]).range([height, 0]);"
+      },
+      {
+        "label": "The data join \u2014 build a bar chart bound to an array, add/remove bars when data changes",
+        "code": "svg.selectAll(\"rect\").data(data, d => d.month).join(\"rect\")\n  .attr(\"x\", d => x(d.month)).attr(\"width\", x.bandwidth())\n  .attr(\"y\", d => y(d.sales)).attr(\"height\", d => height - y(d.sales));"
+      },
+      {
+        "label": "Axes \u2014 add proper x/y axes to the bar chart",
+        "code": "svg.append(\"g\")\n  .attr(\"transform\", `translate(0,${height})`)\n  .call(d3.axisBottom(x));"
+      },
+      {
+        "label": "Loading real data (CSV/JSON) and building a line chart with a time scale",
+        "code": "d3.csv(\"sales.csv\").then(data => {\n  data.forEach(d => d.sales = +d.sales);\n  drawChart(data);\n});"
+      },
+      {
+        "label": "Interactivity \u2014 tooltips on hover; project time",
+        "code": "bars.transition().duration(500).attr(\"y\", d => y(d.sales));\nbars.on(\"mouseenter\", (event, d) => tooltip.text(d.sales).style(\"display\", \"block\"));"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "async function drawChart(csvPath) {\n  const data = await d3.csv(csvPath, d => ({ month: d.month, sales: +d.sales }));\n  const width = 500, height = 300, margin = { top: 20, right: 20, bottom: 30, left: 40 };\n\n  const x = d3.scaleBand().domain(data.map(d => d.month)).range([margin.left, width - margin.right]).padding(0.1);\n  const y = d3.scaleLinear().domain([0, d3.max(data, d => d.sales)]).range([height - margin.bottom, margin.top]);\n\n  const svg = d3.select(\"#chart\").attr(\"width\", width).attr(\"height\", height);\n  const tooltip = d3.select(\"#tooltip\");\n\n  svg.append(\"g\").attr(\"transform\", `translate(0,${height - margin.bottom})`).call(d3.axisBottom(x));\n  svg.append(\"g\").attr(\"transform\", `translate(${margin.left},0)`).call(d3.axisLeft(y));\n\n  svg.selectAll(\"rect\").data(data, d => d.month).join(\"rect\")\n    .attr(\"x\", d => x(d.month)).attr(\"width\", x.bandwidth())\n    .attr(\"y\", d => y(d.sales)).attr(\"height\", d => y(0) - y(d.sales))\n    .attr(\"fill\", \"steelblue\")\n    .on(\"mouseenter\", (event, d) => tooltip.style(\"display\", \"block\").text(`${d.month}: ${d.sales}`))\n    .on(\"mouseleave\", () => tooltip.style(\"display\", \"none\"));\n}\n\ndocument.querySelector(\"#toggle-year\").addEventListener(\"click\", () => drawChart(\"sales-2025.csv\"));"
+    }
+  },
+  {
+    "slug": "js-threejs",
+    "title": "JavaScript + Three.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "Scene/camera/renderer boilerplate, add a rotating cube",
+        "code": "const scene = new THREE.Scene();\nconst camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1000);\nconst renderer = new THREE.WebGLRenderer();\nrenderer.setSize(innerWidth, innerHeight);\ndocument.body.appendChild(renderer.domElement);\n\nfunction animate() {\n  requestAnimationFrame(animate);\n  renderer.render(scene, camera);\n}\nanimate();"
+      },
+      {
+        "label": "Geometries and materials \u2014 swap shapes, colors, wireframe vs. solid",
+        "code": "const geometry = new THREE.SphereGeometry(1, 32, 32);\nconst material = new THREE.MeshStandardMaterial({ color: 0x2266ff });\nconst planet = new THREE.Mesh(geometry, material);\nscene.add(planet);"
+      },
+      {
+        "label": "Lighting \u2014 same scene, before/after adding lights, compare material types",
+        "code": "const sun = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffee88 })); // unlit, glows regardless\nconst planet = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2266ff })); // needs light\nscene.add(new THREE.PointLight(0xffffff, 2));"
+      },
+      {
+        "label": "Transformations and parent-child grouping (e.g. a simple solar system)",
+        "code": "const pivot = new THREE.Object3D();\npivot.add(planet);\nplanet.position.x = 5; // orbit radius\nscene.add(pivot);\n\nfunction animate() {\n  pivot.rotation.y += 0.01;\n  requestAnimationFrame(animate);\n  renderer.render(scene, camera);\n}"
+      },
+      {
+        "label": "Textures and loading a model",
+        "code": "new THREE.TextureLoader().load(\"earth.jpg\", (texture) => {\n  planet.material.map = texture;\n  planet.material.needsUpdate = true;\n});"
+      },
+      {
+        "label": "OrbitControls + project",
+        "code": "import { OrbitControls } from \"three/examples/jsm/controls/OrbitControls.js\";\nconst controls = new OrbitControls(camera, renderer.domElement);\n\nfunction animate() {\n  controls.update();\n  requestAnimationFrame(animate);\n  renderer.render(scene, camera);\n}"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const scene = new THREE.Scene();\nconst camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);\ncamera.position.z = 15;\nconst renderer = new THREE.WebGLRenderer();\nrenderer.setSize(innerWidth, innerHeight);\ndocument.body.appendChild(renderer.domElement);\n\nconst sun = new THREE.Mesh(new THREE.SphereGeometry(2, 32, 32), new THREE.MeshBasicMaterial({ color: 0xffee88 }));\nscene.add(sun, new THREE.PointLight(0xffffff, 3));\n\nfunction makePlanet(radius, color, orbitRadius, speed) {\n  const pivot = new THREE.Object3D();\n  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 32), new THREE.MeshStandardMaterial({ color }));\n  mesh.position.x = orbitRadius;\n  pivot.add(mesh);\n  scene.add(pivot);\n  return { pivot, mesh, speed };\n}\n\nconst planets = [makePlanet(0.5, 0x3366ff, 5, 0.02), makePlanet(0.3, 0xff5533, 8, 0.012)];\n\nconst controls = new OrbitControls(camera, renderer.domElement);\nwindow.addEventListener(\"resize\", () => {\n  camera.aspect = innerWidth / innerHeight;\n  camera.updateProjectionMatrix();\n  renderer.setSize(innerWidth, innerHeight);\n});\n\nfunction animate() {\n  planets.forEach(p => (p.pivot.rotation.y += p.speed));\n  controls.update();\n  renderer.render(scene, camera);\n  requestAnimationFrame(animate);\n}\nanimate();"
+    }
+  },
+  {
+    "slug": "js-chartjs",
+    "title": "JavaScript + Chart.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "First bar chart from a hardcoded array; tour the config object",
+        "code": "new Chart(document.getElementById(\"chart\"), {\n  type: \"bar\",\n  data: { labels, datasets: [{ data: values }] },\n});"
+      },
+      {
+        "label": "Line charts with real (or simulated) time-series data",
+        "code": "datasets: [\n  { label: \"Alice\", data: [80, 85, 90] },\n  { label: \"Bob\", data: [70, 75, 72] },\n]"
+      },
+      {
+        "label": "Pie/doughnut charts and when they mislead vs. clarify",
+        "code": "// a bar chart of 5 categories reads faster than a pie chart of the same 5 slices\nnew Chart(ctx, { type: \"bar\", data: { labels: subjects, datasets: [{ data: averages }] } });"
+      },
+      {
+        "label": "Styling \u2014 colors, legends, tooltips, responsive sizing",
+        "code": "options: {\n  scales: { y: { min: 0, max: 100 } },\n  plugins: { legend: { position: \"bottom\" } },\n  responsive: true,\n}"
+      },
+      {
+        "label": "Dynamic updates \u2014 a button that adds a new data point and re-renders",
+        "code": "chart.data.datasets[0].data = newValues;\nchart.update(); // must be called explicitly after mutating chart.data"
+      },
+      {
+        "label": "Project + a short critique session ('is this the right chart for this data?')",
+        "code": "// critique: does this chart type make the comparison easy,\n// or would a different chart type tell the story more clearly?"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const gradesChart = new Chart(document.getElementById(\"avgChart\"), {\n  type: \"bar\",\n  data: { labels: assignments, datasets: [{ label: \"Class average\", data: averages }] },\n  options: { responsive: true, scales: { y: { min: 0, max: 100 } } },\n});\n\nconst studentChart = new Chart(document.getElementById(\"studentChart\"), {\n  type: \"line\",\n  data: { labels: assignments, datasets: [{ label: students[0].name, data: students[0].grades }] },\n  options: { responsive: true, scales: { y: { min: 0, max: 100 } } },\n});\n\ndocument.getElementById(\"studentSelect\").addEventListener(\"change\", (e) => {\n  const student = students.find(s => s.name === e.target.value);\n  studentChart.data.datasets[0].label = student.name;\n  studentChart.data.datasets[0].data = student.grades;\n  studentChart.update(); // required after mutating chart.data\n});"
+    }
+  },
+  {
+    "slug": "js-tensorflowjs",
+    "title": "JavaScript + TensorFlow.js",
+    "language": "JavaScript",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Load a pretrained image classifier and classify a static image",
+        "code": "const t = tf.tensor([1, 2, 3, 4], [2, 2]);\nconsole.log(t.shape); // [2, 2]"
+      },
+      {
+        "label": "Same, but live from the webcam feed",
+        "code": "const model = await mobilenet.load();\nconst preds = await model.classify(imgElement);"
+      },
+      {
+        "label": "What's inside a tensor \u2014 shape, a few tensor operations, visualized",
+        "code": "const stream = await navigator.mediaDevices.getUserMedia({ video: true });\nvideo.srcObject = stream;"
+      },
+      {
+        "label": "A simple from-scratch training example (e.g. fitting a line to points)",
+        "code": "const a = tf.tensor([1, 2, 3]);\nconst b = a.mul(2);\nb.print(); // [2, 4, 6]"
+      },
+      {
+        "label": "Discuss tradeoffs \u2014 in-browser vs. server-side ML, privacy angle",
+        "code": "const xs = tf.tensor([0, 1, 2, 3]);\nconst ys = tf.tensor([1, 3, 5, 7]);\nconst model = tf.sequential({ layers: [tf.layers.dense({ units: 1, inputShape: [1] })] });\nmodel.compile({ optimizer: \"sgd\", loss: \"meanSquaredError\" });\nawait model.fit(xs, ys, { epochs: 50 });"
+      },
+      {
+        "label": "Project + short critique of a real product feature using this tech",
+        "code": "// in-browser: no image leaves the device, but a multi-MB model download\n// still costs real time and battery on a slower phone or connection"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const video = document.querySelector(\"video\");\nnavigator.mediaDevices.getUserMedia({ video: true }).then(stream => (video.srcObject = stream));\n\nlet model;\nmobilenet.load().then(m => (model = m));\n\ndocument.querySelector(\"#snap\").addEventListener(\"click\", async () => {\n  const canvas = document.createElement(\"canvas\");\n  canvas.width = video.videoWidth; canvas.height = video.videoHeight;\n  canvas.getContext(\"2d\").drawImage(video, 0, 0);\n\n  const predictions = await model.classify(canvas);\n  const top = predictions[0];\n  document.querySelector(\"#result\").textContent =\n    `Guess: ${top.className} (${(top.probability * 100).toFixed(1)}% confident)`;\n});"
+    }
+  },
+  {
+    "slug": "js-socketio",
+    "title": "JavaScript + Socket.IO",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "WebSockets vs. HTTP \u2014 a conceptual comparison, then a minimal echo server",
+        "code": "io.on(\"connection\", (socket) => {\n  socket.on(\"ping\", () => socket.emit(\"pong\"));\n});"
+      },
+      {
+        "label": "Custom events \u2014 a message goes from client to server and back to that same client",
+        "code": "socket.emit(\"chatMessage\", { text, user });          // client\nsocket.on(\"chatMessage\", (msg) => addToChat(msg));   // other side"
+      },
+      {
+        "label": "Broadcasting \u2014 the message now reaches every connected client",
+        "code": "socket.emit(\"x\");              // this client only\nsocket.broadcast.emit(\"x\");    // everyone except sender\nio.emit(\"x\");                  // literally everyone"
+      },
+      {
+        "label": "Rooms \u2014 split clients into 'chat rooms', scope messages accordingly",
+        "code": "socket.join(\"room-42\");\nio.to(\"room-42\").emit(\"message\", data);"
+      },
+      {
+        "label": "A shared, live-updating piece of state (e.g. an online user list)",
+        "code": "let onlineUsers = [];\nio.on(\"connection\", (s) => {\n  onlineUsers.push(s.id);\n  io.emit(\"online\", onlineUsers);\n  s.on(\"disconnect\", () => {\n    onlineUsers = onlineUsers.filter(id => id !== s.id);\n    io.emit(\"online\", onlineUsers);\n  });\n});"
+      },
+      {
+        "label": "Project + a look at what would need to change to scale this to many servers",
+        "code": "// scaling across instances needs a shared adapter, e.g.:\nio.adapter(createAdapter(redisClient, redisSubClient));"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const io = require(\"socket.io\")(server);\nlet onlineByRoom = {};\n\nio.on(\"connection\", (socket) => {\n  socket.on(\"joinRoom\", ({ room, username }) => {\n    socket.join(room);\n    socket.data.room = room; socket.data.username = username;\n    onlineByRoom[room] = onlineByRoom[room] || [];\n    onlineByRoom[room].push(username);\n    io.to(room).emit(\"online\", onlineByRoom[room]);\n  });\n\n  socket.on(\"chatMessage\", (text) => {\n    io.to(socket.data.room).emit(\"chatMessage\", { user: socket.data.username, text });\n  });\n\n  socket.on(\"disconnect\", () => {\n    const room = socket.data.room;\n    if (room && onlineByRoom[room]) {\n      onlineByRoom[room] = onlineByRoom[room].filter(u => u !== socket.data.username);\n      io.to(room).emit(\"online\", onlineByRoom[room]);\n    }\n  });\n});"
+    }
+  },
+  {
+    "slug": "js-axios",
+    "title": "JavaScript + Axios",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "GET requests against a public API, reading response.data",
+        "code": "const res = await axios.get(\"/api/books\");\nconsole.log(res.data);"
+      },
+      {
+        "label": "POST/PUT/DELETE against a real or mock backend (tie in to the Express unit's API)",
+        "code": "await axios.post(\"/api/books\", { title: \"Dune\", author: \"Herbert\" });\n// matches Express's req.body shape from the earlier unit"
+      },
+      {
+        "label": "Error handling \u2014 network failure vs. 4xx/5xx, and showing the right message for each",
+        "code": "try {\n  await axios.get(\"/api/books/999\");\n} catch (err) {\n  if (!err.response) console.log(\"Network error\");\n  else console.log(err.response.status, err.response.data);\n}"
+      },
+      {
+        "label": "A shared instance with a baseURL/default headers to avoid repetition",
+        "code": "const api = axios.create({ baseURL: \"/api\", headers: { Authorization: \"Bearer ...\" } });\napi.get(\"/books\");"
+      },
+      {
+        "label": "Interceptors \u2014 attach an auth token automatically, log errors centrally",
+        "code": "api.interceptors.request.use(config => {\n  config.headers.Authorization = `Bearer ${getToken()}`;\n  return config;\n});"
+      },
+      {
+        "label": "Project + fetch-vs-axios comparison exercise",
+        "code": "const res = await fetch(\"/api/books\");\nif (!res.ok) throw new Error(\"Failed\");\nconst data = await res.json(); // axios does both of these steps automatically"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const api = axios.create({ baseURL: \"/api\" });\napi.interceptors.response.use(\n  res => res,\n  err => { console.error(\"API error:\", err.response?.data ?? err.message); return Promise.reject(err); }\n);\n\nasync function loadBooks() {\n  try {\n    const { data } = await api.get(\"/books\");\n    renderBooks(data);\n  } catch (err) {\n    showError(err.response ? err.response.data.error : \"Network error -- check your connection\");\n  }\n}\n\nasync function addBook(title, author) {\n  try {\n    await api.post(\"/books\", { title, author });\n    loadBooks();\n  } catch (err) {\n    showError(err.response?.data?.error ?? \"Could not add book\");\n  }\n}\n\nasync function deleteBook(id) {\n  await api.delete(`/books/${id}`);\n  loadBooks();\n}"
+    }
+  },
+  {
+    "slug": "js-jquery",
+    "title": "JavaScript + jQuery",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "Selectors and basic manipulation \u2014 a side-by-side with the equivalent vanilla JS from unit 1",
+        "code": "$(\"#list li\").addClass(\"highlight\").css(\"color\", \"blue\").fadeIn();"
+      },
+      {
+        "label": "Events, including delegation for elements added after page load",
+        "code": "$(\"#list\").on(\"click\", \"li\", function () {\n  $(this).toggleClass(\"done\"); // delegated -- works on items added later\n});"
+      },
+      {
+        "label": "A basic AJAX call, compared to fetch/axios from earlier units",
+        "code": "$.get(\"/api/todos\", (data) => renderTodos(data)); // callback-based, predates Promises"
+      },
+      {
+        "label": "Reading real-world jQuery (a snippet from a real theme/plugin) and annotating what it does",
+        "code": "// reading a WordPress theme's script.js: spot $(...) selectors,\n// .on() delegated handlers, and $.ajax() calls in older-style code"
+      },
+      {
+        "label": "Discussion \u2014 why did the industry move away from jQuery, and where does it still show up?",
+        "code": "// jQuery's original job: smoothing over inconsistent DOM/event APIs\n// across IE6/Firefox/Safari circa 2007 -- mostly solved by browsers since"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "let todos = JSON.parse(localStorage.getItem(\"todos\")) || [];\n\nfunction save() { localStorage.setItem(\"todos\", JSON.stringify(todos)); render(); }\n\nfunction render() {\n  const $list = $(\"#todo-list\").empty();\n  todos.forEach(t => {\n    $(\"<li>\").text(t.text).toggleClass(\"done\", t.done)\n      .append($(\"<button>x</button>\").on(\"click\", (e) => { e.stopPropagation(); remove(t.id); }))\n      .on(\"click\", () => toggle(t.id))\n      .appendTo($list);\n  });\n}\n\nfunction toggle(id) { todos = todos.map(t => t.id === id ? { ...t, done: !t.done } : t); save(); }\nfunction remove(id) { todos = todos.filter(t => t.id !== id); save(); }\n\n$(\"#todo-form\").on(\"submit\", function (e) {\n  e.preventDefault();\n  const $input = $(\"#todo-input\");\n  if ($input.val().trim()) {\n    todos.push({ id: Date.now(), text: $input.val().trim(), done: false });\n    $input.val(\"\"); save();\n  }\n});\n\nrender();"
+    }
+  },
+  {
+    "slug": "js-jest",
+    "title": "JavaScript + Jest",
+    "language": "JavaScript",
+    "category": "Testing",
+    "snippets": [
+      {
+        "label": "Why test at all \u2014 write the first, simplest possible test for a pure function",
+        "code": "describe(\"sum\", () => {\n  test(\"adds two numbers\", () => {\n    expect(sum(2, 3)).toBe(5);\n  });\n});"
+      },
+      {
+        "label": "Matchers \u2014 reference vs. value equality, and testing arrays/objects",
+        "code": "expect([1, 2]).toEqual([1, 2]); // passes -- same contents\nexpect([1, 2]).toBe([1, 2]);     // fails -- different array objects"
+      },
+      {
+        "label": "Testing async functions",
+        "code": "test(\"loads user\", async () => {\n  const user = await getUser(1);\n  expect(user.name).toBe(\"Ada\");\n});"
+      },
+      {
+        "label": "Mocking a dependency (e.g. a function that calls an API) so the test doesn't need real network access",
+        "code": "jest.mock(\"./api\");\ntest(\"shows error on failure\", async () => {\n  api.getUser.mockRejectedValue(new Error(\"fail\"));\n  await expect(loadUser(1)).rejects.toThrow(\"fail\");\n});"
+      },
+      {
+        "label": "A deliberately broken function \u2014 students write a failing test first, then fix the code (intro to TDD thinking)",
+        "code": "test(\"average of empty array is 0\", () => {\n  expect(average([])).toBe(0); // written BEFORE average() actually handles it\n});"
+      },
+      {
+        "label": "Project + reading a coverage report together",
+        "code": "npx jest --coverage\n// shows % of lines/branches executed -- not the same as \"well tested\""
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const { average, letterGrade } = require(\"./grades\");\n\ndescribe(\"average\", () => {\n  test(\"computes the mean of scores\", () => {\n    expect(average([80, 90, 100])).toBe(90);\n  });\n  test(\"returns 0 for an empty array\", () => {\n    expect(average([])).toBe(0);\n  });\n  test(\"throws on non-array input\", () => {\n    expect(() => average(null)).toThrow();\n  });\n});\n\ndescribe(\"letterGrade\", () => {\n  test.each([[95, \"A\"], [82, \"B\"], [61, \"D\"], [40, \"F\"]])(\n    \"%i -> %s\", (score, expected) => expect(letterGrade(score)).toBe(expected)\n  );\n});\n\njest.mock(\"./api\");\nconst { fetchStudentGrades } = require(\"./api\");\ntest(\"handles a failed grade fetch\", async () => {\n  fetchStudentGrades.mockRejectedValue(new Error(\"network down\"));\n  await expect(loadReport(1)).rejects.toThrow(\"network down\");\n});"
+    }
+  },
+  {
+    "slug": "js-cypress",
+    "title": "JavaScript + Cypress",
+    "language": "JavaScript",
+    "category": "Testing",
+    "snippets": [
+      {
+        "label": "Install Cypress, open the Test Runner, write a first 'visit and assert text exists' test",
+        "code": "cy.visit(\"/\");\ncy.get(\"#todo-input\").type(\"Buy milk\");\ncy.get(\"#todo-form\").submit();\ncy.get(\"li\").should(\"contain\", \"Buy milk\");"
+      },
+      {
+        "label": "Interacting with a form \u2014 type, click, submit, assert on the result",
+        "code": "cy.get(\"#email\").type(\"a@b.com\");\ncy.get(\"#submit\").click();\ncy.get(\".success\").should(\"be.visible\");"
+      },
+      {
+        "label": "Selector strategy \u2014 add dedicated test attributes to an earlier project and use them",
+        "code": "cy.get('[data-testid=\"delete-btn\"]').click();\n// survives a class rename, unlike cy.get(\".btn-delete\")"
+      },
+      {
+        "label": "A full multi-step user flow (e.g. add an item to the to-do list, mark it complete, refresh, confirm it persisted)",
+        "code": "cy.get(\"#add\").click();\ncy.get(\"li\").last().click();\ncy.get(\"li\").last().should(\"have.class\", \"done\");\ncy.get(\".delete\").last().click();"
+      },
+      {
+        "label": "Intercepting network requests to control what the 'server' returns during a test",
+        "code": "cy.intercept(\"GET\", \"/api/books\", { statusCode: 500 }).as(\"failedLoad\");\ncy.visit(\"/\");\ncy.wait(\"@failedLoad\");\ncy.get(\".error\").should(\"be.visible\");"
+      },
+      {
+        "label": "Project + a discussion comparing this unit to the Jest unit",
+        "code": "// Jest already proved addBook() works in isolation;\n// Cypress proves clicking \"Add\" in the real UI actually calls it"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "describe(\"Todo app\", () => {\n  beforeEach(() => { cy.visit(\"/\"); });\n\n  it(\"adds, completes, and deletes a todo\", () => {\n    cy.get(\"#todo-input\").type(\"Buy milk\");\n    cy.get(\"#todo-form\").submit();\n    cy.get(\"li\").should(\"contain\", \"Buy milk\");\n\n    cy.get(\"li\").contains(\"Buy milk\").click();\n    cy.get(\"li\").contains(\"Buy milk\").should(\"have.class\", \"done\");\n\n    cy.get(\"li\").contains(\"Buy milk\").find('[data-testid=\"delete-btn\"]').click();\n    cy.get(\"li\").should(\"not.contain\", \"Buy milk\");\n  });\n\n  it(\"shows an error message when the API fails\", () => {\n    cy.intercept(\"GET\", \"/api/todos\", { statusCode: 500 }).as(\"failedLoad\");\n    cy.visit(\"/\");\n    cy.wait(\"@failedLoad\");\n    cy.get('[data-testid=\"error-banner\"]').should(\"be.visible\");\n  });\n});"
+    }
+  },
+  {
+    "slug": "js-puppeteer",
+    "title": "JavaScript + Puppeteer",
+    "language": "JavaScript",
+    "category": "Testing",
+    "snippets": [
+      {
+        "label": "Launch a browser, navigate to a page, take a screenshot",
+        "code": "const browser = await puppeteer.launch();\nconst page = await browser.newPage();\nawait page.goto(url);\nawait page.screenshot({ path: \"out.png\" });"
+      },
+      {
+        "label": "Extracting data \u2014 pull the title and a list of links/prices from a page that renders content with JS",
+        "code": "const title = await page.evaluate(() => document.querySelector(\"h1\").textContent);"
+      },
+      {
+        "label": "Filling and submitting a form on a test site",
+        "code": "await page.type(\"#email\", \"a@b.com\");\nawait page.click(\"#submit\");"
+      },
+      {
+        "label": "Waiting correctly \u2014 the difference between a page 'loaded' and its content actually being rendered",
+        "code": "await page.goto(url);\nawait page.waitForSelector(\".price\");\nconst price = await page.$eval(\".price\", el => el.textContent);"
+      },
+      {
+        "label": "Ethics discussion \u2014 robots.txt, ToS, rate limiting a scraper responsibly",
+        "code": "// check https://example.com/robots.txt AND the site's Terms of Service\n// before writing a single line of scraper code"
+      },
+      {
+        "label": "Project",
+        "code": "await new Promise(r => setTimeout(r, 2000)); // delay between requests, be considerate"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const puppeteer = require(\"puppeteer\");\nconst fs = require(\"fs\");\n\nasync function checkPrice(url) {\n  const browser = await puppeteer.launch();\n  const page = await browser.newPage();\n  await page.goto(url, { waitUntil: \"networkidle2\" });\n  await page.waitForSelector(\".product .price\");\n\n  const items = await page.$$eval(\".product\", els =>\n    els.map(el => ({\n      name: el.querySelector(\".name\").textContent.trim(),\n      price: el.querySelector(\".price\").textContent.trim(),\n    }))\n  );\n\n  await browser.close();\n  return items.map(item => ({ ...item, checkedAt: new Date().toISOString() }));\n}\n\nasync function run() {\n  const results = await checkPrice(\"https://example-shop.test/products\");\n  const history = JSON.parse(fs.readFileSync(\"price-history.json\", \"utf8\") || \"[]\");\n  fs.writeFileSync(\"price-history.json\", JSON.stringify([...history, ...results], null, 2));\n  console.log(`Logged ${results.length} prices`);\n}\n\nrun();"
+    }
+  },
+  {
+    "slug": "js-electron",
+    "title": "JavaScript + Electron",
+    "language": "JavaScript",
+    "category": "Infrastructure",
+    "snippets": [
+      {
+        "label": "Main/renderer model explained, then a minimal app that opens a window",
+        "code": "const win = new BrowserWindow({\n  width: 800, height: 600,\n  webPreferences: { preload: path.join(__dirname, \"preload.js\") },\n});\nwin.loadFile(\"index.html\");"
+      },
+      {
+        "label": "Preload scripts and context isolation \u2014 why you can't just import Node modules in the renderer",
+        "code": "// preload.js\ncontextBridge.exposeInMainWorld(\"api\", {\n  saveFile: (data) => ipcRenderer.invoke(\"save-file\", data),\n});"
+      },
+      {
+        "label": "IPC \u2014 send a message from a button click in the renderer to the main process and back",
+        "code": "// renderer.js\nconst result = await window.api.saveFile(todos);\n\n// main.js\nipcMain.handle(\"save-file\", async (event, data) => {\n  fs.writeFileSync(path, JSON.stringify(data));\n});"
+      },
+      {
+        "label": "A native OS feature \u2014 open a native 'save file' dialog and write a file",
+        "code": "ipcMain.handle(\"save-file\", async () => {\n  const { filePath } = await dialog.showSaveDialog({ defaultPath: \"todos.json\" });\n  if (filePath) fs.writeFileSync(filePath, JSON.stringify(todos));\n});"
+      },
+      {
+        "label": "Take the earlier to-do list web app and wrap it as an Electron app",
+        "code": "document.querySelector(\"#export\").addEventListener(\"click\", () => window.api.saveFile(todos));"
+      },
+      {
+        "label": "Packaging basics + project wrap-up",
+        "code": "# electron-builder packages the app into a real .exe / .dmg / .AppImage,\n# bundling Chromium + Node + your code into one distributable file"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "// main.js\nconst { app, BrowserWindow, ipcMain, dialog } = require(\"electron\");\nconst fs = require(\"fs\");\n\nfunction createWindow() {\n  const win = new BrowserWindow({\n    width: 800, height: 600,\n    webPreferences: { preload: __dirname + \"/preload.js\", contextIsolation: true },\n  });\n  win.loadFile(\"index.html\");\n}\n\nipcMain.handle(\"export-todos\", async (event, todos) => {\n  const { filePath } = await dialog.showSaveDialog({ defaultPath: \"todos.json\" });\n  if (filePath) fs.writeFileSync(filePath, JSON.stringify(todos, null, 2));\n  return !!filePath;\n});\n\napp.whenReady().then(createWindow);\n\n// preload.js\nconst { contextBridge, ipcRenderer } = require(\"electron\");\ncontextBridge.exposeInMainWorld(\"electronAPI\", {\n  exportTodos: (todos) => ipcRenderer.invoke(\"export-todos\", todos),\n});\n\n// renderer.js\ndocument.querySelector(\"#export\").addEventListener(\"click\", async () => {\n  const saved = await window.electronAPI.exportTodos(todos);\n  if (saved) alert(\"Exported!\");\n});"
+    }
+  },
+  {
+    "slug": "js-react-native",
+    "title": "JavaScript + React Native",
+    "language": "JavaScript",
+    "category": "Mobile",
+    "snippets": [
+      {
+        "label": "Core components and Flexbox styling \u2014 recreate a simple screen layout",
+        "code": "<View style={styles.row}>\n  <Text>{item.text}</Text>\n  <Image source={{ uri: item.photo }} />\n</View>"
+      },
+      {
+        "label": "Text input and pressable \u2014 a small interactive form",
+        "code": "const styles = StyleSheet.create({\n  row: { flexDirection: \"row\", padding: 10 },\n});"
+      },
+      {
+        "label": "A performant list component \u2014 render a scrollable list of data",
+        "code": "<FlatList\n  data={todos}\n  keyExtractor={t => t.id}\n  renderItem={({ item }) => <TodoRow todo={item} />}\n/>"
+      },
+      {
+        "label": "Navigation \u2014 two screens, passing data via route params",
+        "code": "navigation.navigate(\"Details\", { id: item.id });\n// Details screen reads it back via route.params.id"
+      },
+      {
+        "label": "Platform differences and a couple of native-feeling touches (safe area, keyboard avoidance)",
+        "code": "<KeyboardAvoidingView behavior={Platform.OS === \"ios\" ? \"padding\" : \"height\"}>\n  <TextInput />\n</KeyboardAvoidingView>"
+      },
+      {
+        "label": "Project",
+        "code": "// porting the same todos array + add/toggle/remove functions,\n// only the render layer (View/Text/FlatList) changes from the web version"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "function TodoListScreen({ navigation }) {\n  const [todos, setTodos] = useState(initialTodos);\n\n  function toggle(id) {\n    setTodos(todos.map(t => t.id === id ? { ...t, done: !t.done } : t));\n  }\n\n  return (\n    <FlatList\n      data={todos}\n      keyExtractor={t => t.id}\n      renderItem={({ item }) => (\n        <TouchableOpacity onPress={() => navigation.navigate(\"Details\", { id: item.id })}>\n          <View style={styles.row}>\n            <Text style={item.done && styles.done}>{item.text}</Text>\n            <Switch value={item.done} onValueChange={() => toggle(item.id)} />\n          </View>\n        </TouchableOpacity>\n      )}\n    />\n  );\n}\n\nfunction DetailsScreen({ route }) {\n  const { id } = route.params;\n  const todo = initialTodos.find(t => t.id === id);\n  return <View style={styles.detail}><Text>{todo.text}</Text><Text>Created: {todo.createdAt}</Text></View>;\n}\n\nconst styles = StyleSheet.create({\n  row: { flexDirection: \"row\", justifyContent: \"space-between\", padding: 12 },\n  done: { textDecorationLine: \"line-through\", color: \"#888\" },\n  detail: { padding: 20 },\n});"
+    }
+  },
+  {
+    "slug": "js-ionic",
+    "title": "JavaScript + Ionic",
+    "language": "JavaScript",
+    "category": "Mobile",
+    "snippets": [
+      {
+        "label": "Project setup, Ionic components inside the framework already known, first page",
+        "code": "<ion-page>\n  <ion-header><ion-toolbar><ion-title>Notes</ion-title></ion-toolbar></ion-header>\n  <ion-content><ion-list>{/* notes here */}</ion-list></ion-content>\n</ion-page>"
+      },
+      {
+        "label": "Navigation between two or three pages/tabs",
+        "code": "const history = useHistory();\n<IonButton onClick={() => history.push(\"/notes/new\")}>Add Note</IonButton>"
+      },
+      {
+        "label": "A form using Ionic's input components",
+        "code": "<IonItem>\n  <IonLabel>Title</IonLabel>\n  <IonInput value={title} onIonChange={e => setTitle(e.detail.value)} />\n</IonItem>"
+      },
+      {
+        "label": "A native plugin \u2014 access the camera or device storage",
+        "code": "import { Camera, CameraResultType } from \"@capacitor/camera\";\nconst photo = await Camera.getPhoto({ resultType: CameraResultType.Uri });"
+      },
+      {
+        "label": "Theming with CSS variables for a consistent look",
+        "code": ":root {\n  --ion-color-primary: #6b46c1; /* re-themes every Ionic component consistently */\n}"
+      },
+      {
+        "label": "Project + explicit architecture comparison with the React Native unit",
+        "code": "// Ionic: styled web content in a web view + native bridge.\n// React Native: real native UI components, no browser at all."
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import { Camera, CameraResultType } from \"@capacitor/camera\";\nimport { Preferences } from \"@capacitor/preferences\";\n\nasync function loadNotes() {\n  const { value } = await Preferences.get({ key: \"notes\" });\n  return value ? JSON.parse(value) : [];\n}\n\nasync function saveNotes(notes) {\n  await Preferences.set({ key: \"notes\", value: JSON.stringify(notes) });\n}\n\nfunction AddNote({ onSave }) {\n  const [text, setText] = useState(\"\");\n  const [photo, setPhoto] = useState(null);\n\n  async function takePhoto() {\n    const result = await Camera.getPhoto({ resultType: CameraResultType.Uri, quality: 80 });\n    setPhoto(result.webPath);\n  }\n\n  return (\n    <IonCard>\n      <IonInput value={text} onIonChange={e => setText(e.detail.value)} placeholder=\"Note text\" />\n      <IonButton onClick={takePhoto}>Add Photo</IonButton>\n      {photo && <img src={photo} width=\"100\" />}\n      <IonButton onClick={() => onSave({ id: Date.now(), text, photo })}>Save</IonButton>\n    </IonCard>\n  );\n}"
+    }
+  },
+  {
+    "slug": "js-redux",
+    "title": "JavaScript + Redux",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "snippets": [
+      {
+        "label": "The core principles, explained without code first, then a minimal counter example",
+        "code": "// pure reducer: (state, action) => newState\n// same input always produces the same output, with no side effects"
+      },
+      {
+        "label": "A slice \u2014 define state, actions, and a reducer for a small feature",
+        "code": "const todosSlice = createSlice({\n  name: \"todos\",\n  initialState: [],\n  reducers: {\n    added(state, action) { state.push(action.payload); } // Immer makes this safe\n  },\n});"
+      },
+      {
+        "label": "Connect it to React components with the read/dispatch hooks",
+        "code": "const todos = useSelector(state => state.todos);\nconst dispatch = useDispatch();\ndispatch(added({ id: 1, text: \"Buy milk\" }));"
+      },
+      {
+        "label": "Redux DevTools \u2014 dispatch several actions, inspect the log, time-travel",
+        "code": "// Redux DevTools: click any past action to see state before/after,\n// or drag the \"time travel\" slider to rewind the whole app"
+      },
+      {
+        "label": "A slightly bigger slice of state shared across multiple, unrelated components",
+        "code": "const user = useSelector(state => state.auth.user);\n// shared across Header, Sidebar, ProfilePage -- this is where Redux earns its keep"
+      },
+      {
+        "label": "Project + explicit discussion of when NOT to reach for Redux",
+        "code": "// a single dropdown's open/closed state -- almost never worth putting in Redux,\n// local useState is simpler and just as correct"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "const todosSlice = createSlice({\n  name: \"todos\",\n  initialState: [],\n  reducers: {\n    added: (state, action) => { state.push({ id: Date.now(), text: action.payload, done: false }); },\n    toggled: (state, action) => {\n      const todo = state.find(t => t.id === action.payload);\n      if (todo) todo.done = !todo.done;\n    },\n    removed: (state, action) => state.filter(t => t.id !== action.payload),\n  },\n});\nexport const { added, toggled, removed } = todosSlice.actions;\nexport const store = configureStore({ reducer: { todos: todosSlice.reducer } });\n\n// AddTodoForm.jsx -- a separate component from the list, no shared parent needed\nfunction AddTodoForm() {\n  const [text, setText] = useState(\"\");\n  const dispatch = useDispatch();\n  return (\n    <form onSubmit={e => { e.preventDefault(); dispatch(added(text)); setText(\"\"); }}>\n      <input value={text} onChange={e => setText(e.target.value)} />\n    </form>\n  );\n}\n\n// TodoList.jsx\nfunction TodoList() {\n  const todos = useSelector(state => state.todos);\n  const dispatch = useDispatch();\n  return (\n    <ul>\n      {todos.map(t => (\n        <li key={t.id} onClick={() => dispatch(toggled(t.id))} className={t.done ? \"done\" : \"\"}>\n          {t.text}\n        </li>\n      ))}\n    </ul>\n  );\n}"
+    }
+  },
+  {
+    "slug": "js-graphql-apollo",
+    "title": "JavaScript + GraphQL (Apollo)",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "REST vs. GraphQL conceptually \u2014 same data, requested two different ways, side by side",
+        "code": "query {\n  book(id: \"1\") {\n    title\n    author { name books { title } }\n  }\n}"
+      },
+      {
+        "label": "Writing queries against an existing public/demo GraphQL API in a GraphQL playground",
+        "code": "# GraphQL Playground: run the query above against the schema,\n# and inspect the Book/Author types in the sidebar docs panel"
+      },
+      {
+        "label": "Apollo Client setup, the query hook in a React component",
+        "code": "const { data, loading, error } = useQuery(gql`\n  query { books { id title } }\n`);\nif (loading) return <Spinner />;\nreturn <BookList books={data.books} />;"
+      },
+      {
+        "label": "Mutations \u2014 the mutation hook to create/update data",
+        "code": "const [addBook] = useMutation(gql`\n  mutation($title: String!) { addBook(title: $title) { id title } }\n`);\naddBook({ variables: { title: \"Dune\" } });"
+      },
+      {
+        "label": "The Apollo cache \u2014 why a mutation can automatically update what's shown, without a manual refetch",
+        "code": "// a mutation returning { id, title } for the updated book lets Apollo\n// patch every component displaying that same object, automatically"
+      },
+      {
+        "label": "Project + direct comparison exercise with the earlier REST project",
+        "code": "// before: GET /books/1 + GET /authors/3 + GET /authors/3/books = 3 REST calls\n// after: 1 GraphQL query fetching exactly the nested fields needed"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "# schema.graphql\ntype Author { id: ID!, name: String!, books: [Book!]! }\ntype Book { id: ID!, title: String!, author: Author! }\ntype Query { book(id: ID!): Book }\n\n// resolvers.js\nconst resolvers = {\n  Query: { book: (_, { id }) => books.find(b => b.id === id) },\n  Book: { author: (book) => authors.find(a => a.id === book.authorId) },\n  Author: { books: (author) => books.filter(b => b.authorId === author.id) },\n};\n\n// BookDetail.jsx -- ONE query replaces what used to be 2 REST calls\nconst BOOK_QUERY = gql`\n  query GetBook($id: ID!) {\n    book(id: $id) { title author { name books { id title } } }\n  }\n`;\nfunction BookDetail({ id }) {\n  const { data, loading, error } = useQuery(BOOK_QUERY, { variables: { id } });\n  if (loading) return <Spinner />;\n  if (error) return <ErrorMessage error={error} />;\n  return (\n    <div>\n      <h1>{data.book.title}</h1>\n      <p>By {data.book.author.name}</p>\n      <h2>More by this author:</h2>\n      <ul>{data.book.author.books.map(b => <li key={b.id}>{b.title}</li>)}</ul>\n    </div>\n  );\n}"
+    }
+  },
+  {
+    "slug": "py-basics",
+    "title": "Python Basics",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "Variables, types, operators, conditionals \u2014 in a REPL/notebook",
+        "code": "scores = [78, 92, 65]\naverage = sum(scores) / len(scores)\nsquares = [n ** 2 for n in scores if n > 70]"
+      },
+      {
+        "label": "Loops and list comprehensions on a small dataset",
+        "code": "doubled = []\nfor n in scores:\n    doubled.append(n * 2)\n\n# same result, one line:\ndoubled = [n * 2 for n in scores]"
+      },
+      {
+        "label": "Functions \u2014 refactor repeated code from session 2 into functions",
+        "code": "def average(scores, passing=60):\n    \"\"\"Return the mean of scores; passing shown here as a default arg.\"\"\"\n    return sum(scores) / len(scores) if scores else 0"
+      },
+      {
+        "label": "Data structures \u2014 dict-of-lists, working with a small JSON-like structure",
+        "code": "student = (\"Ada\", 92)           # tuple: fixed, immutable\ngrades = {\"Ada\": 92, \"Bo\": 78}  # dict: fast lookup by key\nunique_scores = {92, 78, 92}    # set: {92, 78}"
+      },
+      {
+        "label": "Error handling and file I/O \u2014 read a CSV, handle a malformed row gracefully",
+        "code": "try:\n    score = int(row[\"score\"])\nexcept ValueError:\n    print(f\"Skipping malformed row: {row}\")\n    continue"
+      },
+      {
+        "label": "Modules \u2014 split a growing script into two files and import between them",
+        "code": "from grades import average, letter_grade  # import from grades.py, not one giant script"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import csv\n\ndef compute_average(scores):\n    return sum(scores) / len(scores) if scores else 0\n\ndef letter_grade(avg):\n    if avg >= 90: return \"A\"\n    if avg >= 80: return \"B\"\n    if avg >= 70: return \"C\"\n    if avg >= 60: return \"D\"\n    return \"F\"\n\ndef main():\n    report_lines = []\n    with open(\"students.csv\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            try:\n                scores = [int(s) for s in row[\"scores\"].split(\";\")]\n            except (ValueError, KeyError):\n                print(f\"Skipping malformed row: {row}\")\n                continue\n            avg = compute_average(scores)\n            report_lines.append(f\"{row['name']}: {avg:.1f} ({letter_grade(avg)})\")\n\n    with open(\"report.txt\", \"w\") as out:\n        out.write(\"\\n\".join(report_lines))\n    print(f\"Wrote report.txt for {len(report_lines)} students\")\n\nif __name__ == \"__main__\":\n    main()"
+    }
+  },
+  {
+    "slug": "py-beautifulsoup",
+    "title": "Python + BeautifulSoup",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "requests + BeautifulSoup basics \u2014 fetch a page, find one element",
+        "code": "resp = requests.get(url)\nif resp.status_code != 200:\n    raise Exception(f\"Failed: {resp.status_code}\")\nsoup = BeautifulSoup(resp.text, \"html.parser\")"
+      },
+      {
+        "label": "find_all and looping over repeated elements (e.g. a list of quotes or products)",
+        "code": "for card in soup.find_all(\"div\", class_=\"product\"):\n    print(card.find(\"span\", class_=\"price\").text)"
+      },
+      {
+        "label": "CSS selectors as an alternative to find/find_all",
+        "code": "prices = soup.select(\"div.product > span.price\")"
+      },
+      {
+        "label": "Extracting attributes (links, image URLs) alongside text",
+        "code": "for a in soup.select(\"a.product-link\"):\n    print(a.get(\"href\"), a.get_text(strip=True))"
+      },
+      {
+        "label": "Structuring the scraped data and writing it to a CSV",
+        "code": "import csv\nwith open(\"items.csv\", \"w\") as f:\n    writer = csv.DictWriter(f, fieldnames=[\"name\", \"price\", \"link\"])\n    writer.writeheader()\n    writer.writerows(items)"
+      },
+      {
+        "label": "Ethics discussion (robots.txt, ToS, rate limiting) + project",
+        "code": "# always check robots.txt and the Terms of Service, and add a delay\n# between requests, BEFORE scraping anything real"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import requests, csv, time\nfrom bs4 import BeautifulSoup\n\ndef scrape_page(url):\n    resp = requests.get(url)\n    if resp.status_code != 200:\n        raise Exception(f\"Request failed: {resp.status_code}\")\n    soup = BeautifulSoup(resp.text, \"html.parser\")\n    items = []\n    for card in soup.select(\"article.product_pod\"):\n        items.append({\n            \"name\": card.h3.a.get(\"title\"),\n            \"price\": card.select_one(\".price_color\").get_text(strip=True),\n            \"link\": card.h3.a.get(\"href\"),\n        })\n    return items\n\nall_items = []\nfor page in range(1, 4):\n    all_items += scrape_page(f\"https://books.toscrape.com/catalogue/page-{page}.html\")\n    time.sleep(1)  # be considerate -- delay between requests\n\nwith open(\"books.csv\", \"w\", newline=\"\") as f:\n    writer = csv.DictWriter(f, fieldnames=[\"name\", \"price\", \"link\"])\n    writer.writeheader()\n    writer.writerows(all_items)\nprint(f\"Saved {len(all_items)} books to books.csv\")"
+    }
+  },
+  {
+    "slug": "py-scikit-learn",
+    "title": "Python + Scikit-learn",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Supervised learning conceptually \u2014 features/labels, a whiteboard example before any code",
+        "code": "from sklearn.tree import DecisionTreeClassifier\nmodel = DecisionTreeClassifier()\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)"
+      },
+      {
+        "label": "Train/test splitting and a first classifier on a simple, clean dataset",
+        "code": "from sklearn.model_selection import train_test_split\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)"
+      },
+      {
+        "label": "Evaluation metrics \u2014 compute and interpret accuracy, precision, recall",
+        "code": "from sklearn.metrics import accuracy_score, precision_score, recall_score\nprint(accuracy_score(y_test, preds), precision_score(y_test, preds), recall_score(y_test, preds))"
+      },
+      {
+        "label": "A regression example with MSE/R-squared, compared conceptually to the classification metrics",
+        "code": "from sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error, r2_score\nmse = mean_squared_error(y_test, preds)\nr2 = r2_score(y_test, preds)"
+      },
+      {
+        "label": "Overfitting \u2014 deliberately overfit a model, show the train/test score gap, then fix it",
+        "code": "train_score = model.score(X_train, y_train)\ntest_score = model.score(X_test, y_test)\nprint(train_score, test_score)  # a big gap between these = overfitting"
+      },
+      {
+        "label": "Project",
+        "code": "from sklearn.metrics import classification_report\nprint(classification_report(y_test, preds))  # accuracy, precision, recall, f1 -- all at once"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\nfrom sklearn.metrics import accuracy_score, precision_score, recall_score, classification_report\nimport pandas as pd\n\ndf = pd.read_csv(\"student_performance.csv\")\nX = df.drop(columns=[\"passed\"])\ny = df[\"passed\"]\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)\n\nmodel = DecisionTreeClassifier(max_depth=5, random_state=42)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\n\nprint(\"Accuracy:\", accuracy_score(y_test, preds))\nprint(\"Precision:\", precision_score(y_test, preds))\nprint(\"Recall:\", recall_score(y_test, preds))\nprint(classification_report(y_test, preds))\n\n# Where might this be wrong? Check per-class performance and feature distribution:\nprint(df.groupby(\"passed\").mean(numeric_only=True))"
+    }
+  },
+  {
+    "slug": "py-opencv",
+    "title": "Python + OpenCV",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Load/display/save an image; inspect its shape and pixel values directly",
+        "code": "img = cv2.imread(\"photo.jpg\")\nprint(img.shape)      # (480, 640, 3)\nprint(img[100, 200])  # [B, G, R] pixel values at that point"
+      },
+      {
+        "label": "Cropping, resizing, color space conversion",
+        "code": "cropped = img[50:200, 100:300]\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nresized = cv2.resize(img, (320, 240))"
+      },
+      {
+        "label": "Filters \u2014 blur and edge detection, comparing before/after visually",
+        "code": "blurred = cv2.GaussianBlur(img, (15, 15), 0)\nedges = cv2.Canny(img, 100, 200)"
+      },
+      {
+        "label": "Webcam capture loop, applying a filter live",
+        "code": "cap = cv2.VideoCapture(0)\nwhile True:\n    ret, frame = cap.read()\n    cv2.imshow(\"Webcam\", frame)\n    if cv2.waitKey(1) == ord(\"q\"):\n        break\ncap.release()\ncv2.destroyAllWindows()"
+      },
+      {
+        "label": "Face detection with a pretrained detector, on a static image then webcam",
+        "code": "face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + \"haarcascade_frontalface_default.xml\")\nfaces = face_cascade.detectMultiScale(gray, 1.1, 4)\nfor (x, y, w, h) in faces:\n    cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)"
+      },
+      {
+        "label": "Project",
+        "code": "# combine: webcam loop + keypress-selected filter (gray/blur/edges) + face box overlay"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import cv2\n\ncap = cv2.VideoCapture(0)\nface_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + \"haarcascade_frontalface_default.xml\")\nfilters = [\"none\", \"gray\", \"blur\", \"edges\"]\ncurrent = 0\n\nwhile True:\n    ret, frame = cap.read()\n    if not ret:\n        break\n\n    mode = filters[current]\n    if mode == \"gray\":\n        frame = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)\n    elif mode == \"blur\":\n        frame = cv2.GaussianBlur(frame, (15, 15), 0)\n    elif mode == \"edges\":\n        frame = cv2.cvtColor(cv2.Canny(frame, 100, 200), cv2.COLOR_GRAY2BGR)\n\n    gray_for_faces = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)\n    faces = face_cascade.detectMultiScale(gray_for_faces, 1.1, 4)\n    for (x, y, w, h) in faces:\n        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)\n\n    cv2.putText(frame, f\"Filter: {mode} (press 'f' to change)\", (10, 30),\n                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)\n    cv2.imshow(\"Live Filter\", frame)\n\n    key = cv2.waitKey(1) & 0xFF\n    if key == ord(\"q\"):\n        break\n    elif key == ord(\"f\"):\n        current = (current + 1) % len(filters)\n\ncap.release()\ncv2.destroyAllWindows()"
+    }
+  },
+  {
+    "slug": "py-pytorch",
+    "title": "Python + PyTorch",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Tensors \u2014 creation, operations, and the parallel to NumPy from the earlier unit",
+        "code": "x = torch.tensor([1.0, 2.0, 3.0])\nx_gpu = x.to(\"cuda\") if torch.cuda.is_available() else x"
+      },
+      {
+        "label": "Autograd \u2014 a tiny example showing a gradient being computed and used",
+        "code": "x = torch.tensor(2.0, requires_grad=True)\ny = x ** 2\ny.backward()\nprint(x.grad)  # 4.0 -- dy/dx at x=2"
+      },
+      {
+        "label": "Defining a simple network for a small, clean dataset",
+        "code": "class Net(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.fc = nn.Linear(784, 10)\n\n    def forward(self, x):\n        return self.fc(x)"
+      },
+      {
+        "label": "Writing the training loop from scratch, one piece at a time",
+        "code": "loss_fn = nn.CrossEntropyLoss()\noptimizer = torch.optim.Adam(model.parameters(), lr=0.001)"
+      },
+      {
+        "label": "Training it fully, plotting the loss curve, diagnosing over/underfitting",
+        "code": "for epoch in range(epochs):\n    optimizer.zero_grad()\n    output = model(X_batch)\n    loss = loss_fn(output, y_batch)\n    loss.backward()\n    optimizer.step()"
+      },
+      {
+        "label": "Project",
+        "code": "plt.plot(train_losses, label=\"train\")\nplt.plot(val_losses, label=\"val\")\nplt.legend()  # diverging lines = overfitting"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import torch, torch.nn as nn\n\nclass DigitNet(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.net = nn.Sequential(nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 10))\n    def forward(self, x):\n        return self.net(x)\n\nmodel = DigitNet()\nloss_fn = nn.CrossEntropyLoss()\noptimizer = torch.optim.Adam(model.parameters(), lr=0.001)\n\ntrain_losses, val_losses = [], []\nfor epoch in range(20):\n    model.train()\n    epoch_loss = 0\n    for X_batch, y_batch in train_loader:\n        optimizer.zero_grad()\n        output = model(X_batch.view(X_batch.size(0), -1))\n        loss = loss_fn(output, y_batch)\n        loss.backward()\n        optimizer.step()\n        epoch_loss += loss.item()\n    train_losses.append(epoch_loss / len(train_loader))\n\n    model.eval()\n    with torch.no_grad():\n        val_loss = sum(loss_fn(model(X.view(X.size(0), -1)), y).item() for X, y in val_loader)\n    val_losses.append(val_loss / len(val_loader))\n    print(f\"Epoch {epoch+1}: train={train_losses[-1]:.3f} val={val_losses[-1]:.3f}\")"
+    }
+  },
+  {
+    "slug": "py-nltk",
+    "title": "Python + NLTK",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Tokenization \u2014 words and sentences, and the punctuation/contraction edge cases",
+        "code": "from nltk.tokenize import word_tokenize\nword_tokenize(\"Dr. Smith didn't go.\")\n# ['Dr.', 'Smith', 'did', \"n't\", 'go', '.']"
+      },
+      {
+        "label": "Stop words and stemming/lemmatization, side by side on the same words",
+        "code": "from nltk.corpus import stopwords\nstop = set(stopwords.words(\"english\"))\nwords = [w for w in tokens if w.lower() not in stop]  # careful -- \"not\" is removed too!"
+      },
+      {
+        "label": "Part-of-speech tagging, including a discussion of genuinely ambiguous sentences",
+        "code": "from nltk.stem import PorterStemmer, WordNetLemmatizer\nPorterStemmer().stem(\"studies\")           # 'studi'\nWordNetLemmatizer().lemmatize(\"studies\")  # 'study'"
+      },
+      {
+        "label": "Frequency analysis on a real text (e.g. a public-domain book or a set of reviews)",
+        "code": "nltk.pos_tag(word_tokenize(\"I saw her duck\"))\n# is 'duck' a noun or a verb? genuinely ambiguous"
+      },
+      {
+        "label": "Sentiment analysis with a lexicon-based tool, tested against deliberately tricky (sarcastic/negated) sentences",
+        "code": "from nltk import FreqDist\nFreqDist(tokens).most_common(10)"
+      },
+      {
+        "label": "Project",
+        "code": "from nltk.sentiment import SentimentIntensityAnalyzer\nSentimentIntensityAnalyzer().polarity_scores(\"This movie was not good at all\")"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import nltk\nfrom nltk.tokenize import word_tokenize\nfrom nltk.corpus import stopwords\nfrom nltk.sentiment import SentimentIntensityAnalyzer\nfrom collections import Counter\n\nsia = SentimentIntensityAnalyzer()\nstop_words = set(stopwords.words(\"english\")) - {\"not\", \"no\", \"never\"}  # keep negations!\n\ndef analyze_review(text, rating):\n    tokens = [w.lower() for w in word_tokenize(text) if w.isalpha()]\n    clean = [w for w in tokens if w not in stop_words]\n    sentiment = sia.polarity_scores(text)[\"compound\"]\n    return {\"tokens\": clean, \"sentiment\": sentiment, \"rating\": rating}\n\nreviews = load_reviews(\"reviews.csv\")  # [{\"text\": ..., \"rating\": ...}, ...]\nresults = [analyze_review(r[\"text\"], r[\"rating\"]) for r in reviews]\n\nby_rating = {}\nfor r in results:\n    by_rating.setdefault(r[\"rating\"], Counter()).update(r[\"tokens\"])\n\nfor rating, counter in sorted(by_rating.items()):\n    print(f\"Rating {rating}: {counter.most_common(5)}\")\n\n# Find mismatches: high rating but negative sentiment (likely sarcasm/mixed feelings)\nmismatches = [r for r in results if r[\"rating\"] >= 4 and r[\"sentiment\"] < -0.2]\nprint(f\"Found {len(mismatches)} likely sarcasm/negation misses\")"
+    }
+  },
+  {
+    "slug": "py-tensorflow",
+    "title": "Python + TensorFlow",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Sequential API \u2014 build the same small network from the PyTorch unit, in Keras",
+        "code": "model = keras.Sequential([\n    layers.Dense(128, activation=\"relu\"),\n    layers.Dense(10, activation=\"softmax\"),\n])"
+      },
+      {
+        "label": "Compile/fit \u2014 train it, and read the epoch-by-epoch output together",
+        "code": "model.compile(optimizer=\"adam\", loss=\"sparse_categorical_crossentropy\", metrics=[\"accuracy\"])"
+      },
+      {
+        "label": "Evaluation \u2014 test-set accuracy/loss, plotting training vs. validation curves",
+        "code": "history = model.fit(X_train, y_train, epochs=20, validation_split=0.2)"
+      },
+      {
+        "label": "Callbacks \u2014 add early stopping, watch it actually stop training early",
+        "code": "model.evaluate(X_test, y_test)\npreds = model.predict(X_test)\nplt.plot(history.history[\"loss\"]); plt.plot(history.history[\"val_loss\"])"
+      },
+      {
+        "label": "Side-by-side comparison exercise with the PyTorch version of the same model",
+        "code": "early_stop = keras.callbacks.EarlyStopping(monitor=\"val_loss\", patience=3)\nmodel.fit(X_train, y_train, epochs=100, callbacks=[early_stop])"
+      },
+      {
+        "label": "Project",
+        "code": "# same architecture, same dataset: Keras needed ~6 lines to reach model.fit();\n# PyTorch needed an explicit, hand-written training loop"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from tensorflow import keras\nfrom tensorflow.keras import layers\n\nmodel = keras.Sequential([\n    layers.Flatten(input_shape=(28, 28)),\n    layers.Dense(128, activation=\"relu\"),\n    layers.Dense(10, activation=\"softmax\"),\n])\nmodel.compile(optimizer=\"adam\", loss=\"sparse_categorical_crossentropy\", metrics=[\"accuracy\"])\n\nearly_stop = keras.callbacks.EarlyStopping(monitor=\"val_loss\", patience=3, restore_best_weights=True)\nhistory = model.fit(X_train, y_train, epochs=30, validation_split=0.2, callbacks=[early_stop])\n\ntest_loss, test_acc = model.evaluate(X_test, y_test)\nprint(f\"Test accuracy: {test_acc:.3f}\")\n\nimport matplotlib.pyplot as plt\nplt.plot(history.history[\"loss\"], label=\"train\")\nplt.plot(history.history[\"val_loss\"], label=\"val\")\nplt.legend(); plt.title(\"Keras vs. PyTorch: same task, less boilerplate\")\nplt.savefig(\"keras_loss_curve.png\")"
+    }
+  },
+  {
+    "slug": "py-streamlit",
+    "title": "Python + Streamlit",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "The rerun-on-every-interaction model, explained with a tiny app first",
+        "code": "st.write(\"This line prints every time ANY widget changes\")\n# the whole script reruns top to bottom on every interaction"
+      },
+      {
+        "label": "Widgets \u2014 build a form that takes several inputs and displays them back",
+        "code": "hours = st.slider(\"Study hours\", 0, 10, 5)\nst.write(f\"You chose {hours} hours\")  # the widget call both renders AND returns the value"
+      },
+      {
+        "label": "Load a saved model from an earlier unit, wire user input to a prediction call",
+        "code": "model = pickle.load(open(\"model.pkl\", \"rb\"))\n# reloaded from disk on every single interaction, without caching"
+      },
+      {
+        "label": "Caching \u2014 demonstrate the slow-without-caching version, then fix it",
+        "code": "@st.cache_resource\ndef load_model():\n    return pickle.load(open(\"model.pkl\", \"rb\"))\n\nmodel = load_model()  # loaded once, reused across reruns"
+      },
+      {
+        "label": "Layout \u2014 sidebar, columns, a genuinely usable multi-section app",
+        "code": "st.sidebar.slider(\"Hours\", 0, 10)\ncol1, col2 = st.columns(2)\ncol1.metric(\"Predicted grade\", \"B+\")"
+      },
+      {
+        "label": "Project",
+        "code": "# a Streamlit prototype has no auth, no rate limiting, no monitoring --\n# fine for a demo, not yet a production deployment"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import streamlit as st\nimport pickle\nimport numpy as np\n\n@st.cache_resource\ndef load_model():\n    return pickle.load(open(\"grade_model.pkl\", \"rb\"))\n\nmodel = load_model()\n\nst.title(\"Predict My Grade\")\nhours_studied = st.slider(\"Hours studied per week\", 0, 20, 10)\nattendance = st.slider(\"Attendance %\", 0, 100, 90)\nprior_grade = st.slider(\"Prior term average\", 0, 100, 75)\n\nfeatures = np.array([[hours_studied, attendance, prior_grade]])\nprediction = model.predict(features)[0]\nst.metric(\"Predicted grade\", f\"{prediction:.1f}\")\n\nhours_range = list(range(0, 21))\npredictions = [model.predict([[h, attendance, prior_grade]])[0] for h in hours_range]\nst.line_chart({\"Predicted grade vs. study hours\": predictions})\n\napi_key = st.secrets[\"API_KEY\"]  # never hardcoded"
+    }
+  },
+  {
+    "slug": "py-fastapi",
+    "title": "Python + FastAPI",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "First FastAPI app, GET routes, exploring the automatic docs page",
+        "code": "@app.get(\"/students/{id}\")\ndef get_student(id: int):\n    return {\"id\": id}"
+      },
+      {
+        "label": "Pydantic models for request bodies, and what invalid input produces automatically",
+        "code": "class PredictRequest(BaseModel):\n    hours_studied: float\n    attendance: float\n\n@app.post(\"/predict\")\ndef predict(req: PredictRequest):\n    return {\"prediction\": model.predict([[req.hours_studied, req.attendance]])[0]}"
+      },
+      {
+        "label": "Full CRUD for a resource, path/query parameters, correct status codes",
+        "code": "# visit http://localhost:8000/docs -- try /predict directly\n# with an auto-generated example request body"
+      },
+      {
+        "label": "Error handling with typed exceptions",
+        "code": "@app.get(\"/students/{id}\")\ndef get_student(id: int, verbose: bool = False):\n    return {\"id\": id, \"verbose\": verbose}"
+      },
+      {
+        "label": "Load a model from the scikit-learn unit and serve predictions via a /predict endpoint",
+        "code": "if not student:\n    raise HTTPException(status_code=404, detail=\"Student not found\")"
+      },
+      {
+        "label": "Project + explicit comparison with the Express.js unit",
+        "code": "model = pickle.load(open(\"model.pkl\", \"rb\"))\n# loaded ONCE at module import time, not inside the route handler"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel\nimport pickle\n\napp = FastAPI()\nmodel = pickle.load(open(\"grade_model.pkl\", \"rb\"))  # loaded once at startup\n\nclass PredictRequest(BaseModel):\n    hours_studied: float\n    attendance: float\n    prior_grade: float\n\nclass PredictResponse(BaseModel):\n    prediction: float\n    confidence: float\n\n@app.post(\"/predict\", response_model=PredictResponse)\ndef predict(req: PredictRequest):\n    if not (0 <= req.attendance <= 100):\n        raise HTTPException(status_code=400, detail=\"attendance must be between 0 and 100\")\n    features = [[req.hours_studied, req.attendance, req.prior_grade]]\n    prediction = model.predict(features)[0]\n    confidence = max(model.predict_proba(features)[0]) if hasattr(model, \"predict_proba\") else 1.0\n    return PredictResponse(prediction=prediction, confidence=confidence)"
+    }
+  },
+  {
+    "slug": "py-airflow",
+    "title": "Python + Apache Airflow",
+    "language": "Python",
+    "category": "Infrastructure",
+    "snippets": [
+      {
+        "label": "DAGs conceptually (a diagram on the whiteboard) before any code, then a minimal two-task DAG",
+        "code": "# scrape --> clean --> report\n# drawn as boxes and arrows on a whiteboard before writing any code"
+      },
+      {
+        "label": "Wrap an earlier script's logic as tasks",
+        "code": "@task\ndef scrape():\n    return fetch_data()\n\n@task\ndef clean(data):\n    return [d for d in data if d[\"price\"]]"
+      },
+      {
+        "label": "Dependencies \u2014 branching and joining tasks (A then B and C then D)",
+        "code": "scraped = scrape()\ncleaned = clean(scraped)\nreport(cleaned)  # TaskFlow infers dependencies from these function calls automatically"
+      },
+      {
+        "label": "The Airflow UI \u2014 trigger a run, read logs, deliberately break a task and watch it fail",
+        "code": "# Airflow UI -> Graph view: click the \"clean\" task box -> View Log\n# -> see the exact exception it raised"
+      },
+      {
+        "label": "Retries and scheduling \u2014 configure a schedule interval and retry behavior",
+        "code": "@dag(schedule=\"@daily\", default_args={\"retries\": 3, \"retry_delay\": timedelta(minutes=5)})\ndef pipeline():\n    ..."
+      },
+      {
+        "label": "Project",
+        "code": "# wiring scrape >> [clean, report] together, with retries\n# configured specifically on the flaky scrape task"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from airflow.decorators import dag, task\nfrom datetime import datetime, timedelta\n\ndefault_args = {\"retries\": 3, \"retry_delay\": timedelta(minutes=5)}\n\n@dag(schedule=\"@daily\", start_date=datetime(2024, 1, 1), catchup=False, default_args=default_args)\ndef scraper_pipeline():\n\n    @task(retries=5)  # flaky network call gets extra retries\n    def scrape():\n        return scrape_practice_site()  # from the BeautifulSoup unit\n\n    @task\n    def clean(raw_items):\n        return [item for item in raw_items if item.get(\"price\")]\n\n    @task\n    def report(clean_items):\n        summary = {\"count\": len(clean_items), \"avg_price\": sum(i[\"price\"] for i in clean_items) / len(clean_items)}\n        write_report(summary)\n        return summary\n\n    raw = scrape()\n    cleaned = clean(raw)\n    report(cleaned)\n\nscraper_pipeline()"
+    }
+  },
+  {
+    "slug": "py-django",
+    "title": "Python + Django",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "Project setup, first model, migrations, and the admin panel \u2014 a working CRUD interface before writing a single view",
+        "code": "class Course(models.Model):\n    title = models.CharField(max_length=200)\n    published = models.BooleanField(default=False)\n\nclass Lesson(models.Model):\n    course = models.ForeignKey(Course, on_delete=models.CASCADE)\n    title = models.CharField(max_length=200)"
+      },
+      {
+        "label": "URLs and views \u2014 render a list of model instances with a template",
+        "code": "admin.site.register(Course)\nadmin.site.register(Lesson)  # instant CRUD UI at /admin"
+      },
+      {
+        "label": "Templates \u2014 template inheritance, passing context, looping over data",
+        "code": "# urls.py: path(\"courses/<int:id>/\", views.course_detail)\ndef course_detail(request, id):\n    course = Course.objects.get(id=id)\n    return render(request, \"course_detail.html\", {\"course\": course})"
+      },
+      {
+        "label": "Forms \u2014 a validated form to create/edit a model instance from the frontend (not just the admin)",
+        "code": "{% extends \"base.html\" %}\n{% block content %}\n  <h1>{{ course.title }}</h1>\n  {% for lesson in course.lesson_set.all %}<p>{{ lesson.title }}</p>{% endfor %}\n{% endblock %}"
+      },
+      {
+        "label": "Querying \u2014 filtering, ordering, and a slightly more complex query",
+        "code": "class CourseForm(forms.ModelForm):\n    class Meta:\n        model = Course\n        fields = [\"title\", \"published\"]"
+      },
+      {
+        "label": "Project + comparison with Flask/FastAPI's more minimal approach",
+        "code": "Course.objects.filter(published=True).order_by(\"-created_at\")\n# builds SQL lazily -- runs only when the queryset is iterated or evaluated"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "# models.py\nclass Course(models.Model):\n    title = models.CharField(max_length=200)\n    description = models.TextField()\n    published = models.BooleanField(default=False)\n\nclass Lesson(models.Model):\n    course = models.ForeignKey(Course, related_name=\"lessons\", on_delete=models.CASCADE)\n    title = models.CharField(max_length=200)\n    order = models.IntegerField(default=0)\n\n# admin.py\nadmin.site.register(Course)\nadmin.site.register(Lesson)\n\n# views.py\ndef course_list(request):\n    courses = Course.objects.filter(published=True)\n    return render(request, \"courses/list.html\", {\"courses\": courses})\n\ndef course_detail(request, id):\n    course = get_object_or_404(Course, id=id, published=True)\n    return render(request, \"courses/detail.html\", {\"course\": course})\n\n@login_required\ndef course_create(request):\n    if request.method == \"POST\":\n        form = CourseForm(request.POST)\n        if form.is_valid():\n            form.save()\n            return redirect(\"course_list\")\n    else:\n        form = CourseForm()\n    return render(request, \"courses/create.html\", {\"form\": form})\n\n# urls.py\nurlpatterns = [\n    path(\"\", views.course_list, name=\"course_list\"),\n    path(\"<int:id>/\", views.course_detail, name=\"course_detail\"),\n    path(\"new/\", views.course_create, name=\"course_create\"),\n]"
+    }
+  },
+  {
+    "slug": "py-pyspark",
+    "title": "Python + PySpark",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Spark session, creating a DataFrame, comparing basic operations to pandas",
+        "code": "spark = SparkSession.builder.appName(\"sales\").getOrCreate()\ndf = spark.read.csv(\"sales.csv\", header=True, inferSchema=True)"
+      },
+      {
+        "label": "Transformations \u2014 filter/select, and noticing nothing prints immediately",
+        "code": "filtered = df.filter(df.amount > 100).select(\"region\", \"amount\")\n# nothing printed yet -- just a description of the work to do"
+      },
+      {
+        "label": "Actions \u2014 display/collect/count, and the lazy-evaluation reveal: nothing ran until now",
+        "code": "filtered.show()  # NOW it actually runs\ncount = filtered.count()"
+      },
+      {
+        "label": "Group/aggregations on a slightly larger sample dataset",
+        "code": "df.groupBy(\"region\").agg({\"amount\": \"sum\"}).show()"
+      },
+      {
+        "label": "Explicit 'when NOT to use Spark' discussion, contrasted with a pandas equivalent on the same small dataset",
+        "code": "result = df.groupBy(\"region\").agg({\"amount\": \"sum\"})\nresult.collect()  # pulls ALL rows to the driver -- risky if the result is huge"
+      },
+      {
+        "label": "Project",
+        "code": "# same groupby+sum in pandas:\ndf.groupby(\"region\")[\"amount\"].sum()  # one line, instant, no cluster overhead at this size"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from pyspark.sql import SparkSession\nimport pandas as pd\nimport time\n\nspark = SparkSession.builder.appName(\"sales-summary\").getOrCreate()\n\n# PySpark version\nstart = time.time()\ndf = spark.read.csv(\"sales.csv\", header=True, inferSchema=True)\nsummary = df.filter(df.amount > 0).groupBy(\"region\").agg({\"amount\": \"sum\"})\nsummary.show()\nspark_time = time.time() - start\n\n# Equivalent in pandas, on the same data\nstart = time.time()\npdf = pd.read_csv(\"sales.csv\")\npandas_summary = pdf[pdf.amount > 0].groupby(\"region\")[\"amount\"].agg([\"sum\", \"mean\"])\nprint(pandas_summary)\npandas_time = time.time() - start\n\nprint(f\"PySpark: {spark_time:.2f}s, pandas: {pandas_time:.2f}s\")\n# At this data size, pandas is almost always faster --\n# Spark's overhead only pays off once data genuinely exceeds one machine"
+    }
+  },
+  {
+    "slug": "py-flask",
+    "title": "Python + Flask",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "snippets": [
+      {
+        "label": "First Flask app, a couple of routes, returning plain text/HTML",
+        "code": "@app.route(\"/contact\", methods=[\"GET\", \"POST\"])\ndef contact():\n    return render_template(\"contact.html\")"
+      },
+      {
+        "label": "Jinja2 templates \u2014 render dynamic data into HTML",
+        "code": "{% extends \"base.html\" %}\n{% block content %}\n  <h1>{{ title }}</h1>\n  {% for msg in messages %}<p>{{ msg }}</p>{% endfor %}\n{% endblock %}"
+      },
+      {
+        "label": "Handling form submissions (GET vs. POST, reading form data)",
+        "code": "name = request.form[\"name\"]       # HTML form POST\nlimit = request.args.get(\"limit\")  # ?limit=10\ndata = request.json                # JSON body"
+      },
+      {
+        "label": "A JSON API route alongside the HTML routes",
+        "code": "@app.route(\"/api/messages\")\ndef api_messages():\n    return jsonify(messages)  # sets Content-Type: application/json automatically"
+      },
+      {
+        "label": "A brief look at an extension for persistence",
+        "code": "from flask_sqlalchemy import SQLAlchemy\ndb = SQLAlchemy(app)\n\nclass Message(db.Model):\n    id = db.Column(db.Integer, primary_key=True)"
+      },
+      {
+        "label": "Project + explicit comparison with the Django unit",
+        "code": "# same \"contact form\" app: Flask = one file, no ORM/admin by default;\n# Django = comes with both, whether or not this particular project needs them"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from flask import Flask, render_template, request, jsonify, redirect\n\napp = Flask(__name__)\nmessages = []\n\n@app.route(\"/\", methods=[\"GET\"])\ndef home():\n    return render_template(\"contact.html\")\n\n@app.route(\"/submit\", methods=[\"POST\"])\ndef submit():\n    name = request.form.get(\"name\", \"\").strip()\n    email = request.form.get(\"email\", \"\").strip()\n    if not name or \"@\" not in email:\n        return render_template(\"contact.html\", error=\"Please enter a valid name and email\")\n    messages.append({\"name\": name, \"email\": email, \"message\": request.form.get(\"message\", \"\")})\n    return redirect(\"/thank-you\")\n\n@app.route(\"/thank-you\")\ndef thank_you():\n    return render_template(\"thank_you.html\")\n\n@app.route(\"/api/messages\")\ndef api_messages():\n    return jsonify(messages)  # same app, same data, JSON route alongside HTML routes\n\nif __name__ == \"__main__\":\n    app.run(debug=True)"
+    }
+  },
+  {
+    "slug": "py-kivy",
+    "title": "Python + Kivy",
+    "language": "Python",
+    "category": "Infrastructure",
+    "snippets": [
+      {
+        "label": "A first widget-based app, entirely in Python, no declarative file yet",
+        "code": "class TodoApp(App):\n    def build(self):\n        return Label(text=\"Hello Kivy\")\n\nTodoApp().run()"
+      },
+      {
+        "label": "Introduce the declarative language, move layout/structure out of Python",
+        "code": "BoxLayout:\n    orientation: \"vertical\"\n    Label:\n        text: \"My Todos\"\n    Button:\n        text: \"Add\"\n        on_press: root.add_todo()"
+      },
+      {
+        "label": "Layouts \u2014 box/grid to arrange multiple widgets properly",
+        "code": "BoxLayout(orientation=\"vertical\")  # stack children in a column\nGridLayout(cols=2)                 # arrange children in a 2-column grid"
+      },
+      {
+        "label": "Events \u2014 buttons and text input driving changes to app state and the UI",
+        "code": "class TodoApp(App):\n    def add_todo(self):\n        self.root.ids.todo_list.add_widget(Label(text=self.root.ids.input.text))"
+      },
+      {
+        "label": "Kivy properties for reactive updates (a value change in Python automatically reflected in the UI)",
+        "code": "class Todo(Widget):\n    done = BooleanProperty(False)  # auto-updates any bound UI when this changes"
+      },
+      {
+        "label": "Project + explicit architecture comparison with the Electron unit",
+        "code": "# Kivy renders its OWN widgets directly, no browser involved --\n# vs. Electron's approach of embedding a full Chromium browser"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from kivy.app import App\nfrom kivy.uix.boxlayout import BoxLayout\nfrom kivy.properties import ListProperty\nfrom kivy.uix.label import Label\nfrom kivy.uix.checkbox import CheckBox\n\nclass TodoRoot(BoxLayout):\n    todos = ListProperty([])\n\n    def add_todo(self, text):\n        if text.strip():\n            self.todos.append({\"text\": text, \"done\": False})\n            self.ids.todo_input.text = \"\"\n            self.refresh_list()\n\n    def toggle(self, index):\n        self.todos[index][\"done\"] = not self.todos[index][\"done\"]\n        self.refresh_list()\n\n    def refresh_list(self):\n        self.ids.todo_list.clear_widgets()\n        for i, todo in enumerate(self.todos):\n            row = BoxLayout()\n            cb = CheckBox(active=todo[\"done\"])\n            cb.bind(active=lambda instance, value, i=i: self.toggle(i))\n            label = Label(text=todo[\"text\"])\n            row.add_widget(cb); row.add_widget(label)\n            self.ids.todo_list.add_widget(row)\n\nclass TodoApp(App):\n    def build(self):\n        return TodoRoot()\n\nTodoApp().run()\n# with a matching todo.kv defining the BoxLayout/TextInput/\"todo_list\" ids declaratively"
+    }
+  },
+  {
+    "slug": "py-numpy",
+    "title": "Python + NumPy",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Arrays vs. lists \u2014 create both, time a loop-based operation against the vectorized equivalent",
+        "code": "arr = np.array([1, 2, 3], dtype=np.int32)\n# one contiguous block, one dtype -- unlike a Python list of separate objects"
+      },
+      {
+        "label": "Indexing/slicing, including boolean indexing to filter data",
+        "code": "grid = np.array([[1, 2, 3], [4, 5, 6]])\nsub = grid[0:1, 1:3]\nhot = grid[grid > 4]  # boolean indexing"
+      },
+      {
+        "label": "Vectorized operations \u2014 rewrite a loop from Python Basics as one line of NumPy",
+        "code": "doubled = grid * 2  # element-wise, no loop\ntotal = grid + grid  # element-wise add"
+      },
+      {
+        "label": "Broadcasting \u2014 deliberately mismatched shapes, explained visually, then fixed",
+        "code": "row = np.array([1, 2, 3])\ngrid + row  # row is \"stretched\" (broadcast) to match every row of grid"
+      },
+      {
+        "label": "Aggregations with axis, on a small 2D dataset (rows = records, columns = features)",
+        "code": "grid.mean(axis=0)  # one result per COLUMN\ngrid.mean(axis=1)  # one result per ROW"
+      },
+      {
+        "label": "Project",
+        "code": "grid.shape                # (2, 3)\nreshaped = grid.reshape(3, 2)  # same 6 elements, new shape"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import numpy as np\n\n# rows = cities, columns = months\ntemps = np.array([\n    [30, 32, 35, 40, 55, 68, 75, 74, 65, 52, 40, 33],  # City A\n    [45, 48, 52, 58, 65, 72, 78, 77, 70, 60, 50, 46],  # City B\n    [20, 22, 28, 38, 50, 62, 70, 68, 58, 45, 32, 24],  # City C\n])\n\ncity_means = temps.mean(axis=1)   # average per city (across all months)\nmonth_means = temps.mean(axis=0)  # average per month (across all cities)\ncity_std = temps.std(axis=1)\ncity_max = temps.max(axis=1)\n\nprint(\"City averages:\", city_means)\nprint(\"Monthly averages:\", month_means)\nprint(\"City std dev:\", city_std)\n\n# Compare to a nested-loop equivalent\nimport time\nstart = time.time()\nmanual_means = [sum(row) / len(row) for row in temps.tolist()]\nloop_time = time.time() - start\n\nstart = time.time()\nvector_means = temps.mean(axis=1)\nvector_time = time.time() - start\nprint(f\"Loop: {loop_time:.6f}s, vectorized: {vector_time:.6f}s\")"
+    }
+  },
+  {
+    "slug": "py-boto3",
+    "title": "Python + Boto3",
+    "language": "Python",
+    "category": "Infrastructure",
+    "snippets": [
+      {
+        "label": "Credentials setup (safely) and a first boto3 client call (list existing buckets)",
+        "code": "s3 = boto3.client(\"s3\")\n# reads credentials from env vars / ~/.aws/credentials / an IAM role -- never hardcoded"
+      },
+      {
+        "label": "Storage \u2014 create a bucket, upload/download/list objects",
+        "code": "s3.upload_file(\"backup.zip\", \"my-bucket\", \"backups/2026-01-01.zip\")\ns3.list_objects_v2(Bucket=\"my-bucket\")"
+      },
+      {
+        "label": "Error handling \u2014 deliberately trigger a permissions or missing-bucket error and handle it",
+        "code": "try:\n    s3.upload_file(\"backup.zip\", \"my-bucket\", \"backups/x.zip\")\nexcept botocore.exceptions.ClientError as e:\n    print(e.response[\"Error\"][\"Message\"])"
+      },
+      {
+        "label": "A second service, briefly, to show the pattern generalizes",
+        "code": "ec2 = boto3.client(\"ec2\")\nec2.describe_instances()  # same client-then-method pattern as S3"
+      },
+      {
+        "label": "Cost awareness and cleanup \u2014 a checklist for tearing down anything created in class",
+        "code": "# always check the AWS Billing console after a hands-on exercise --\n# some free-tier actions can still incur cost if left running or misused"
+      },
+      {
+        "label": "Project",
+        "code": "# backup script: zip folder -> upload with timestamp\n# -> list existing backups -> delete ones older than N days"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import boto3, os, shutil, datetime\nfrom botocore.exceptions import ClientError\n\ns3 = boto3.client(\"s3\")\nBUCKET = \"my-practice-backups\"\n\ndef backup_folder(folder_path):\n    timestamp = datetime.datetime.now().strftime(\"%Y-%m-%d_%H%M%S\")\n    zip_path = shutil.make_archive(f\"backup_{timestamp}\", \"zip\", folder_path)\n    key = f\"backups/backup_{timestamp}.zip\"\n    try:\n        s3.upload_file(zip_path, BUCKET, key)\n        print(f\"Uploaded {key}\")\n    except ClientError as e:\n        print(\"Upload failed:\", e.response[\"Error\"][\"Message\"])\n    finally:\n        os.remove(zip_path)\n\ndef delete_old_backups(days=7):\n    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)\n    response = s3.list_objects_v2(Bucket=BUCKET, Prefix=\"backups/\")\n    for obj in response.get(\"Contents\", []):\n        if obj[\"LastModified\"] < cutoff:\n            s3.delete_object(Bucket=BUCKET, Key=obj[\"Key\"])\n            print(f\"Deleted old backup: {obj['Key']}\")\n\ndef teardown():\n    \"\"\"Run at the end of the unit -- delete every object, then the bucket itself.\"\"\"\n    objects = s3.list_objects_v2(Bucket=BUCKET).get(\"Contents\", [])\n    for obj in objects:\n        s3.delete_object(Bucket=BUCKET, Key=obj[\"Key\"])\n    s3.delete_bucket(Bucket=BUCKET)\n    print(\"Practice bucket fully cleaned up -- no ongoing cost\")\n\nbackup_folder(\"./my-documents\")\ndelete_old_backups(days=7)"
+    }
+  },
+  {
+    "slug": "py-matplotlib",
+    "title": "Python + Matplotlib",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "First line and bar charts from a small array of data",
+        "code": "fig, ax = plt.subplots()\nax.bar(subjects, averages)"
+      },
+      {
+        "label": "Labeling properly \u2014 title/axis labels/legend, and a critique of an unlabeled chart",
+        "code": "ax.set_title(\"Average score by subject\")\nax.set_xlabel(\"Subject\"); ax.set_ylabel(\"Score\")\nax.legend([\"Class average\"])"
+      },
+      {
+        "label": "Multiple series and subplots \u2014 several related charts in one figure",
+        "code": "fig, axes = plt.subplots(1, 3, figsize=(12, 4))  # 3 separate small charts, one figure"
+      },
+      {
+        "label": "Customization \u2014 colors/markers used to clarify, not just decorate",
+        "code": "ax.plot(x, target, \"--\", label=\"target\")\nax.plot(x, actual, \"-\", label=\"actual\")  # dashed = target, solid = actual"
+      },
+      {
+        "label": "Saving figures at appropriate resolution for a report or presentation",
+        "code": "plt.savefig(\"chart.png\", dpi=300)  # persists to disk\nplt.show()                         # only opens an interactive window, saves nothing"
+      },
+      {
+        "label": "Project + a chart-choice critique exercise (same spirit as the Chart.js unit)",
+        "code": "# one figure: bar (subject averages) + line (one student across subjects)\n# + histogram (score distribution)"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "import matplotlib.pyplot as plt\nimport numpy as np\n\nsubjects = [\"Math\", \"Science\", \"English\", \"History\"]\nscores = np.array([\n    [88, 76, 92, 81],  # Student 1\n    [72, 85, 78, 90],  # Student 2\n    [95, 91, 85, 77],  # Student 3\n])\n\nfig, axes = plt.subplots(1, 3, figsize=(15, 4))\n\nsubject_avgs = scores.mean(axis=0)\naxes[0].bar(subjects, subject_avgs, color=\"steelblue\")\naxes[0].set_title(\"Average score per subject\")\naxes[0].set_ylabel(\"Score\")\n\naxes[1].plot(subjects, scores[0], marker=\"o\")\naxes[1].set_title(\"Student 1's scores across subjects\")\naxes[1].set_ylim(0, 100)\n\naxes[2].hist(scores.flatten(), bins=8, color=\"salmon\", edgecolor=\"black\")\naxes[2].set_title(\"Distribution of all scores\")\naxes[2].set_xlabel(\"Score\"); axes[2].set_ylabel(\"Count\")\n\nfig.tight_layout()\nfig.savefig(\"exam_scores_summary.png\", dpi=300)  # persisted -- not just plt.show()"
+    }
+  },
+  {
+    "slug": "py-langchain",
+    "title": "Python + LangChain",
+    "language": "Python",
+    "category": "Data Science",
+    "snippets": [
+      {
+        "label": "Prompt templates and a first simple chain (prompt, model, text output)",
+        "code": "prompt = PromptTemplate.from_template(\"Explain {topic} to a beginner\")\nchain = prompt | model\nchain.invoke({\"topic\": \"recursion\"})"
+      },
+      {
+        "label": "Structured output \u2014 parsing the model's response into a defined format instead of raw text",
+        "code": "class Definition(BaseModel):\n    term: str\n    meaning: str\n\nparser = PydanticOutputParser(pydantic_object=Definition)\nchain = prompt | model | parser  # validates the model's output matches this shape"
+      },
+      {
+        "label": "Tools \u2014 give the model one simple Python function (e.g. a calculator or lookup function) and observe when it chooses to use it",
+        "code": "@tool\ndef define_term(term: str) -> str:\n    \"\"\"Look up a definition for a technical term.\"\"\"\n    return glossary.get(term, \"Not found\")"
+      },
+      {
+        "label": "The agent loop \u2014 a slightly bigger example with two or three tools, tracing the reasoning steps",
+        "code": "# agent loop: model reasons -> requests define_term(\"recursion\")\n# -> gets the result back -> reasons again -> gives a final answer"
+      },
+      {
+        "label": "Memory \u2014 a multi-turn conversation that correctly refers back to something said earlier",
+        "code": "memory = ConversationBufferMemory()\nchain = ConversationChain(llm=model, memory=memory)  # remembers prior turns"
+      },
+      {
+        "label": "Project + critical discussion of reliability and appropriate use cases",
+        "code": "# deliberately show a case where the agent picks the wrong tool\n# or gives a confidently wrong answer -- part of the lesson, not a surprise"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from langchain.agents import initialize_agent, Tool\nfrom langchain.memory import ConversationBufferMemory\nfrom langchain.chat_models import ChatOpenAI\n\ndef mock_search(query: str) -> str:\n    return f\"[mock search result for: {query}]\"\n\ndef define_term(term: str) -> str:\n    glossary = {\"recursion\": \"a function that calls itself\", \"closure\": \"a function bundled with its enclosing scope\"}\n    return glossary.get(term.lower(), f\"No definition found for '{term}'\")\n\ntools = [\n    Tool(name=\"Search\", func=mock_search, description=\"Search for current facts or events\"),\n    Tool(name=\"Define\", func=define_term, description=\"Define a specific technical term\"),\n]\n\nmemory = ConversationBufferMemory(memory_key=\"chat_history\")\nagent = initialize_agent(tools, ChatOpenAI(temperature=0), agent=\"conversational-react-description\", memory=memory)\n\nresponse1 = agent.run(\"What does 'recursion' mean?\")\nresponse2 = agent.run(\"Can you give me an example building on what you just said?\")  # uses memory\n\n# Reflection: log a case where the wrong tool was picked or the answer was confidently wrong\nprint(\"Case for reflection:\", agent.run(\"What is the current weather in Lagos?\"))\n# -- the Define tool has no business answering this; Search would (even mocked)"
+    }
+  },
+  {
+    "slug": "py-selenium",
+    "title": "Python + Selenium",
+    "language": "Python",
+    "category": "Testing",
+    "snippets": [
+      {
+        "label": "Launch a browser, navigate, locate and read a single element",
+        "code": "driver = webdriver.Chrome()\ndriver.get(\"https://example.test/form\")"
+      },
+      {
+        "label": "Interactions \u2014 click and type, filling a simple form",
+        "code": "field = driver.find_element(By.ID, \"email\")\nfield.send_keys(\"a@b.com\")\ndriver.find_element(By.ID, \"submit\").click()"
+      },
+      {
+        "label": "Waits \u2014 deliberately cause a flaky test with a fixed sleep, then fix it with an explicit wait",
+        "code": "WebDriverWait(driver, 10).until(\n    EC.presence_of_element_located((By.ID, \"confirmation\"))\n)"
+      },
+      {
+        "label": "A full multi-step flow (form, submit, read confirmation)",
+        "code": "driver.find_element(By.ID, \"name\").send_keys(\"Ada Lovelace\")\ndriver.find_element(By.ID, \"email\").send_keys(\"ada@example.com\")\ndriver.find_element(By.ID, \"submit\").click()\nconfirmation = WebDriverWait(driver, 10).until(\n    EC.presence_of_element_located((By.ID, \"confirmation\"))\n)\nprint(confirmation.text)"
+      },
+      {
+        "label": "Comparison exercise \u2014 the same task, side by side, in Selenium and Puppeteer",
+        "code": "# same task, Selenium (Python) vs. Puppeteer (JS):\n# identical concepts, different syntax and host language"
+      },
+      {
+        "label": "Project",
+        "code": "driver.quit()  # always, ideally in a finally block -- releases the browser process"
+      }
+    ],
+    "project_solution": {
+      "label": "Hands-On Project solution",
+      "code": "from selenium import webdriver\nfrom selenium.webdriver.common.by import By\nfrom selenium.webdriver.support.ui import WebDriverWait\nfrom selenium.webdriver.support import expected_conditions as EC\n\ndef submit_form(name, email, message):\n    driver = webdriver.Chrome()\n    try:\n        driver.get(\"https://practice-site.test/contact\")\n        driver.find_element(By.ID, \"name\").send_keys(name)\n        driver.find_element(By.ID, \"email\").send_keys(email)\n        driver.find_element(By.ID, \"message\").send_keys(message)\n        driver.find_element(By.ID, \"submit\").click()\n\n        confirmation = WebDriverWait(driver, 10).until(\n            EC.presence_of_element_located((By.ID, \"confirmation\"))\n        )\n        return confirmation.text\n    finally:\n        driver.quit()  # always release the browser, even if something above raised\n\nresult = submit_form(\"Ada Lovelace\", \"ada@example.com\", \"Testing the form\")\nprint(f\"Confirmation: {result}\")\n# Compare directly against the Puppeteer implementation of the exact same flow"
+    }
+  }
+]

@@ -1,0 +1,34 @@
+name: sojip
+
+# GPU override for the `ollama` service — layer this on top of the base
+# compose file, don't replace it:
+#
+#   docker compose -f docker-compose.dev.yml  -f docker-compose.gpu.yml up -d
+#   docker compose -f docker-compose.prod.yml -f docker-compose.gpu.yml --profile ai up -d
+#
+# Prerequisites on the HOST (not in this repo):
+#   1. An NVIDIA GPU with a working driver — verify with `nvidia-smi` on the
+#      host before touching Docker at all.
+#   2. The NVIDIA Container Toolkit installed and registered with Docker:
+#        https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
+#      On Ubuntu/Debian this is roughly:
+#        sudo apt install -y nvidia-container-toolkit
+#        sudo nvidia-ctk runtime configure --runtime=docker
+#        sudo systemctl restart docker
+#   3. Confirm Docker itself can see the GPU BEFORE bringing up sojip:
+#        docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi
+#      If that command doesn't print your GPU, nothing below will work —
+#      fix that first, it's a host/Docker problem, not a sojip problem.
+#
+# Without this file, `ollama` runs CPU-only even on a GPU box: Docker does
+# not expose GPUs to containers unless a compose file or `--gpus` flag asks
+# for it explicitly.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -9,6 +9,7 @@ render consistently.
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
@@ -23,6 +24,8 @@ from app.models.tenant import Tenant
 from app.repositories.artifact import ArtifactRepository
 from app.schemas.validation import GateCheckResult
 from app.services.ai_service import AIServiceError, get_ai_service
+from app.services.idea_verdict import cached_verdict, fetch_verdict
+from app.workers.ai_tasks import check_gate_task, gate_tip_task
 
 router = APIRouter()
 
@@ -42,6 +45,33 @@ async def _load_tenant(ctx, db):
     return tenant
 
 
+# Returned by a _compute_*_gate function running with defer_ai=True at the
+# exact point it would otherwise start waiting on the AI. Everything the
+# rules can decide has already been decided by then.
+_AI_NEEDED = object()
+
+
+def _result_or_enqueue(gate: str, result, project_id: UUID, ctx: TenantContext):
+    """
+    The rule-based part of a gate check is instant; the AI part can take
+    up to ~2 minutes. If the rules already settled things, return that
+    now (200). If the AI still has to weigh in, hand off to a worker and
+    return a job id (202) — the caller polls GET /ai/jobs/{id} for the
+    finished GateCheckResult. Nothing here changes any project state.
+    """
+    if result is not _AI_NEEDED:
+        return result
+    task = check_gate_task.delay(
+        tenant_id=str(ctx.tenant_id),
+        user_id=str(ctx.user_id),
+        role=ctx.role,
+        skill_tier=ctx.skill_tier,
+        project_id=str(project_id),
+        gate=gate,
+    )
+    return JSONResponse(status_code=202, content={"job_id": task.id, "status": "pending"})
+
+
 # ─── IDEA GATE ───────────────────────────────────────────
 @router.post(
     "/{project_id}/gates/idea/validate",
@@ -51,6 +81,14 @@ async def validate_idea_gate(
     project_id: UUID,
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
+):
+    """Advisory idea gate check: instant, or a job id (202) if the AI must weigh in."""
+    result = await _compute_idea_gate(project_id, ctx, db, defer_ai=True)
+    return _result_or_enqueue("idea", result, project_id, ctx)
+
+
+async def _compute_idea_gate(
+    project_id: UUID, ctx: TenantContext, db: AsyncSession, *, defer_ai: bool
 ):
     project = await load_project_or_404(project_id, ctx, db)
     tenant = await _load_tenant(ctx, db)
@@ -66,31 +104,15 @@ async def validate_idea_gate(
 
     ai_result: dict | None = None
     if not check_canvas_completeness(canvas):
-        try:
-            ai = get_ai_service()
-            from pathlib import Path
-
-            prompt_path = (
-                Path(__file__).parent.parent.parent.parent
-                / "prompts"
-                / "idea_gate.txt"
-            )
-            user_message = (
-                "Lean Canvas submitted by the student:\n\n"
-                f"Problem: {canvas.get('problem', '')}\n"
-                f"Solution: {canvas.get('solution', '')}\n"
-                f"Unique Value: {canvas.get('unique_value', '')}\n"
-                f"Unfair Advantage: {canvas.get('unfair_advantage', '')}\n"
-            )
-            ai_result = await ai.chat_json(
-                system_prompt=prompt_path.read_text(encoding="utf-8").strip(),
-                user_message=user_message,
-            )
-        except AIServiceError as e:
-            ai_result = {
-                "passed": True,
-                "reasoning": f"AI Mentor unavailable ({e}). Gate evaluated without AI.",
-            }
+        # The rules accept the canvas, so the AI weighs in. Reuse its
+        # verdict on this exact canvas if one is stored (repeat clicks
+        # are then instant, and advancing can rely on it); otherwise the
+        # endpoint hands off to a worker and the worker asks the model.
+        ai_result = await cached_verdict(project_id, canvas)
+        if ai_result is None:
+            if defer_ai:
+                return _AI_NEEDED
+            ai_result = await fetch_verdict(project_id, canvas)
 
     policy = resolve_policy(tenant.gate_policy, project.gate_policy_override)
 
@@ -120,6 +142,14 @@ async def validate_plan_gate(
     project_id: UUID,
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
+):
+    """Advisory plan gate check: instant, or a job id (202) if the AI must weigh in."""
+    result = await _compute_plan_gate(project_id, ctx, db, defer_ai=True)
+    return _result_or_enqueue("plan", result, project_id, ctx)
+
+
+async def _compute_plan_gate(
+    project_id: UUID, ctx: TenantContext, db: AsyncSession, *, defer_ai: bool
 ):
     """
     Plan gate: every task must have an owner, and the critical path
@@ -184,6 +214,8 @@ async def validate_plan_gate(
     # AI feedback (advisory) — read the task graph and comment
     ai_feedback: str | None = None
     if not missing and graph.tasks:
+        if defer_ai:
+            return _AI_NEEDED
         try:
             ai = get_ai_service()
             from pathlib import Path
@@ -239,6 +271,14 @@ async def validate_blueprint_gate(
     project_id: UUID,
     ctx: TenantContext = Depends(get_tenant_context),
     db: AsyncSession = Depends(get_tenant_db),
+):
+    """Advisory blueprint gate check: instant, or a job id (202) if the AI must weigh in."""
+    result = await _compute_blueprint_gate(project_id, ctx, db, defer_ai=True)
+    return _result_or_enqueue("blueprint", result, project_id, ctx)
+
+
+async def _compute_blueprint_gate(
+    project_id: UUID, ctx: TenantContext, db: AsyncSession, *, defer_ai: bool
 ):
     """
     Blueprint gate.
@@ -310,6 +350,8 @@ async def validate_blueprint_gate(
 
     ai_feedback: str | None = None
     if not missing and diagram.nodes:
+        if defer_ai:
+            return _AI_NEEDED
         try:
             ai = get_ai_service()
             from pathlib import Path as _Path
@@ -367,19 +409,14 @@ async def validate_scaffold_gate(
 ):
     await load_project_or_404(project_id, ctx, db)
 
-    ai_feedback: str | None = None
-    try:
-        ai = get_ai_service()
-        ai_feedback = await ai.chat(
-            system_prompt=(
-                "You are a product mentor. The student is about to "
-                "generate their starting codebase. In one short sentence, "
-                "give them advice on scaffolding. /no_think"
-            ),
-            user_message="I'm about to scaffold my repo.",
-        )
-    except AIServiceError:
-        pass
+    task = gate_tip_task.delay(
+        system_prompt=(
+            "You are a product mentor. The student is about to "
+            "generate their starting codebase. In one short sentence, "
+            "give them advice on scaffolding. /no_think"
+        ),
+        user_message="I'm about to scaffold my repo.",
+    )
 
     return GateCheckResult(
         gate="scaffold",
@@ -389,7 +426,8 @@ async def validate_scaffold_gate(
             "The Scaffold workspace arrives in Step 14.",
             "GitHub integration, repo generation, and CI setup are coming.",
         ],
-        ai_feedback=ai_feedback,
+        ai_feedback=None,
+        ai_feedback_job_id=task.id,
     )
 
 
@@ -404,19 +442,14 @@ async def validate_development_gate(
 ):
     await load_project_or_404(project_id, ctx, db)
 
-    ai_feedback: str | None = None
-    try:
-        ai = get_ai_service()
-        ai_feedback = await ai.chat(
-            system_prompt=(
-                "You are a product mentor. The student is developing "
-                "their codebase. In one short sentence, give them a "
-                "development tip. /no_think"
-            ),
-            user_message="I'm about to write code.",
-        )
-    except AIServiceError:
-        pass
+    task = gate_tip_task.delay(
+        system_prompt=(
+            "You are a product mentor. The student is developing "
+            "their codebase. In one short sentence, give them a "
+            "development tip. /no_think"
+        ),
+        user_message="I'm about to write code.",
+    )
 
     return GateCheckResult(
         gate="development",
@@ -426,7 +459,8 @@ async def validate_development_gate(
             "The Development workspace arrives in Step 15.",
             "Embedded IDE, preview URLs, and commit-level AI review are coming.",
         ],
-        ai_feedback=ai_feedback,
+        ai_feedback=None,
+        ai_feedback_job_id=task.id,
     )
 
 
@@ -441,19 +475,14 @@ async def validate_maintenance_gate(
 ):
     await load_project_or_404(project_id, ctx, db)
 
-    ai_feedback: str | None = None
-    try:
-        ai = get_ai_service()
-        ai_feedback = await ai.chat(
-            system_prompt=(
-                "You are a product mentor. The student is maintaining "
-                "their shipped product. In one short sentence, tell them "
-                "what matters most in maintenance. /no_think"
-            ),
-            user_message="I'm about to work on maintenance.",
-        )
-    except AIServiceError:
-        pass
+    task = gate_tip_task.delay(
+        system_prompt=(
+            "You are a product mentor. The student is maintaining "
+            "their shipped product. In one short sentence, tell them "
+            "what matters most in maintenance. /no_think"
+        ),
+        user_message="I'm about to work on maintenance.",
+    )
 
     return GateCheckResult(
         gate="maintenance",
@@ -463,7 +492,8 @@ async def validate_maintenance_gate(
             "The Maintenance workspace arrives in Step 16.",
             "Retrospective writer, issue tracker, and release timeline are coming.",
         ],
-        ai_feedback=ai_feedback,
+        ai_feedback=None,
+        ai_feedback_job_id=task.id,
     )
 
 @router.post(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ExternalLink, Files, GitBranch, GitCommit, Github, LayoutDashboard, Loader2, PanelLeftClose, PanelLeftOpen, Package, RefreshCw, Sparkles, Terminal } from "lucide-react";
@@ -15,9 +15,10 @@ import { SupportPanel } from "@/components/shared/SupportPanel";
 import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
+import { AdvanceButton } from "@/components/shared/AdvanceButton";
 import { FileTree } from "@/components/development/FileTree";
 import { CodeEditor } from "@/components/development/CodeEditor";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, pollAiJob } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import {
   CommitInfo,
@@ -70,6 +71,16 @@ export default function DevelopmentPage() {
   const [treeLoading, setTreeLoading] = useState(false);
   const [fileLoading, setFileLoading] = useState(false);
   const [reviewingSha, setReviewingSha] = useState<string | null>(null);
+  // Guards handleReview's poll loop: a review can take up to ~2 minutes
+  // (the slowest AI call in the app — up to 2048 tokens of output), so
+  // don't apply a stale result if the user navigates away mid-poll.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -162,7 +173,11 @@ export default function DevelopmentPage() {
     if (!project) return;
     setReviewingSha(sha);
     try {
-      const review = await reviewCommit(project.id, sha);
+      const { job_id } = await reviewCommit(project.id, sha);
+      const review = await pollAiJob<CommitReview>(job_id, {
+        isCancelled: () => !mountedRef.current,
+      });
+      if (!mountedRef.current) return;
       setReviewsByCommit((prev) => ({ ...prev, [sha]: review }));
       if (review.passed) {
         toast.success("Review passed", {
@@ -174,11 +189,12 @@ export default function DevelopmentPage() {
         });
       }
     } catch (e) {
+      if (!mountedRef.current) return;
       toast.error("Review failed", {
         description: e instanceof Error ? e.message : "Unknown error",
       });
     } finally {
-      setReviewingSha(null);
+      if (mountedRef.current) setReviewingSha(null);
     }
   }
 
@@ -591,6 +607,16 @@ export default function DevelopmentPage() {
               </aside>
             </div>
           )}
+          <div className="mt-8 flex justify-end">
+            <AdvanceButton
+              projectId={project.id}
+              projectSlug={project.slug}
+              currentPhase={project.current_phase}
+              viewedPhase="development"
+              ownerId={project.owner_id}
+            />
+          </div>
+
           <DangerZone
           projectId={project.id}
           projectSlug={project.slug}

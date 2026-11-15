@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,6 +19,7 @@ import {
   critiqueBlueprint,
   lintBlueprint,
 } from "@/lib/blueprint-api";
+import { pollAiJob } from "@/lib/api-client";
 
 import { Button } from "@/components/ui/button";
 interface Props {
@@ -54,6 +55,16 @@ export function SecurityLinterPanel({ projectId }: Props) {
   const [report, setReport] = useState<SecurityReport | null>(null);
   const [critiqueLoading, setCritiqueLoading] = useState(false);
   const [critique, setCritique] = useState<string | null>(null);
+  // Guards runCritique's poll loop: this can take up to ~2 minutes
+  // (up to 2048 tokens of output), so don't apply a stale result if
+  // the user navigates away mid-poll.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   async function runLint() {
     setLoading(true);
@@ -73,14 +84,19 @@ export function SecurityLinterPanel({ projectId }: Props) {
     setCritiqueLoading(true);
     setCritique(null);
     try {
-      const result = await critiqueBlueprint(projectId);
+      const { job_id } = await critiqueBlueprint(projectId);
+      const result = await pollAiJob<{ critique: string; model: string }>(job_id, {
+        isCancelled: () => !mountedRef.current,
+      });
+      if (!mountedRef.current) return;
       setCritique(result.critique);
     } catch (e) {
+      if (!mountedRef.current) return;
       toast.error("AI critique unavailable", {
         description: e instanceof Error ? e.message : "Unknown error",
       });
     } finally {
-      setCritiqueLoading(false);
+      if (mountedRef.current) setCritiqueLoading(false);
     }
   }
 

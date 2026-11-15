@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { isAbortError } from "@/lib/api-client";
+import { isAbortError, pollAiJob } from "@/lib/api-client";
 import { askMentor } from "@/lib/mentor-request";
 import { MentorWaiting } from "@/components/shared/MentorWaiting";
 import type { PhaseId } from "@/lib/phases";
@@ -22,6 +22,11 @@ export type GateResult = {
   reason: string;
   missing: string[];
   ai_feedback: string | null;
+  // Present only for gates where ai_feedback is purely decorative
+  // (doesn't affect `passed`) and wasn't worth waiting for — the rest
+  // of this result is already final; poll for this separately to
+  // fill in ai_feedback once it's ready.
+  ai_feedback_job_id?: string | null;
 };
 
 interface Props {
@@ -65,7 +70,14 @@ export function AIMentorPanel({
   // Cancel button + navigating away both abort the request, so a hung mentor call
   // can't sit on one of the browser's few connections and stall the rest of the app.
   const abortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => abortRef.current?.abort(), []);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
   function cancel() {
     abortRef.current?.abort();
   }
@@ -82,6 +94,25 @@ export function AIMentorPanel({
       );
       setResult(res);
       onResult?.(res);
+
+      // Some gates return the (already-final) result immediately but
+      // defer a purely decorative AI tip — fill it in quietly once
+      // ready, without blocking or re-triggering the loading state.
+      if (res.ai_feedback_job_id) {
+        pollAiJob<{ tip: string | null }>(res.ai_feedback_job_id, {
+          isCancelled: () => !mountedRef.current,
+        })
+          .then((tipResult) => {
+            if (!mountedRef.current || !tipResult.tip) return;
+            setResult((prev) =>
+              prev ? { ...prev, ai_feedback: tipResult.tip } : prev
+            );
+          })
+          .catch(() => {
+            // Decorative only — silently drop, same as the tip never
+            // being available in the original synchronous behavior.
+          });
+      }
     } catch (e) {
       if (isAbortError(e)) {
         setError("Cancelled. Ask again whenever you like.");

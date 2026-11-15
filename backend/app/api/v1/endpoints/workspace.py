@@ -15,7 +15,7 @@ Endpoints:
   POST   /projects/{id}/remarks                         add remark
   DELETE /projects/{id}/remarks/{remark_id}             delete remark
 
-  POST   /projects/{id}/artifacts/{kind}/critique       per-field AI critique
+  POST   /projects/{id}/artifacts/{kind}/critique       per-field AI critique (async, job id)
 """
 from datetime import UTC
 from uuid import UUID
@@ -29,8 +29,6 @@ from app.core.tenant_context import TenantContext
 from app.models.artifact import Artifact
 from app.models.remark import (
     KIND_COMMENT,
-    KIND_CRITIQUE,
-    ROLE_AI,
     Remark,
 )
 from app.repositories.artifact import ArtifactRepository
@@ -41,7 +39,7 @@ from app.schemas.remark import (
     RemarkCreate,
     RemarkRead,
 )
-from app.services.ai_service import get_ai_service
+from app.workers.ai_tasks import critique_field_task
 
 router = APIRouter()
 
@@ -318,8 +316,7 @@ async def delete_remark(
 
 @router.post(
     "/{project_id}/artifacts/{kind}/critique",
-    response_model=RemarkRead,
-    status_code=status.HTTP_201_CREATED,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 async def critique_field(
     project_id: UUID,
@@ -331,7 +328,12 @@ async def critique_field(
     """
     Ask the AI Mentor to critique a single field.
 
-    The critique is stored as a Remark with author_role="ai".
+    The AI call can take anywhere from a few seconds to ~2 minutes
+    depending on model/hardware, so this doesn't wait for it: the
+    critique runs in a background worker and is persisted as a Remark
+    once done. Returns a job id immediately — poll
+    GET /ai/jobs/{job_id} for the result, which is a RemarkRead-shaped
+    dict once the job's status is "done".
     """
     await load_project_or_404(project_id, ctx, db)
     artifact = await _load_artifact_or_404(project_id, kind, ctx, db)
@@ -346,34 +348,15 @@ async def critique_field(
             detail=f"Unknown field '{field_path}' for {kind}",
         )
 
-    ai = get_ai_service()
-    critique = await ai.critique_field(
-        field_name=field_path,
+    task = critique_field_task.delay(
+        tenant_id=str(ctx.tenant_id),
+        project_id=str(project_id),
+        artifact_id=str(artifact.id),
+        field_path=field_path,
         field_prompt=field_prompt,
         field_value=field_value,
     )
-
-    body = critique.get("body") or "No critique returned."
-    severity = critique.get("severity", "info")
-
-    remark = Remark(
-        tenant_id=ctx.tenant_id,
-        project_id=project_id,
-        artifact_id=artifact.id,
-        author_id=None,
-        field_path=field_path,
-        body=body,
-        author_role=ROLE_AI,
-        kind=KIND_CRITIQUE,
-    )
-    # Store severity inside the body prefix for now (no separate column).
-    # If this becomes load-bearing, add a `metadata` JSONB column later.
-    if severity != "info":
-        remark.body = f"[{severity}] {body}"
-
-    db.add(remark)
-    await db.flush()
-    return remark
+    return {"job_id": task.id, "status": "pending"}
 
 @router.get(
     "/{project_id}/artifacts/{kind}/versions",

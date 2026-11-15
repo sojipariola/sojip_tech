@@ -197,13 +197,53 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 # ─── Override get_db / get_tenant_db ─────────────────────
+class _SharedTestSession:
+    """
+    Stands in for a Celery task's own DB session during tests (see
+    app.core.database.get_task_session_factory).
+
+    In production a task always gets a genuinely separate connection
+    and really commits. In tests, Celery's eager mode runs the task
+    synchronously inside the same request that enqueued it — reusing
+    the SAME rolled-back `db_session` lets the task see whatever that
+    request already flushed (e.g. the artifact `_fill_canvas` just
+    wrote), which a real second connection never could.
+
+    Two adjustments for sharing it this way:
+      * commit() becomes flush(): an actual commit would end the
+        shared transaction early, breaking the outer test's
+        rollback-based cleanup for anything that runs after.
+      * Exiting the `async with` block does NOT close the real
+        session — the `db_session` fixture closes it at teardown.
+    Everything else (add, refresh, execute, ...) passes straight
+    through to the real session.
+    """
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc_info):
+        return False
+
+    async def commit(self):
+        await self._session.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._session, name)
+
+
 @pytest_asyncio.fixture
 async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     """
     An httpx AsyncClient pointed at the FastAPI app.
 
     Overrides the app's `get_db` to use our rolled-back session so
-    changes made during a test vanish at teardown.
+    changes made during a test vanish at teardown. Also points any
+    Celery task's own session (see get_task_session_factory) at that
+    same session, for the same reason.
     """
     from app.api.v1.dependencies.tenant import get_tenant_db
     from app.core.database import get_db
@@ -219,9 +259,13 @@ async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides[get_db] = _override_get_db
     app.dependency_overrides[get_tenant_db] = _override_get_tenant_db
 
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        yield ac
+    with patch(
+        "app.core.database.get_task_session_factory",
+        return_value=lambda: _SharedTestSession(db_session),
+    ):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
 
     app.dependency_overrides.clear()
 

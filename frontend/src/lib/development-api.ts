@@ -13,7 +13,7 @@ export type CommitReview = {
 };
 
 export function reviewCommit(projectId: string, sha: string) {
-  return apiFetch<CommitReview>(
+  return apiFetch<{ job_id: string; status: string }>(
     `/projects/${projectId}/development/review-commit`,
     { method: "POST", body: { sha } }
   );

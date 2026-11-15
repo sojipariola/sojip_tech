@@ -12,6 +12,7 @@ Demo credentials (all use password "password123"):
 """
 
 import asyncio
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -615,6 +616,11 @@ async def seed() -> None:
                 body=spec["body"],
                 links=spec["links"],
                 is_published=True,
+                # Published alone doesn't make a note visible: it must also be
+                # SENT (recipient_user_ids stays None = the whole class). Without
+                # this a freshly seeded database has seven phase notes that no
+                # student or teacher can see.
+                sent_at=datetime.now(UTC),
             ))
         await db.flush()
 

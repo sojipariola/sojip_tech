@@ -25,16 +25,23 @@ export class ApiError extends Error {
   code?: string;
   /** Where someone who is blocked can get help (the server's SUPPORT_EMAIL), if configured. */
   supportEmail?: string | null;
+  /**
+   * The server's `detail` when it was a structured object rather than a
+   * sentence (e.g. a gate refusal listing what's missing). `detail`
+   * itself is unchanged; this only adds a typed way to reach the object.
+   */
+  body?: Record<string, unknown>;
   constructor(
     status: number,
     detail: string,
-    extra: { code?: string; supportEmail?: string | null } = {}
+    extra: { code?: string; supportEmail?: string | null; body?: Record<string, unknown> } = {}
   ) {
     super(detail);
     this.status = status;
     this.detail = detail;
     this.code = extra.code;
     this.supportEmail = extra.supportEmail;
+    this.body = extra.body;
   }
 }
 
@@ -98,9 +105,11 @@ async function throwForFailedResponse(response: Response, fallback: string): Pro
   let detail = fallback;
   let code: string | undefined;
   let supportEmail: string | null = null;
+  let body: Record<string, unknown> | undefined;
   try {
     const data = await response.json();
     detail = data.detail || detail;
+    if (data.detail && typeof data.detail === "object") body = data.detail;
     code = data.code;
     supportEmail = data.support_email ?? null;
   } catch {
@@ -118,7 +127,7 @@ async function throwForFailedResponse(response: Response, fallback: string): Pro
     clearToken();
     redirectUnlessOn(["/login", "/account-blocked"], `/account-blocked?reason=${code}`);
   }
-  throw new ApiError(response.status, detail, { code, supportEmail });
+  throw new ApiError(response.status, detail, { code, supportEmail, body });
 }
 
 /**
@@ -283,4 +292,62 @@ export async function apiUpload<T = unknown>(
   if (!response.ok) await throwForFailedResponse(response, `Upload failed (${response.status})`);
 
   return response.json();
+}
+
+// ─── Background AI jobs ──────────────────────────────────
+// Some AI-backed endpoints (see e.g. lib/workspace-api.ts's critiqueField)
+// can take up to ~2 minutes to answer, so they don't block the HTTP
+// request at all — they return a job id immediately, and the actual
+// work happens in a background worker. Poll it here.
+
+export type AiJobStatus<T> =
+  | { status: "pending" }
+  | { status: "done"; result: T }
+  | { status: "error"; detail: string };
+
+export function getAiJobStatus<T = unknown>(jobId: string) {
+  return apiFetch<AiJobStatus<T>>(`/ai/jobs/${jobId}`);
+}
+
+/**
+ * Poll a background AI job until it's done, errors, or times out.
+ *
+ * Pass `isCancelled` (e.g. `() => !mountedRef.current`) so a caller
+ * that navigated away or unmounted stops polling and never applies a
+ * stale result — this throws rather than resolving silently, so
+ * callers should let a cancellation just end the attempt quietly.
+ */
+export async function pollAiJob<T>(
+  jobId: string,
+  options: {
+    intervalMs?: number;
+    timeoutMs?: number;
+    isCancelled?: () => boolean;
+  } = {}
+): Promise<T> {
+  const intervalMs = options.intervalMs ?? 2000;
+  // A bit above the backend's own AI_TIMEOUT_SECONDS default (120s) so
+  // a real (slow but successful) response isn't cut off by the poll
+  // loop's own ceiling.
+  const timeoutMs = options.timeoutMs ?? 150_000;
+  const start = Date.now();
+
+  while (true) {
+    if (options.isCancelled?.()) {
+      throw new Error("cancelled");
+    }
+
+    const poll = await getAiJobStatus<T>(jobId);
+    if (poll.status === "done") return poll.result;
+    if (poll.status === "error") throw new ApiError(0, poll.detail);
+
+    if (Date.now() - start > timeoutMs) {
+      throw new ApiError(
+        0,
+        "The AI mentor is taking longer than expected. Please try again in a moment."
+      );
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
 }

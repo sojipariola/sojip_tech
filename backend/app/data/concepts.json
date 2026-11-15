@@ -1,0 +1,2822 @@
+[
+  {
+    "slug": "js-basics",
+    "title": "JavaScript Basics",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "The foundation for every track below",
+    "overview": "JavaScript is the only programming language that runs natively in every web browser, and \u2014 via Node.js \u2014 on servers too. Before touching any framework or library, students need to be fluent in the core language: variables, functions, the DOM, asynchronous code, and the array/object methods that modern JS code leans on constantly.",
+    "prerequisites": [
+      "Basic computer literacy",
+      "HTML & CSS fundamentals (tags, selectors, the box model)"
+    ],
+    "objectives": [
+      "Declare and use variables correctly (let/const vs. the legacy var)",
+      "Write and call functions, including arrow functions and default parameters",
+      "Manipulate the DOM: select elements, change content/attributes, handle events",
+      "Explain how the event loop makes JavaScript asynchronous, and use Promises and async/await",
+      "Use the core array methods (map, filter, reduce, forEach) to transform data"
+    ],
+    "concepts": [
+      "Variables & scope: let, const, var, block vs. function scope",
+      "Data types: primitives vs. objects/arrays, truthy/falsy values",
+      "Functions: declarations, expressions, arrow functions, closures",
+      "The DOM: querySelector, event listeners, event bubbling",
+      "Array & object methods: map/filter/reduce, destructuring, spread/rest",
+      "Asynchronous JS: callbacks then Promises then async/await, fetch()",
+      "ES Modules: import/export, and how a module script differs from a plain script"
+    ],
+    "sessions": [
+      {
+        "title": "Syntax, variables, data types, operators \u2014 live-code in the browser console",
+        "note": "A variable is a named reference to a value stored in memory. Modern JavaScript prefers let (reassignable) and const (fixed reference) over the older var, because var is function-scoped and quietly leaks outside the block it's declared in, while let/const are block-scoped -- confined to the nearest { }. Data types split into primitives (numbers, strings, booleans, null, undefined) which are copied by value, and objects/arrays, which are copied by reference. 'Truthy' and 'falsy' describe how JavaScript coerces a value to true/false in an if check -- only 0, '', null, undefined, NaN, and false are falsy; everything else, including '0' and [], is truthy."
+      },
+      {
+        "title": "Functions and scope, including a 'why does this closure return the same value' demo",
+        "note": "A function is a reusable block of code; JavaScript has three ways to write one -- function declarations, function expressions, and arrow functions (() => {}) -- which mostly differ in how they handle 'this' and whether they're hoisted. Scope is the set of variables a piece of code can see: each function creates its own scope, and a closure is a function that 'remembers' variables from the scope it was created in, even after that outer function has returned -- which is why a counter function can keep incrementing its own private value across calls."
+      },
+      {
+        "title": "DOM selection and manipulation \u2014 build a small interactive page",
+        "note": "The DOM (Document Object Model) is the browser's live, in-memory tree representation of the HTML page; document.querySelector and querySelectorAll find elements in that tree using CSS-selector syntax. An event listener is a function registered to run when something happens (a click, a keypress); event bubbling means an event fires first on the element it happened to, then 'bubbles up' through each ancestor, which is why a single listener on a parent can catch clicks from many children (event delegation)."
+      },
+      {
+        "title": "Events (click, submit, keyup) and a simple form validator",
+        "note": "Handling user input means listening for events like click, submit, and keyup, then reading values off the triggering element (e.g., an input's .value). A form validator checks that input matches expected rules -- required fields present, an email pattern matched -- before allowing a submit event to proceed, typically by calling event.preventDefault() to stop the browser's default page-reload behavior and show an inline error message instead."
+      },
+      {
+        "title": "Array/object methods on a sample dataset (e.g. a list of students)",
+        "note": "Array methods like map (transform each item into a new array), filter (keep only items matching a test), reduce (fold an array down to a single value), and forEach (just run code per item, no return) are the idiomatic replacement for hand-written for loops in modern JS. Destructuring lets you unpack values from arrays/objects into named variables in one line, and the spread operator (...) copies items out of an array or object, which is how you build a new array/object without mutating the original."
+      },
+      {
+        "title": "Introduce Promises/async-await with a public API via fetch()",
+        "note": "A callback is a function passed into another function to run later; deeply nested callbacks ('callback hell') were the original way to sequence asynchronous work. A Promise is an object representing a value that will exist eventually, with three states -- pending, fulfilled, rejected -- and async/await is syntax that lets you write asynchronous Promise-based code that reads top-to-bottom like synchronous code. fetch() returns a Promise for an HTTP response, which is why it's almost always used with await inside an async function."
+      }
+    ],
+    "resources": [
+      {
+        "label": "MDN JavaScript Guide",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"
+      },
+      {
+        "label": "javascript.info",
+        "url": "https://javascript.info"
+      },
+      {
+        "label": "MDN: Asynchronous JavaScript",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Asynchronous"
+      }
+    ]
+  },
+  {
+    "slug": "js-react",
+    "title": "JavaScript + React",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "Frontend UI Development",
+    "overview": "React turns UI into a function of state: you describe what the interface should look like for any given state, and React handles updating the actual DOM efficiently. It's the most widely used frontend library in the industry, and the mental model (components, props, state) recurs in Vue and in the mobile work later in this track.",
+    "prerequisites": [
+      "JavaScript Basics (especially arrow functions, destructuring, array methods)",
+      "Basic HTML/CSS"
+    ],
+    "objectives": [
+      "Explain the component model: composition over inheritance, unidirectional data flow",
+      "Build functional components and pass data via props",
+      "Manage local state with useState and side effects with useEffect",
+      "Handle lists and forms (controlled inputs) idiomatically",
+      "Debug using React DevTools and understand why a component re-rendered"
+    ],
+    "concepts": [
+      "JSX: what it compiles to, and why it isn't a template language",
+      "Components & props: composition, prop drilling, and why it becomes a problem",
+      "State: useState, and the 'state updates are asynchronous/batched' gotcha",
+      "Effects: useEffect, dependency arrays, cleanup functions",
+      "Lists & keys: why React needs a stable key, and what breaks without one",
+      "Conditional rendering patterns",
+      "Lifting state up vs. introducing Context"
+    ],
+    "sessions": [
+      {
+        "title": "JSX and your first component; props as function arguments",
+        "note": "JSX is syntactic sugar that compiles down to React.createElement() calls -- it looks like HTML but is actually JavaScript, which is why you can embed {expressions} directly inside it. A component is just a JavaScript function that returns JSX; props are the read-only arguments passed into that function from its parent, letting a parent configure how a child renders."
+      },
+      {
+        "title": "useState \u2014 build a counter, then a toggle, then a simple form",
+        "note": "useState returns a pair -- the current value and a setter function -- and calling the setter schedules a re-render with the new value; React batches these updates, so reading the state variable immediately after calling its setter still shows the old value. Building a counter, a toggle, and a form all exercise the same pattern: state lives in the component, and a UI event calls the setter to change it."
+      },
+      {
+        "title": "Rendering lists, keys, and conditional UI",
+        "note": "Rendering a list means calling .map() over an array of data and returning one JSX element per item; each element needs a key prop -- a stable, unique identifier -- so React can match old and new list items correctly when the array changes, rather than guessing based on position. Conditional rendering (condition && <X/>, or a ternary) shows or hides JSX based on a boolean, without needing a separate templating language."
+      },
+      {
+        "title": "useEffect \u2014 fetching data on mount, cleanup, the dependency array",
+        "note": "useEffect runs a function after React commits changes to the DOM -- the right place for side effects like fetching data, subscribing to something, or manually touching the DOM. Its dependency array controls when it re-runs: an empty array means 'once, on mount'; omitting it means 'after every render'; and returning a function from inside the effect defines cleanup, which runs before the next effect and when the component unmounts -- critical for cancelling subscriptions or intervals."
+      },
+      {
+        "title": "Lifting state up between sibling components; intro to Context",
+        "note": "Lifting state up means moving a piece of state from a child component to their shared parent, so both children can read and update it via props -- the standard fix when two sibling components need to stay in sync. Context is an escape hatch for values needed by many components at different nesting depths (like a theme or logged-in user) without manually threading props through every layer in between."
+      },
+      {
+        "title": "Project session + code review",
+        "note": "This session is project time: applying state, effects, lists, and lifting state up together in one small app, with a code review focused on where state lives and why."
+      }
+    ],
+    "resources": [
+      {
+        "label": "React docs (react.dev)",
+        "url": "https://react.dev"
+      },
+      {
+        "label": "React Developer Tools",
+        "url": "https://react.dev/learn/react-developer-tools"
+      },
+      {
+        "label": "React: Writing Markup with JSX",
+        "url": "https://react.dev/learn/writing-markup-with-jsx"
+      }
+    ]
+  },
+  {
+    "slug": "js-vue",
+    "title": "JavaScript + Vue.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "Progressive Web Apps",
+    "overview": "Vue is designed to be adopted incrementally: you can sprinkle it into a single page, or use it to build a full single-page application with the same core concepts. Its template syntax stays close to HTML, which often makes it the gentlest on-ramp from vanilla JS into 'framework thinking'.",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Basic HTML/CSS"
+    ],
+    "objectives": [
+      "Explain Vue's reactivity system at a conceptual level (why changing data updates the template)",
+      "Build components with the Composition API (ref/reactive, computed, watch)",
+      "Use v-bind, v-on, v-if/v-for, and v-model idiomatically",
+      "Pass data with props and communicate upward with emitted events",
+      "Structure a small multi-component app with Vue Router"
+    ],
+    "concepts": [
+      "Template syntax: interpolation, directives (v-if, v-for, v-bind, v-on)",
+      "Reactivity: ref vs. reactive, and why Vue can track dependencies automatically",
+      "Computed properties vs. methods vs. watchers \u2014 when to use which",
+      "Component communication: props down, emits up",
+      "v-model and two-way binding on form inputs",
+      "Single File Components (.vue files): template/script/style in one file",
+      "Vue Router basics for multi-page SPAs"
+    ],
+    "sessions": [
+      {
+        "title": "Templates, interpolation, v-bind/v-on \u2014 a static page made dynamic",
+        "note": "Vue's templates look like enhanced HTML: {{ }} interpolates a value into text, v-bind (or the : shorthand) binds an attribute to a JS expression, and v-on (or @) attaches an event handler -- all declarative, meaning you describe the desired end state rather than writing DOM-manipulation code by hand."
+      },
+      {
+        "title": "Reactivity \u2014 ref, reactive, computed; build a live-updating cart total",
+        "note": "Vue's reactivity system tracks which parts of your template depend on which reactive values, so updating a ref or reactive object automatically re-renders only what actually changed. ref() wraps a single value and requires .value to read/write it outside the template; reactive() wraps an object and lets you access its properties directly. A computed property caches its result and only recalculates when a dependency changes, unlike a plain method, which reruns every time it's called."
+      },
+      {
+        "title": "v-for/v-if with keys; v-model on a form",
+        "note": "v-for loops over an array in the template and, like React, needs a :key to track items correctly across re-renders. v-model is Vue's two-way-binding shorthand for form inputs -- it's really :value plus an @input listener bundled together, so typing in a box updates the underlying reactive variable automatically."
+      },
+      {
+        "title": "Components, props down, emits up",
+        "note": "A component in Vue receives data from its parent via props (read-only, declared explicitly) and communicates back up by calling emit('eventName', payload), which the parent listens for with @eventName. This one-directional flow -- props down, events up -- keeps data changes traceable to a single place."
+      },
+      {
+        "title": "Vue Router \u2014 multiple views, navigation, route params",
+        "note": "Vue Router maps URL paths to components, letting a single-page app feel like it has multiple 'pages' without a full reload; dynamic segments in a route path (like /recipes/:id) become accessible as route params inside the matched component."
+      },
+      {
+        "title": "Project + review",
+        "note": "Project and review time: building the recipe box exercises reactivity, list rendering with keys, two-way binding, component communication, and routing all together."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Vue.js Guide",
+        "url": "https://vuejs.org/guide/introduction.html"
+      },
+      {
+        "label": "Vue Router",
+        "url": "https://router.vuejs.org"
+      },
+      {
+        "label": "Vue School (free tutorials)",
+        "url": "https://vueschool.io"
+      }
+    ]
+  },
+  {
+    "slug": "js-angular",
+    "title": "JavaScript + Angular",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "Enterprise Web Applications",
+    "overview": "Angular is a full, opinionated platform (not just a UI library): routing, forms, HTTP, dependency injection, and TypeScript come built in. That structure is exactly why large organizations pick it for big, long-lived applications with many contributors \u2014 there's one 'Angular way' to do most things.",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Comfort with TypeScript basics (types, interfaces) \u2014 worth a short primer before this unit"
+    ],
+    "objectives": [
+      "Explain Angular's architecture: modules/standalone components, services, dependency injection",
+      "Build components with templates, data binding, and structural directives",
+      "Use Angular's reactive forms for validated user input",
+      "Fetch data with HttpClient and RxJS Observables at a basic level",
+      "Navigate between views using the Angular Router"
+    ],
+    "concepts": [
+      "Components & templates: interpolation, property/event binding, *ngIf/*ngFor",
+      "Dependency Injection: services, providedIn: 'root', constructor injection",
+      "Modules: NgModules vs. the newer standalone components",
+      "Forms: template-driven vs. reactive forms, FormGroup/FormControl, validators",
+      "HttpClient & RxJS basics: Observables, subscribe(), the async pipe",
+      "Routing: RouterModule, route params, route guards (conceptually)",
+      "TypeScript in Angular: interfaces for models, strict typing on inputs/outputs"
+    ],
+    "sessions": [
+      {
+        "title": "Angular CLI, project structure, your first component and data binding",
+        "note": "Angular's CLI scaffolds a full project structure and generates components/services with consistent boilerplate. A component pairs a TypeScript class with an HTML template; interpolation ({{ }}) and property/event binding ([prop], (event)) connect the class's data and methods to that template, similar in spirit to Vue's bindings but with TypeScript types enforced throughout."
+      },
+      {
+        "title": "*ngIf/*ngFor, and passing data with @Input/@Output",
+        "note": "*ngIf conditionally includes/excludes a chunk of template based on an expression, and *ngFor repeats a template block once per item in an array (with trackBy playing the same role as React's key). @Input() marks a property a parent can set on a child component; @Output() (paired with an EventEmitter) lets a child emit custom events a parent can listen to -- Angular's version of props-down/events-up."
+      },
+      {
+        "title": "Services and dependency injection \u2014 a shared data service",
+        "note": "A service is a plain class that holds logic or data meant to be shared; Angular's Dependency Injection (DI) system automatically constructs and hands a service instance to any component or other service that asks for it in its constructor, rather than each consumer manually instantiating one. providedIn: 'root' registers a service as a single, app-wide shared instance (a singleton)."
+      },
+      {
+        "title": "Reactive forms with validation",
+        "note": "Reactive forms model a form's state explicitly in TypeScript as a tree of FormControl/FormGroup objects, with validators (like Validators.required) attached directly to each control -- giving you programmatic access to a field's value and validity, as opposed to template-driven forms, which infer the form's shape from the template markup instead."
+      },
+      {
+        "title": "HttpClient + RxJS + the async pipe, fetching from a real API",
+        "note": "An Observable (from RxJS) represents a stream of values over time, not just one value; HttpClient returns an Observable for each request, and calling .subscribe() starts listening to it. The async pipe in a template subscribes automatically and unsubscribes when the component is destroyed, avoiding a common source of memory leaks from manual subscriptions."
+      },
+      {
+        "title": "Routing between two or three views",
+        "note": "The Angular Router maps URL paths to components exactly like Vue Router, with route parameters and (conceptually) route guards that can block navigation until some condition -- like being logged in -- is met."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Angular docs",
+        "url": "https://angular.dev"
+      },
+      {
+        "label": "RxJS docs",
+        "url": "https://rxjs.dev"
+      },
+      {
+        "label": "Angular CLI reference",
+        "url": "https://angular.dev/tools/cli"
+      }
+    ]
+  },
+  {
+    "slug": "js-node",
+    "title": "JavaScript + Node.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "Backend / Server-Side Development",
+    "overview": "Node.js runs JavaScript outside the browser, which means the same language students already know can now read/write files, talk to databases, and serve HTTP responses. It's the gateway from 'frontend developer' to 'full-stack developer' and underpins almost every JS backend framework in this track.",
+    "prerequisites": [
+      "JavaScript Basics (functions, async/await, modules)",
+      "Basic command-line comfort (cd, ls, running a script)"
+    ],
+    "objectives": [
+      "Explain what Node.js is and how it differs from browser JavaScript (no DOM/window, has file system/process access)",
+      "Use npm to initialize a project and manage dependencies",
+      "Read/write files and work with the file system module",
+      "Build a bare HTTP server without a framework, to understand what Express later does for you",
+      "Understand the event loop and why Node is 'single-threaded but non-blocking'"
+    ],
+    "concepts": [
+      "The Node runtime: modules (CommonJS require vs. ES modules import), global objects",
+      "npm & package.json: dependencies vs. devDependencies, semantic versioning basics",
+      "File system module: readFile/writeFile, sync vs. async versions",
+      "Building an HTTP server with the built-in http module",
+      "Environment variables and .env files for configuration/secrets",
+      "The event loop: call stack, callback queue, why blocking code is dangerous",
+      "Error handling in async code (try/catch with async/await)"
+    ],
+    "sessions": [
+      {
+        "title": "Installing Node, npm init, running your first script, require/import",
+        "note": "Node.js embeds Chrome's V8 JavaScript engine outside the browser, plus its own set of built-in modules (fs, http, path, etc.) for things a browser sandbox normally blocks, like reading files or opening network sockets. CommonJS (require/module.exports) is Node's original module system; ES modules (import/export) are the newer, browser-compatible standard, and a project has to opt in via package.json's type field or file extensions."
+      },
+      {
+        "title": "File system operations \u2014 read a CSV/JSON file and log a summary",
+        "note": "package.json records a project's metadata and its dependencies; dependencies are needed to run the app, devDependencies only to build/test it. Semantic versioning (major.minor.patch) signals what kind of change a new package version contains, and npm's version ranges (^1.2.3, ~1.2.3) control how much of that a project auto-accepts on npm install."
+      },
+      {
+        "title": "Build a raw HTTP server that returns different responses per URL",
+        "note": "The fs module's async functions (fs.readFile) take a callback and don't block the rest of the program while waiting on disk I/O; their *Sync counterparts (fs.readFileSync) block everything until the file is fully read -- fine in a one-off script, dangerous inside a server handling multiple requests at once."
+      },
+      {
+        "title": "The event loop \u2014 demo blocking vs. non-blocking code with a visible delay",
+        "note": "Node's event loop is what lets one thread handle many concurrent operations: I/O operations (reading a file, a network request) are handed off to the operating system or a thread pool, and their callbacks are queued to run only once the main thread's call stack is empty. This is why 'single-threaded but non-blocking' isn't a contradiction -- the JS code itself runs on one thread, but I/O waits elsewhere."
+      },
+      {
+        "title": "Environment variables, .env, and why secrets never go in git",
+        "note": "Environment variables (process.env.X) let configuration and secrets (API keys, database URLs) live outside the codebase, typically loaded from a .env file in development via a small library -- and that .env file should always be in .gitignore, since committing secrets to git history is effectively permanent."
+      },
+      {
+        "title": "Project + intro to why frameworks like Express exist",
+        "note": "Project time, plus a preview of why frameworks exist: writing raw route-matching logic (checking req.url and req.method by hand) for more than two or three endpoints quickly gets unwieldy -- exactly the problem Express solves next."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Node.js docs",
+        "url": "https://nodejs.org/en/docs"
+      },
+      {
+        "label": "Node.js: the event loop",
+        "url": "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick"
+      },
+      {
+        "label": "npm docs",
+        "url": "https://docs.npmjs.com"
+      }
+    ]
+  },
+  {
+    "slug": "js-express",
+    "title": "JavaScript + Express.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "Web APIs & Microservices",
+    "overview": "Express is the thin, unopinionated layer on top of Node's http module that most JS backend tutorials actually mean when they say 'backend'. Routes, middleware, and request/response handling are the three ideas that carry directly into virtually every other backend framework students will meet later, in any language.",
+    "prerequisites": [
+      "Node.js unit",
+      "JavaScript Basics"
+    ],
+    "objectives": [
+      "Define routes for different HTTP methods and URL patterns",
+      "Explain and write middleware, including the role of next()",
+      "Parse JSON request bodies and return JSON responses with correct status codes",
+      "Structure a small API with routers, separated from a single giant file",
+      "Handle errors centrally with error-handling middleware"
+    ],
+    "concepts": [
+      "Routing: app.get/post/put/delete, route parameters, query strings",
+      "Middleware: the request-to-response pipeline, express.json()",
+      "Request & response objects: req.body/req.params/req.query, res.status().json()",
+      "Routers: express.Router() to split routes into modules by resource",
+      "Error handling middleware (4-argument functions) and centralizing error responses",
+      "REST conventions: what each HTTP verb + status code combination should mean",
+      "CORS: why browsers block cross-origin requests and how to allow them"
+    ],
+    "sessions": [
+      {
+        "title": "First Express app, GET routes, route params vs. query strings",
+        "note": "app.get(path, handler) (and .post/.put/.delete) register a handler for a specific HTTP method and URL pattern; a route parameter like /books/:id captures part of the URL into req.params.id, while a query string (?sort=asc) is parsed into req.query."
+      },
+      {
+        "title": "Middleware \u2014 logging middleware, then express.json()",
+        "note": "Middleware is a function with the signature (req, res, next) that runs in the middle of the request/response cycle -- it can inspect or modify the request, end the response early, or call next() to pass control to the next middleware/route. express.json() is built-in middleware that parses a JSON request body into req.body; without it, req.body is undefined."
+      },
+      {
+        "title": "Full CRUD for one resource (in-memory array as a stand-in for a database)",
+        "note": "A resource's full CRUD (Create, Read, Update, Delete) maps naturally onto HTTP verbs: POST creates, GET reads, PUT/PATCH updates, DELETE removes. Correct status codes communicate the outcome precisely -- 200 for a normal success, 201 for a successful creation, 400 for bad client input, 404 for a missing resource, 500 for a server-side failure."
+      },
+      {
+        "title": "Splitting routes into a Router, project structure",
+        "note": "express.Router() creates a mini, mountable Express app -- a way to group related routes (e.g., everything under /books) into their own file/module, which is then attached to the main app with app.use('/books', booksRouter), keeping a growing project organized by resource."
+      },
+      {
+        "title": "Error handling middleware and consistent error response shape",
+        "note": "An error-handling middleware function takes four arguments (err, req, res, next) instead of three -- that extra parameter is how Express recognizes it as an error handler. Placing one at the end of the middleware chain gives every route a single, consistent place to format error responses instead of repeating try/catch boilerplate in every handler."
+      },
+      {
+        "title": "CORS + connecting a real frontend (from the React/Vue units) to this API",
+        "note": "CORS (Cross-Origin Resource Sharing) is a browser security rule that blocks a webpage from one origin (domain+port) from reading responses from a different origin unless the server explicitly allows it via response headers; a CORS middleware package adds those headers automatically, which is why a frontend on localhost:3000 can now successfully call an API on localhost:5000."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Express docs",
+        "url": "https://expressjs.com"
+      },
+      {
+        "label": "MDN: HTTP response status codes",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"
+      },
+      {
+        "label": "MDN: CORS",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS"
+      }
+    ]
+  },
+  {
+    "slug": "js-nextjs",
+    "title": "JavaScript + Next.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "Full-Stack React Framework (SSR/SSG)",
+    "overview": "Next.js extends React with routing, server-side rendering, static generation, and API routes built in \u2014 the pieces a team would otherwise have to assemble by hand. It's the natural 'graduation' unit after React and Express, showing students why a framework that owns more of the stack can be a net simplification, not just more magic.",
+    "prerequisites": [
+      "React unit",
+      "Node.js basics",
+      "Ideally: some exposure to Express, to appreciate what Next.js does for you"
+    ],
+    "objectives": [
+      "Explain the difference between client-side rendering, SSR, and SSG, and when each is appropriate",
+      "Build file-based routes, including dynamic routes",
+      "Fetch data on the server for a page, and understand why that differs from fetching in useEffect",
+      "Build a simple API route inside a Next.js app",
+      "Discuss where a Next.js app actually runs in production"
+    ],
+    "concepts": [
+      "File-based routing: routing conventions, dynamic segments ([id])",
+      "Rendering strategies: CSR vs. SSR vs. SSG vs. ISR, and the tradeoffs of each",
+      "Data fetching on the server vs. the client, and why SEO/first-load performance improves",
+      "API routes: writing a backend endpoint in the same project as the frontend",
+      "Layouts and shared UI across pages",
+      "Environment variables in Next.js (server-only vs. exposed to the client)",
+      "Where Next.js apps actually run in production (Node server / edge / serverless)"
+    ],
+    "sessions": [
+      {
+        "title": "File-based routing \u2014 static and dynamic routes",
+        "note": "Files and folders under Next's routing convention automatically become routes -- no route-configuration file needed. A dynamic segment ([id]) in a folder/file name captures a URL part, just like Express's :id, and becomes available inside the page as a parameter."
+      },
+      {
+        "title": "Rendering strategies explained with a live 'view page source' comparison to plain React",
+        "note": "Client-side rendering (CSR) ships an empty HTML shell and lets JavaScript build the page in the browser; server-side rendering (SSR) builds the full HTML on the server for every request; static generation (SSG) builds the HTML once at build time and reuses it for every visitor; incremental static regeneration (ISR) is SSG that quietly rebuilds a page in the background after it goes stale. Each trades off freshness against speed and server load."
+      },
+      {
+        "title": "Server-side data fetching for a page",
+        "note": "Fetching data inside a Server Component (or an SSR data function) runs on the server before any HTML reaches the browser, so the initial page already contains the real content -- good for SEO and first paint -- whereas fetching inside useEffect only starts after the blank page has already loaded in the browser, resulting in a visible loading flash."
+      },
+      {
+        "title": "API routes \u2014 build one, call it from the frontend",
+        "note": "An API route is a backend endpoint defined inside the same Next.js project, at a reserved path, that runs only on the server and never ships its code to the browser -- the natural place to keep a secret API key or to proxy a call to a third-party service."
+      },
+      {
+        "title": "Layouts, shared navigation, environment variables",
+        "note": "A layout is a component that wraps multiple pages, rendering shared UI like navigation once instead of duplicating it. Only environment variables explicitly prefixed for client exposure are bundled into the browser; everything else stays server-only, by design."
+      },
+      {
+        "title": "Project + a short discussion of deployment options",
+        "note": "Deployment discussion: a Next.js app with API routes and SSR needs somewhere that can actually run a Node process (or serverless functions) -- not just a static file host -- since parts of it execute per-request rather than being pre-built files."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Next.js docs",
+        "url": "https://nextjs.org/docs"
+      },
+      {
+        "label": "Next.js: Rendering",
+        "url": "https://nextjs.org/docs/app/building-your-application/rendering"
+      },
+      {
+        "label": "Vercel deployment docs",
+        "url": "https://vercel.com/docs"
+      }
+    ]
+  },
+  {
+    "slug": "js-nuxt",
+    "title": "JavaScript + Nuxt.js",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "Full-Stack Vue Framework",
+    "overview": "Nuxt is to Vue what Next.js is to React: file-based routing, server rendering, and a batteries-included project structure on top of the framework students already know. Teaching it right after Vue mirrors the React-to-Next.js progression and reinforces that this is a general pattern, not something unique to one ecosystem.",
+    "prerequisites": [
+      "Vue.js unit",
+      "Node.js basics"
+    ],
+    "objectives": [
+      "Use Nuxt's file-based routing (pages directory) including dynamic routes",
+      "Fetch data on the server using useFetch/useAsyncData",
+      "Explain universal rendering and why the initial HTML arrives pre-rendered",
+      "Build a simple server API route (server/api) inside a Nuxt app",
+      "Use layouts to share navigation/structure across pages"
+    ],
+    "concepts": [
+      "File-based routing in pages/, including dynamic routes",
+      "Universal (server) rendering vs. client-only rendering in Nuxt",
+      "Data fetching composables: useFetch, useAsyncData, and when each runs",
+      "Server routes: writing an API endpoint under server/api",
+      "Layouts and the default layout",
+      "Auto-imports: how Nuxt reduces boilerplate (and why that can also confuse beginners)",
+      "Nuxt config basics: modules, runtime config for secrets"
+    ],
+    "sessions": [
+      {
+        "title": "File-based routing, dynamic routes, comparing to Vue Router from the last unit",
+        "note": "Nuxt automatically turns files under its pages directory into routes, mirroring Next.js's convention; a dynamically named file becomes a route parameter, just like the Vue Router unit's :id, but without writing any router configuration by hand."
+      },
+      {
+        "title": "Universal rendering \u2014 the same 'view source' comparison used in the Next.js unit",
+        "note": "Universal rendering means the first render of a page happens on the server (producing real HTML immediately), and then the same Vue app 'hydrates' in the browser to become interactive -- as opposed to a client-only SPA, which starts as an empty page until JavaScript runs."
+      },
+      {
+        "title": "Data fetching with useFetch on a real page",
+        "note": "useFetch is a composable that fetches data and, during server rendering, runs on the server so the returned data is already baked into the initial HTML; calling a plain fetch inside onMounted only runs in the browser, after the page has already appeared, which is a meaningfully different (and often worse) user experience."
+      },
+      {
+        "title": "Server API routes; calling them from the frontend",
+        "note": "A file under the server/api directory becomes a genuine backend endpoint -- this is Nuxt's equivalent of a Next.js API route, and just as capable as a small Express server, only co-located with the frontend code."
+      },
+      {
+        "title": "Layouts and shared navigation",
+        "note": "A layout wraps pages with shared structure (navigation, footer); Nuxt's auto-import system means components and composables can often be used without an explicit import statement, based on file location conventions -- convenient once understood, confusing until then."
+      },
+      {
+        "title": "Project + a look at nuxt.config for secrets",
+        "note": "Project time, plus a look at runtime config: values meant only for the server (like an API secret) go in the private half of the config object, while values safe to expose to the browser go in the public half."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Nuxt docs",
+        "url": "https://nuxt.com/docs"
+      },
+      {
+        "label": "Nuxt: Data fetching",
+        "url": "https://nuxt.com/docs/getting-started/data-fetching"
+      },
+      {
+        "label": "Nuxt: Server routes",
+        "url": "https://nuxt.com/docs/guide/directory-structure/server"
+      }
+    ]
+  },
+  {
+    "slug": "js-d3",
+    "title": "JavaScript + D3.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "Data Visualization",
+    "overview": "D3 (Data-Driven Documents) doesn't give you chart components \u2014 it gives you a toolkit for binding data directly to DOM elements (usually SVG) and computing scales, axes, and layouts yourself. It's more work than Chart.js for a simple bar chart, but it's what to reach for when the visualization is genuinely custom.",
+    "prerequisites": [
+      "JavaScript Basics (especially array methods)",
+      "Basic SVG concepts (what a rect, circle, path are) help a lot"
+    ],
+    "objectives": [
+      "Explain D3's data-join pattern (enter/update/exit) at a conceptual level",
+      "Use scales to map data values to pixel positions",
+      "Draw axes and a simple bar or line chart bound to real data",
+      "Add basic interactivity (hover tooltips, click handlers) to chart elements",
+      "Explain when D3 is the right tool versus a higher-level charting library"
+    ],
+    "concepts": [
+      "Selections: d3.select/selectAll, method chaining",
+      "The data join: enter(), update, exit() \u2014 and the modern .join() shorthand",
+      "Scales: linear, band, and time scales, and what 'domain' vs. 'range' mean",
+      "Axes: d3.axisBottom/axisLeft and how they read a scale",
+      "SVG basics: coordinate system, rect/circle/path elements",
+      "Transitions: simple animated changes on data update",
+      "Loading data: d3.csv/d3.json and working with the parsed result"
+    ],
+    "sessions": [
+      {
+        "title": "SVG basics and D3 selections \u2014 draw shapes with fixed coordinates first",
+        "note": "SVG (Scalable Vector Graphics) is an XML-based format for drawing shapes with tags like <rect>, <circle>, and <path>, positioned using x/y coordinates where (0,0) is the top-left corner and y increases downward. D3's d3.select/selectAll grab elements much like querySelector, and D3 methods are chainable, letting you set several attributes in one fluent statement."
+      },
+      {
+        "title": "Scales \u2014 map an array of numbers to pixel heights, by hand first, then with d3.scaleLinear",
+        "note": "A scale is a function that maps values from your data's range (the 'domain') to pixel positions (the 'range') -- d3.scaleLinear() for continuous numeric data, d3.scaleBand() for categorical data spaced evenly along an axis, and d3.scaleTime() for dates. The data join binds an array of data to a selection of DOM elements; .enter() handles new data points needing new elements, .exit() handles elements whose data disappeared, and the modern .join() method wraps all three phases (enter/update/exit) into one call."
+      },
+      {
+        "title": "The data join \u2014 build a bar chart bound to an array, add/remove bars when data changes",
+        "note": "Continuing the data join: when the bound array changes (grows, shrinks, reorders), .join() figures out which elements to add, remove, or update, which is what lets a chart animate smoothly between two states instead of being torn down and redrawn from scratch every time."
+      },
+      {
+        "title": "Axes \u2014 add proper x/y axes to the bar chart",
+        "note": "d3.axisBottom(scale) and d3.axisLeft(scale) generate a fully-drawn axis (ticks, labels, line) by reading a scale's domain and range -- you still have to append the result to an SVG <g> element yourself, which is very different from a charting library that draws axes for you automatically."
+      },
+      {
+        "title": "Loading real data (CSV/JSON) and building a line chart with a time scale",
+        "note": "d3.csv()/d3.json() fetch and parse a data file, returning a Promise for the parsed array; a time scale specifically understands JavaScript Date objects as its domain, letting you plot points at accurate positions along a timeline rather than treating dates as arbitrary strings."
+      },
+      {
+        "title": "Interactivity \u2014 tooltips on hover; project time",
+        "note": "A transition smoothly interpolates an element's attributes (position, size, color) from their old values to new ones over a set duration, rather than snapping instantly -- and a tooltip is typically just a positioned <div> shown/hidden and repositioned on mouseenter/mousemove/mouseleave events on a chart element."
+      }
+    ],
+    "resources": [
+      {
+        "label": "D3 official docs",
+        "url": "https://d3js.org"
+      },
+      {
+        "label": "Observable D3 gallery",
+        "url": "https://observablehq.com/@d3/gallery"
+      },
+      {
+        "label": "MDN: SVG tutorial",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorial"
+      }
+    ]
+  },
+  {
+    "slug": "js-threejs",
+    "title": "JavaScript + Three.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "3D Graphics & WebGL",
+    "overview": "Three.js wraps the low-level WebGL API in an approachable scene-graph model: scenes, cameras, meshes, materials, and lights. Students don't need to understand shaders to get a spinning 3D object on screen in their first session, which makes it a rewarding, visual unit.",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Some geometry comfort (x/y/z coordinates, rotation) helps but isn't required"
+    ],
+    "objectives": [
+      "Set up a basic scene: scene, camera, renderer, and the render loop",
+      "Add and transform meshes (position, rotation, scale) made from geometry + material",
+      "Add lighting and understand why materials look flat without it",
+      "Load a 3D model or texture into a scene",
+      "Add basic user interaction (orbit controls, or responding to mouse/click events)"
+    ],
+    "concepts": [
+      "The scene graph: Scene, Camera (perspective vs. orthographic), Renderer",
+      "Meshes: Geometry (shape) + Material (surface appearance) = Mesh",
+      "The render loop: requestAnimationFrame and why the scene must be redrawn continuously",
+      "Lighting: ambient, directional, and point lights, and material types that respond to light",
+      "Transformations: position/rotation/scale, and parent-child object relationships",
+      "Textures and loading external assets (images, model files)",
+      "Camera controls (OrbitControls) for user-driven exploration of the scene"
+    ],
+    "sessions": [
+      {
+        "title": "Scene/camera/renderer boilerplate, add a rotating cube",
+        "note": "A Scene is a container for everything to be rendered; a Camera defines the viewpoint (perspective cameras mimic real depth/perspective, orthographic cameras have no vanishing point, useful for technical/2D-style views); a Renderer draws the scene from the camera's viewpoint onto an actual canvas element -- but only when told to, which is why a render loop calling requestAnimationFrame repeatedly is required to see continuous motion."
+      },
+      {
+        "title": "Geometries and materials \u2014 swap shapes, colors, wireframe vs. solid",
+        "note": "A Mesh is geometry (the shape's vertices -- cube, sphere, custom) combined with a material (how its surface looks -- color, shininess, texture). Swapping the material on the same geometry, or vice versa, demonstrates that the two are independent, composable pieces."
+      },
+      {
+        "title": "Lighting \u2014 same scene, before/after adding lights, compare material types",
+        "note": "Materials like MeshBasicMaterial render a flat, unlit color regardless of any lights in the scene, while MeshStandardMaterial (and similar) actually react to light sources -- which is why adding a light does nothing visible until the material itself is capable of responding to it."
+      },
+      {
+        "title": "Transformations and parent-child grouping (e.g. a simple solar system)",
+        "note": "Every object has its own local position/rotation/scale, but when one object is added as a child of another (parent.add(child)), the child's transform is applied relative to its parent -- so rotating the parent also rotates and repositions every child around the parent's origin, the trick behind orbiting-planet effects."
+      },
+      {
+        "title": "Textures and loading a model",
+        "note": "A texture is an image mapped onto a mesh's surface via UV coordinates baked into the geometry; a loader (like GLTFLoader) asynchronously fetches and parses external 3D model files, which is why loading feels different from creating a simple built-in geometry."
+      },
+      {
+        "title": "OrbitControls + project",
+        "note": "OrbitControls hooks mouse/touch input up to automatically orbiting, panning, and zooming the camera around a target point, without you having to write that interaction logic by hand."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Three.js docs",
+        "url": "https://threejs.org/docs"
+      },
+      {
+        "label": "Three.js examples",
+        "url": "https://threejs.org/examples"
+      },
+      {
+        "label": "Discover three.js (free book)",
+        "url": "https://discoverthreejs.com"
+      }
+    ]
+  },
+  {
+    "slug": "js-chartjs",
+    "title": "JavaScript + Chart.js",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "Simple Charts & Graphs",
+    "overview": "Chart.js is the fast path to a professional-looking bar, line, or pie chart: pass in data and a config object, get a rendered, responsive, animated chart. It's the right first visualization library for most students, and a useful contrast to D3 later ('this was five lines, why would anyone use D3?').",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Comfort working with arrays/objects of data"
+    ],
+    "objectives": [
+      "Create bar, line, and pie charts from a data array",
+      "Configure axes, legends, tooltips, and colors via the options object",
+      "Update a chart's data dynamically in response to user interaction",
+      "Choose an appropriate chart type for a given dataset and question",
+      "Embed a chart inside a small web page or app"
+    ],
+    "concepts": [
+      "The Chart constructor: canvas element, type, data, options",
+      "Datasets: labels, data arrays, per-dataset styling",
+      "Chart types and when each communicates data best (bar vs. line vs. pie vs. scatter)",
+      "The options object: scales, plugins (legend, tooltip), responsive behavior",
+      "Updating charts: mutating chart.data and calling chart.update()",
+      "Choosing a chart type as a communication decision, not just a technical one"
+    ],
+    "sessions": [
+      {
+        "title": "First bar chart from a hardcoded array; tour the config object",
+        "note": "A new Chart(canvasElement, config) call needs a type ('bar', 'line', 'pie', etc.), a data object (labels plus one or more datasets), and an options object controlling everything about how it's drawn and behaves -- this single config object is effectively the whole API surface of the library."
+      },
+      {
+        "title": "Line charts with real (or simulated) time-series data",
+        "note": "Each dataset in the data.datasets array is one series (e.g., one line, or one bar per category) with its own array of numeric values and its own styling (color, line thickness); multiple datasets on one chart let you compare several series at once, like an overlaid line chart of two students' grades."
+      },
+      {
+        "title": "Pie/doughnut charts and when they mislead vs. clarify",
+        "note": "A pie/doughnut chart divides a whole into proportional slices, which works well for a small number of categories that sum to something meaningful, but becomes hard to compare visually once there are more than four or five slices, since human eyes are much better at comparing bar lengths than pie-slice angles."
+      },
+      {
+        "title": "Styling \u2014 colors, legends, tooltips, responsive sizing",
+        "note": "The options object configures axis scales (min/max, whether an axis is logarithmic), the plugins.legend and plugins.tooltip behavior, and responsive/maintainAspectRatio flags that determine whether the chart resizes to fit its container."
+      },
+      {
+        "title": "Dynamic updates \u2014 a button that adds a new data point and re-renders",
+        "note": "Chart.js keeps its own internal copy of your data; mutating the chart.data object directly doesn't repaint anything until you explicitly call chart.update(), which tells the library to re-read the data and redraw (with an animated transition by default)."
+      },
+      {
+        "title": "Project + a short critique session ('is this the right chart for this data?')",
+        "note": "Project and critique time: for each chart drawn, ask whether the chosen type actually makes the intended comparison easy to see, or whether a different chart type would tell the story more clearly."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Chart.js docs",
+        "url": "https://www.chartjs.org/docs/latest"
+      },
+      {
+        "label": "Chart.js samples",
+        "url": "https://www.chartjs.org/docs/latest/samples"
+      },
+      {
+        "label": "From Data to Viz (choosing chart types)",
+        "url": "https://www.data-to-viz.com"
+      }
+    ]
+  },
+  {
+    "slug": "js-tensorflowjs",
+    "title": "JavaScript + TensorFlow.js",
+    "language": "JavaScript",
+    "category": "Data Science",
+    "tagline": "Machine Learning in the Browser",
+    "overview": "TensorFlow.js runs machine learning models directly in the browser (or in Node), including pretrained models students can use in minutes and lightweight training in-browser. It's an approachable, visual way to introduce ML concepts to students who already know JavaScript, without a Python detour.",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Helpful but not required: the Python ML units later in this track, for comparison"
+    ],
+    "objectives": [
+      "Load and run a pretrained model (e.g. image classification or pose detection) in the browser",
+      "Explain, at a high level, what a tensor is and why ML libraries represent data that way",
+      "Make a simple prediction from user input (e.g. webcam image)",
+      "Understand the difference between using a pretrained model and training one from scratch",
+      "Discuss the performance/privacy tradeoffs of running ML in-browser vs. on a server"
+    ],
+    "concepts": [
+      "Tensors: shape, dtype, and why data is represented as multi-dimensional arrays",
+      "Pretrained models: loading a hosted model, e.g. an image classifier",
+      "Inference: passing input (e.g. an image from video/canvas) and reading predictions",
+      "A minimal look at training: what a simple in-browser model-fitting example looks like",
+      "Why 'in the browser' matters: no server round-trip, but device compute limits and download size",
+      "Basic model output interpretation: probabilities/labels, not 'the computer decided'"
+    ],
+    "sessions": [
+      {
+        "title": "Load a pretrained image classifier and classify a static image",
+        "note": "A tensor is a multi-dimensional array with a defined shape (its dimensions, e.g., [1, 224, 224, 3] for one 224x224 RGB image) and dtype (the data type of its numbers); models expect input tensors of an exact shape, which is why a raw image first has to be resized and reshaped to match what the model was trained on."
+      },
+      {
+        "title": "Same, but live from the webcam feed",
+        "note": "A pretrained model (like MobileNet) has already learned its weights from a large training dataset and can be loaded directly from a hosted URL -- model.classify(imageElement) or similar returns predictions without you training anything yourself."
+      },
+      {
+        "title": "What's inside a tensor \u2014 shape, a few tensor operations, visualized",
+        "note": "The same classification code can run against a live <video> element sourced from navigator.mediaDevices.getUserMedia(), repeatedly classifying each frame -- which is more resource-intensive than a single static image, so frame rate and model size become practical concerns."
+      },
+      {
+        "title": "A simple from-scratch training example (e.g. fitting a line to points)",
+        "note": "Tensor operations (add, multiply, reshape) work element-wise or according to broadcasting rules, exactly like NumPy arrays in the Python units -- visualizing a small tensor's actual numbers helps demystify what 'the model' is really doing underneath."
+      },
+      {
+        "title": "Discuss tradeoffs \u2014 in-browser vs. server-side ML, privacy angle",
+        "note": "A from-scratch training example -- fitting a straight line to a handful of points -- makes visible the actual training loop (define a simple model, choose a loss function, run gradient descent) that a pretrained model already went through, at a much smaller scale."
+      },
+      {
+        "title": "Project + short critique of a real product feature using this tech",
+        "note": "In-browser inference means image data never leaves the user's device, which is a real privacy advantage, though it must be weighed against download size (megabytes) and the compute limits of an average phone or laptop compared to a dedicated server."
+      }
+    ],
+    "resources": [
+      {
+        "label": "TensorFlow.js docs",
+        "url": "https://www.tensorflow.org/js"
+      },
+      {
+        "label": "TensorFlow.js pretrained models",
+        "url": "https://www.tensorflow.org/js/models"
+      },
+      {
+        "label": "TensorFlow.js demos",
+        "url": "https://www.tensorflow.org/js/demos"
+      }
+    ]
+  },
+  {
+    "slug": "js-socketio",
+    "title": "JavaScript + Socket.IO",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "Real-Time Web Sockets",
+    "overview": "HTTP is request/response; Socket.IO gives both server and client a persistent, two-way connection, so either side can push data the instant something happens \u2014 a chat message, a live cursor, a game move. It's the first unit where 'the server can talk first' becomes a real, hands-on idea rather than an abstract one.",
+    "prerequisites": [
+      "Node.js unit",
+      "Express unit (Socket.IO is usually attached to an existing HTTP server)"
+    ],
+    "objectives": [
+      "Explain how WebSockets differ from a normal HTTP request (persistent, bidirectional)",
+      "Set up a Socket.IO server and connect a client to it",
+      "Emit and listen for custom events on both server and client",
+      "Broadcast a message to all connected clients, and to all-but-the-sender",
+      "Use rooms to scope events to a subset of connected clients"
+    ],
+    "concepts": [
+      "Connection lifecycle: connect/disconnect events, the underlying handshake (briefly)",
+      "Custom events: emit/on, and passing structured data as the payload",
+      "Broadcasting: io.emit vs. socket.broadcast.emit vs. socket.emit",
+      "Rooms: joining a room, scoping a broadcast to a room",
+      "Client-side Socket.IO: connecting from a browser, the same emit/on pattern",
+      "Where state lives: the server as source of truth for anything shared across clients"
+    ],
+    "sessions": [
+      {
+        "title": "WebSockets vs. HTTP \u2014 a conceptual comparison, then a minimal echo server",
+        "note": "A WebSocket connection stays open after the initial handshake, letting either side send data at any time -- unlike HTTP, where the server can only ever respond to a request the client already made. An echo server is the simplest possible demonstration: whatever the client sends, the server sends straight back."
+      },
+      {
+        "title": "Custom events \u2014 a message goes from client to server and back to that same client",
+        "note": "A custom event is just a string name plus a payload (e.g., socket.emit('chatMessage', {text, user})); the other side registers a matching socket.on('chatMessage', handler) to react to it -- this named-event pattern is how Socket.IO structures all communication on top of the raw WebSocket connection."
+      },
+      {
+        "title": "Broadcasting \u2014 the message now reaches every connected client",
+        "note": "socket.emit sends only to that one connected client; socket.broadcast.emit sends to every client except the sender; io.emit sends to absolutely everyone connected, including the sender -- picking the wrong one is the single most common Socket.IO bug."
+      },
+      {
+        "title": "Rooms \u2014 split clients into 'chat rooms', scope messages accordingly",
+        "note": "A room is a named subset of connected clients (socket.join('room-name')); emitting io.to('room-name').emit(...) reaches only clients in that room, letting one server support many independent chat channels or game sessions without clients seeing each other's traffic."
+      },
+      {
+        "title": "A shared, live-updating piece of state (e.g. an online user list)",
+        "note": "Because any client can disconnect at any time, a piece of state like 'who's online' has to live on the server (updated on connection/disconnect events) and be pushed out to clients, rather than trusting each client to independently track who else is connected."
+      },
+      {
+        "title": "Project + a look at what would need to change to scale this to many servers",
+        "note": "Scaling a real-time app across multiple server instances means a message emitted from one server instance needs a way to reach clients connected to a different instance -- typically solved with a shared message broker (like Redis) that all instances subscribe to, a problem this project's single-server version doesn't yet have to face."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Socket.IO docs",
+        "url": "https://socket.io/docs/v4"
+      },
+      {
+        "label": "MDN: WebSockets API",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+      },
+      {
+        "label": "Socket.IO: Rooms",
+        "url": "https://socket.io/docs/v4/rooms"
+      }
+    ]
+  },
+  {
+    "slug": "js-axios",
+    "title": "JavaScript + Axios",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "HTTP Requests / API Calls",
+    "overview": "Axios is a promise-based HTTP client that smooths over some of the rough edges in the browser's built-in fetch (automatic JSON parsing, simpler error handling, interceptors). It's a small, focused unit, but a genuinely practical one: almost every frontend project from here on makes real API calls.",
+    "prerequisites": [
+      "JavaScript Basics (Promises/async-await)",
+      "Some unit that provides an API to call against, e.g. Express"
+    ],
+    "objectives": [
+      "Make GET, POST, PUT, and DELETE requests with axios",
+      "Read response data and handle errors, including distinguishing network errors from bad status codes",
+      "Set default configuration (base URL, headers) so calls don't repeat themselves",
+      "Use interceptors to attach something (e.g. an auth token) to every outgoing request",
+      "Compare axios to the native fetch API and explain when either is a reasonable choice"
+    ],
+    "concepts": [
+      "Basic requests: get/post/put/delete, and passing a request body/config",
+      "Response shape: response.data vs. the rest of the response object",
+      "Error handling: try/catch with async/await, and reading error.response for a bad status code",
+      "Instances and defaults: creating an instance with a baseURL and default headers",
+      "Interceptors: request interceptors (e.g. attach a token) and response interceptors (e.g. central error logging)",
+      "axios vs. fetch: what axios does for you automatically (JSON parsing, timeout, etc.)"
+    ],
+    "sessions": [
+      {
+        "title": "GET requests against a public API, reading response.data",
+        "note": "axios.get(url), .post(url, body), .put(url, body), and .delete(url) all return a Promise; response.data is where the actual parsed JSON body of the response lives, distinct from response.status, response.headers, and the rest of the response metadata."
+      },
+      {
+        "title": "POST/PUT/DELETE against a real or mock backend (tie in to the Express unit's API)",
+        "note": "Connecting a real backend means the request body sent by axios.post needs to match whatever shape the server-side route (from the Express unit) expects to receive in req.body."
+      },
+      {
+        "title": "Error handling \u2014 network failure vs. 4xx/5xx, and showing the right message for each",
+        "note": "A network failure (server unreachable, no internet) throws before any response exists at all, so error.response is undefined; a 4xx/5xx response is a completed request that the server explicitly rejected, so error.response.status and error.response.data hold the server's actual explanation -- these need different handling and different user-facing messages."
+      },
+      {
+        "title": "A shared instance with a baseURL/default headers to avoid repetition",
+        "note": "axios.create({ baseURL, headers }) returns a pre-configured instance so every call in a project doesn't need to repeat the same full URL and headers -- a small refactor that pays off the moment an app has more than a couple of endpoints."
+      },
+      {
+        "title": "Interceptors \u2014 attach an auth token automatically, log errors centrally",
+        "note": "A request interceptor runs just before every outgoing request, commonly used to attach an Authorization header automatically; a response interceptor runs on every incoming response (or error), commonly used to log failures centrally or redirect to a login page on a 401 -- both save you from repeating that logic at every call site."
+      },
+      {
+        "title": "Project + fetch-vs-axios comparison exercise",
+        "note": "Comparison time: the same request written with plain fetch() needs an explicit .json() call to parse the body and a manual check of response.ok, since fetch doesn't throw on a 4xx/5xx status the way axios does by default."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Axios docs",
+        "url": "https://axios-http.com/docs/intro"
+      },
+      {
+        "label": "MDN: Fetch API",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"
+      },
+      {
+        "label": "MDN: HTTP response status codes",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"
+      }
+    ]
+  },
+  {
+    "slug": "js-jquery",
+    "title": "JavaScript + jQuery",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "DOM Manipulation (Legacy)",
+    "overview": "jQuery isn't taught as 'the modern way' \u2014 it's taught so students can read the enormous amount of existing code (and still-active plugins/CMS themes) written in it, and so the contrast with vanilla JS/React makes clear exactly what problems jQuery was solving in the mid-2000s and why frameworks moved past it.",
+    "prerequisites": [
+      "JavaScript Basics (DOM manipulation, events)"
+    ],
+    "objectives": [
+      "Select elements and read/change content, attributes, and CSS with jQuery",
+      "Attach and handle events using jQuery's syntax",
+      "Make a basic AJAX request with jQuery's helpers",
+      "Compare a piece of jQuery code line-for-line with the vanilla JS equivalent",
+      "Recognize jQuery code in the wild (e.g. in a WordPress theme) and know roughly what it's doing"
+    ],
+    "concepts": [
+      "Selectors: the $() function and CSS-selector-based element selection",
+      "DOM manipulation: text()/html()/attr()/css(), and chaining methods together",
+      "Events: .on(), event delegation for dynamically added elements",
+      "AJAX: jQuery's request helpers, and how this predates fetch/axios",
+      "Why jQuery existed: cross-browser inconsistency in an earlier era, which modern browsers have since standardized away"
+    ],
+    "sessions": [
+      {
+        "title": "Selectors and basic manipulation \u2014 a side-by-side with the equivalent vanilla JS from unit 1",
+        "note": "$('selector') accepts the same CSS-selector syntax as document.querySelectorAll, but returns a jQuery-wrapped collection with chainable methods like .text(), .html(), .css(), and .attr() -- one line can select an element and change several things about it at once."
+      },
+      {
+        "title": "Events, including delegation for elements added after page load",
+        "note": ".on('click', handler) attaches a click handler the same way addEventListener does; .on('click', 'selector', handler) (event delegation) attaches the listener to a parent instead, and jQuery checks whether the actual clicked element matches selector -- which is why delegated handlers still fire on elements added to the page after the handler was set up, unlike a directly-attached handler."
+      },
+      {
+        "title": "A basic AJAX call, compared to fetch/axios from earlier units",
+        "note": "$.ajax()/$.get()/$.post() predate the Promise-based fetch/axios pattern -- older versions used plain callbacks, and even the Promise-like .done()/.fail() methods jQuery later added aren't real Promises, which is a subtle but real difference from async/await-friendly code."
+      },
+      {
+        "title": "Reading real-world jQuery (a snippet from a real theme/plugin) and annotating what it does",
+        "note": "Reading real jQuery from an existing theme/plugin is an exercise in pattern recognition: spotting selectors, delegated events, and AJAX calls in code that predates (and looks quite different from) anything written in the earlier units."
+      },
+      {
+        "title": "Discussion \u2014 why did the industry move away from jQuery, and where does it still show up?",
+        "note": "The historical case for jQuery: in the mid-2000s to mid-2010s, browsers implemented the DOM and event APIs inconsistently, and jQuery's main original job was smoothing over those differences -- a problem that has since been largely solved by browser standardization, which is why new projects rarely start with it today."
+      }
+    ],
+    "resources": [
+      {
+        "label": "jQuery API docs",
+        "url": "https://api.jquery.com"
+      },
+      {
+        "label": "You Might Not Need jQuery",
+        "url": "https://youmightnotneedjquery.com"
+      },
+      {
+        "label": "MDN: Document Object Model",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model"
+      }
+    ]
+  },
+  {
+    "slug": "js-jest",
+    "title": "JavaScript + Jest",
+    "language": "JavaScript",
+    "category": "Testing",
+    "tagline": "Unit Testing",
+    "overview": "Jest brings a test runner, assertion library, and mocking tools into one package, and is still one of the most common ways JS projects test individual functions and components in isolation. This is the first testing unit in the track, establishing habits (arrange/act/assert, one behavior per test) that Cypress later builds on at a different level.",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Ideally: some functions/components already written in an earlier unit to test against"
+    ],
+    "objectives": [
+      "Explain why automated tests exist and what a 'unit' test is testing (in isolation from the rest of the app)",
+      "Write test cases using describe/it/test and common matchers",
+      "Test asynchronous code (Promises/async functions) with Jest",
+      "Use mocks to isolate a function from a dependency it calls (e.g. a network request)",
+      "Read a test failure and use it to actually find the bug, not just to fix the assertion"
+    ],
+    "concepts": [
+      "Test structure: describe blocks for grouping, test/it for individual cases",
+      "Matchers: reference vs. value equality, truthiness matchers, array/object matchers",
+      "Setup/teardown: beforeEach/afterEach, and why shared state between tests is dangerous",
+      "Testing async code: returning a promise, or using async/await inside a test",
+      "Mocking: mock functions, mocking a module like a fetch wrapper",
+      "Coverage reports: what a coverage percentage does and doesn't tell you"
+    ],
+    "sessions": [
+      {
+        "title": "Why test at all \u2014 write the first, simplest possible test for a pure function",
+        "note": "A unit test exercises one function or component in isolation, asserting it produces the right output for a given input -- describe() groups related tests under a shared label, and each test()/it() is one specific case."
+      },
+      {
+        "title": "Matchers \u2014 reference vs. value equality, and testing arrays/objects",
+        "note": "Value-equality matchers (toEqual) compare the contents of two objects/arrays field by field; reference-equality matchers (toBe) check whether two variables point to the exact same object in memory -- two arrays with identical contents are toEqual but not toBe, which trips up nearly everyone the first time."
+      },
+      {
+        "title": "Testing async functions",
+        "note": "Testing an async function means either returning the Promise from the test (so Jest waits for it) or writing the test itself as async and using await inside it -- forgetting either one lets the test finish and report 'passed' before the async code has actually run."
+      },
+      {
+        "title": "Mocking a dependency (e.g. a function that calls an API) so the test doesn't need real network access",
+        "note": "A mock function (jest.fn()) records how it was called without running any real logic; jest.mock('./module') replaces an entire imported module with mocked versions, which is how a test avoids making a real network call while still verifying the calling code behaves correctly."
+      },
+      {
+        "title": "A deliberately broken function \u2014 students write a failing test first, then fix the code (intro to TDD thinking)",
+        "note": "Writing a failing test before fixing the code -- Test-Driven Development in miniature -- forces you to define 'correct behavior' precisely before writing the fix, and gives you a permanent regression check afterward."
+      },
+      {
+        "title": "Project + reading a coverage report together",
+        "note": "A coverage report shows what percentage of lines/branches ran during the test suite, which measures whether code was executed at all, not whether it was meaningfully checked -- 100% coverage with weak assertions still misses real bugs."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Jest docs",
+        "url": "https://jestjs.io/docs/getting-started"
+      },
+      {
+        "label": "Jest: Mock functions",
+        "url": "https://jestjs.io/docs/mock-functions"
+      },
+      {
+        "label": "Kent C. Dodds: Testing JavaScript",
+        "url": "https://kentcdodds.com/blog/write-tests"
+      }
+    ]
+  },
+  {
+    "slug": "js-cypress",
+    "title": "JavaScript + Cypress",
+    "language": "JavaScript",
+    "category": "Testing",
+    "tagline": "End-to-End Testing",
+    "overview": "Where Jest tests one function in isolation, Cypress drives a real browser through your actual app: clicking buttons, filling forms, and asserting on what a user would actually see. It's the natural pairing with Jest \u2014 unit tests for logic, end-to-end tests for the whole flow \u2014 and reinforces that different kinds of tests answer different questions.",
+    "prerequisites": [
+      "Jest unit (for contrast)",
+      "A running frontend app from an earlier unit (React/Vue/etc.) to test against"
+    ],
+    "objectives": [
+      "Explain the difference between unit tests and end-to-end tests, and what each catches that the other doesn't",
+      "Write a Cypress test that visits a page, interacts with it, and asserts on the result",
+      "Use selectors (ideally dedicated test attributes) reliably rather than fragile CSS classes",
+      "Use the Cypress Test Runner to debug a failing test by watching it run",
+      "Test a small user flow that spans multiple steps (e.g. fill a form, submit, see a confirmation)"
+    ],
+    "concepts": [
+      "Visiting, selecting, clicking, and typing \u2014 the basic interaction API",
+      "Assertions and chaining commands",
+      "Selecting elements reliably: dedicated test attributes vs. relying on CSS classes that might change",
+      "Waiting and retries: Cypress's built-in retry-ability vs. manually adding waits",
+      "The Test Runner UI: time-travel debugging, seeing each command's before/after snapshot",
+      "Fixtures/mocking network requests at the E2E level"
+    ],
+    "sessions": [
+      {
+        "title": "Install Cypress, open the Test Runner, write a first 'visit and assert text exists' test",
+        "note": "cy.visit(url) loads a real page in a real browser under Cypress's control; cy.get(selector) finds an element, and .click()/.type() interact with it exactly the way a user would, with .should() asserting on the result."
+      },
+      {
+        "title": "Interacting with a form \u2014 type, click, submit, assert on the result",
+        "note": "A registered form flow: type into fields, click submit, then assert the resulting page or message -- the same interactions a real user performs, chained together as one test."
+      },
+      {
+        "title": "Selector strategy \u2014 add dedicated test attributes to an earlier project and use them",
+        "note": "A CSS class used for layout/styling can be renamed the moment a designer changes something, silently breaking any test selector built on it; a dedicated test attribute (commonly data-testid) exists purely for tests and is safe to leave stable even as styling changes."
+      },
+      {
+        "title": "A full multi-step user flow (e.g. add an item to the to-do list, mark it complete, refresh, confirm it persisted)",
+        "note": "A full user flow strings several interactions and assertions together end-to-end -- add, mark complete, delete -- verifying the whole feature works as a cohesive unit, not just as isolated pieces."
+      },
+      {
+        "title": "Intercepting network requests to control what the 'server' returns during a test",
+        "note": "Intercepting network requests lets a test control exactly what the 'server' returns (including a simulated failure) without needing a real backend running in a particular state, making tests for error-handling paths reliable and repeatable."
+      },
+      {
+        "title": "Project + a discussion comparing this unit to the Jest unit",
+        "note": "Comparison time: Jest already proved the underlying logic is correct in isolation; Cypress proves the actual rendered app, wired together, behaves correctly from a user's perspective -- different failure modes, different value."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Cypress docs",
+        "url": "https://docs.cypress.io"
+      },
+      {
+        "label": "Cypress: Best Practices",
+        "url": "https://docs.cypress.io/guides/references/best-practices"
+      },
+      {
+        "label": "Testing Library: about queries",
+        "url": "https://testing-library.com/docs/queries/about"
+      }
+    ]
+  },
+  {
+    "slug": "js-puppeteer",
+    "title": "JavaScript + Puppeteer",
+    "language": "JavaScript",
+    "category": "Testing",
+    "tagline": "Browser Automation & Scraping",
+    "overview": "Puppeteer drives a real headless Chrome browser from Node code \u2014 useful for scraping pages that render content with JavaScript (where a plain HTTP request would return an empty shell), taking automated screenshots, generating PDFs, and general browser automation.",
+    "prerequisites": [
+      "Node.js unit",
+      "JavaScript Basics (async/await, since almost every Puppeteer call is asynchronous)"
+    ],
+    "objectives": [
+      "Launch a headless (or headed, for debugging) browser and navigate to a page",
+      "Select elements and extract text/attributes from a rendered page",
+      "Fill in and submit a form programmatically",
+      "Take a screenshot or generate a PDF of a page",
+      "Discuss the ethics and legality boundaries of web scraping (robots.txt, terms of service, rate limiting)"
+    ],
+    "concepts": [
+      "Launching a browser: headless vs. headed mode for debugging",
+      "Navigation: going to a page, waiting for content to actually be there",
+      "Extraction: running code inside the page context to pull out data",
+      "Interaction: typing, clicking, submitting forms",
+      "Output: taking a screenshot, generating a PDF",
+      "Scraping ethics: robots.txt, a site's terms of service, rate limiting, and why not everything that CAN be scraped SHOULD be"
+    ],
+    "sessions": [
+      {
+        "title": "Launch a browser, navigate to a page, take a screenshot",
+        "note": "puppeteer.launch() starts a real (usually headless, meaning no visible window) Chrome instance; page.goto(url) navigates it, and page.screenshot() captures exactly what's rendered -- useful for automated visual checks or a scraping run's debug output."
+      },
+      {
+        "title": "Extracting data \u2014 pull the title and a list of links/prices from a page that renders content with JS",
+        "note": "page.evaluate(fn) runs fn inside the actual browser page's JavaScript context (not Node's), letting it read the live DOM -- including content that only appeared because client-side JavaScript rendered it, which a plain HTTP request/response would never see."
+      },
+      {
+        "title": "Filling and submitting a form on a test site",
+        "note": "page.type() and page.click() simulate real keyboard/mouse interaction with a form, exactly the way a person would fill it out, which is what makes Puppeteer useful for both scraping interactive sites and automating repetitive browser tasks."
+      },
+      {
+        "title": "Waiting correctly \u2014 the difference between a page 'loaded' and its content actually being rendered",
+        "note": "page.goto()'s promise resolves once the initial page navigation completes, which is often before content fetched by the page's own JavaScript has actually appeared -- page.waitForSelector() explicitly waits for a specific element to exist before continuing."
+      },
+      {
+        "title": "Ethics discussion \u2014 robots.txt, ToS, rate limiting a scraper responsibly",
+        "note": "robots.txt (at a site's root) is a plain-text file declaring which paths a well-behaved automated crawler should avoid; it's a voluntary convention, not an enforceable legal wall, and a site's actual terms of service may impose stricter, binding rules regardless of what robots.txt says."
+      },
+      {
+        "title": "Project",
+        "note": "Project time: building a scraper responsibly means adding delays between requests and limiting concurrency, on top of the technical mechanics already covered."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Puppeteer docs",
+        "url": "https://pptr.dev"
+      },
+      {
+        "label": "Google: robots.txt introduction",
+        "url": "https://developers.google.com/search/docs/crawling-indexing/robots/intro"
+      },
+      {
+        "label": "Puppeteer: PDF generation",
+        "url": "https://pptr.dev/guides/pdf-generation"
+      }
+    ]
+  },
+  {
+    "slug": "js-electron",
+    "title": "JavaScript + Electron",
+    "language": "JavaScript",
+    "category": "Infrastructure",
+    "tagline": "Desktop App Development",
+    "overview": "Electron packages a Chromium browser and a Node.js runtime together, letting a web app (HTML/CSS/JS) become an installable desktop app with real OS access \u2014 file system, native menus, notifications. It's how apps like VS Code and Slack are built, and gives web-focused students a path into desktop development without learning a new UI toolkit.",
+    "prerequisites": [
+      "JavaScript Basics",
+      "Node.js basics",
+      "Ideally: an existing small web app (from an earlier unit) to convert"
+    ],
+    "objectives": [
+      "Explain Electron's two-process model: the main process (Node) and renderer process(es) (Chromium)",
+      "Launch a basic Electron app with a window loading local HTML",
+      "Communicate safely between main and renderer processes using IPC and a preload script",
+      "Access an OS-level feature (e.g. native file dialog, notifications) from the app",
+      "Package the app for distribution (conceptually \u2014 what a build step produces)"
+    ],
+    "concepts": [
+      "The main/renderer split: why Node access isn't just handed directly to the web page",
+      "BrowserWindow: creating and configuring an app window",
+      "Context isolation and preload scripts: the safe way to expose specific APIs to the renderer",
+      "IPC (inter-process communication): request/response between processes",
+      "Native APIs: file dialogs, notifications, the system tray (pick one or two to demo)",
+      "Packaging: what a build tool produces, at a conceptual level"
+    ],
+    "sessions": [
+      {
+        "title": "Main/renderer model explained, then a minimal app that opens a window",
+        "note": "The main process is a regular Node.js process with full OS access; each BrowserWindow runs a separate renderer process, which is a Chromium browser tab -- by default sandboxed away from Node APIs, exactly like a normal web page, for security."
+      },
+      {
+        "title": "Preload scripts and context isolation \u2014 why you can't just import Node modules in the renderer",
+        "note": "A preload script runs before the page's own scripts, with special access to bridge the main and renderer processes; with context isolation enabled, it can expose a deliberately narrow, safe API (e.g., 'save this file') to the page, rather than exposing all of Node."
+      },
+      {
+        "title": "IPC \u2014 send a message from a button click in the renderer to the main process and back",
+        "note": "IPC (ipcRenderer.send/ipcMain.on, or the invoke/handle pair for two-way messaging) is the only channel between the two processes -- there's no shared memory, so anything the renderer needs from Node has to be explicitly requested and returned as a message."
+      },
+      {
+        "title": "A native OS feature \u2014 open a native 'save file' dialog and write a file",
+        "note": "Native dialogs (dialog.showSaveDialog) and OS features are only available in the main process, so a renderer-side button click has to send an IPC message asking the main process to actually open the dialog and perform the file write."
+      },
+      {
+        "title": "Take the earlier to-do list web app and wrap it as an Electron app",
+        "note": "Converting the to-do list app means the existing HTML/CSS/JS becomes the renderer's content, with new IPC calls added wherever it needs something only Node can do (writing an actual file, versus localStorage)."
+      },
+      {
+        "title": "Packaging basics + project wrap-up",
+        "note": "Packaging bundles the app, Chromium, and Node into a single distributable installer/executable per OS -- what actually ships to end users, as opposed to the development command that runs an unpacked copy directly from source."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Electron docs",
+        "url": "https://www.electronjs.org/docs/latest"
+      },
+      {
+        "label": "Electron: Context Isolation",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/context-isolation"
+      },
+      {
+        "label": "Electron: IPC",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/ipc"
+      }
+    ]
+  },
+  {
+    "slug": "js-react-native",
+    "title": "JavaScript + React Native",
+    "language": "JavaScript",
+    "category": "Mobile",
+    "tagline": "Cross-Platform Mobile Apps",
+    "overview": "React Native takes the component/props/state model from the React unit and renders to real native mobile UI elements instead of the DOM \u2014 one codebase (mostly) targeting both iOS and Android. It's the payoff moment for students who've built up the React mental model earlier in the track.",
+    "prerequisites": [
+      "React unit (this is the same mental model, different rendering target)",
+      "A way to run/preview the app: a device with a companion app, or a simulator/emulator"
+    ],
+    "objectives": [
+      "Explain what's the same (components, props, state, hooks) and what's different (native components instead of HTML tags, a single styling system instead of CSS) versus web React",
+      "Build a screen using core components (view, text, text input, pressable, scrollable list)",
+      "Navigate between multiple screens using a navigation library",
+      "Style components with the framework's styling system and understand Flexbox as the default layout model",
+      "Run the app on a device/simulator and use developer tools to debug it"
+    ],
+    "concepts": [
+      "Core components: view/text/image/text-input/pressable, in place of HTML tags",
+      "Styling: a stylesheet object, and Flexbox as the only layout system",
+      "Lists: a performant scrolling-list component vs. plain iteration for tiny lists",
+      "Navigation: stack/tab navigators, passing params between screens",
+      "Platform differences: checking the current platform, and things that behave slightly differently on iOS vs. Android",
+      "The development loop: hot reload, and reading a real device error overlay"
+    ],
+    "sessions": [
+      {
+        "title": "Core components and Flexbox styling \u2014 recreate a simple screen layout",
+        "note": "View, Text, Image, and TextInput are React Native's stand-ins for div, span/p, img, and input -- they compile down to real native UI elements per platform, not a rendered web page, which is why raw HTML tags don't work here."
+      },
+      {
+        "title": "Text input and pressable \u2014 a small interactive form",
+        "note": "StyleSheet.create({...}) defines styles as a JS object (camelCase properties, numbers for pixel values by default) rather than a separate CSS file; React Native uses Flexbox for all layout, with flexDirection: 'column' as the default (the opposite default from CSS's row), which surprises people coming from the web."
+      },
+      {
+        "title": "A performant list component \u2014 render a scrollable list of data",
+        "note": "FlatList only renders the items currently visible on screen (plus a small buffer), recycling views as the user scrolls -- essential for smooth performance with any list long enough to need scrolling, unlike .map(), which renders every item at once regardless of length."
+      },
+      {
+        "title": "Navigation \u2014 two screens, passing data via route params",
+        "note": "React Navigation's stack navigator pushes/pops screens like a native back stack, and its tab navigator switches between top-level sections; navigation.navigate('ScreenName', { param }) moves to another screen while passing data it can read via route params."
+      },
+      {
+        "title": "Platform differences and a couple of native-feeling touches (safe area, keyboard avoidance)",
+        "note": "Platform.OS lets code branch on 'ios' vs 'android' where behavior genuinely needs to differ; SafeAreaView/safe-area insets keep content clear of notches and system bars, and keyboard-avoiding behavior repositions content so the on-screen keyboard doesn't cover an active input."
+      },
+      {
+        "title": "Project",
+        "note": "Project time: porting the to-do list's data model unchanged while rebuilding its UI with native components makes the React-vs-React-Native contrast concrete, not just theoretical."
+      }
+    ],
+    "resources": [
+      {
+        "label": "React Native docs",
+        "url": "https://reactnative.dev/docs/getting-started"
+      },
+      {
+        "label": "Expo docs",
+        "url": "https://docs.expo.dev"
+      },
+      {
+        "label": "React Navigation docs",
+        "url": "https://reactnavigation.org/docs/getting-started"
+      }
+    ]
+  },
+  {
+    "slug": "js-ionic",
+    "title": "JavaScript + Ionic",
+    "language": "JavaScript",
+    "category": "Mobile",
+    "tagline": "Hybrid Mobile Apps",
+    "overview": "Ionic builds mobile (and desktop) apps using standard web technology \u2014 HTML/CSS/JS, with React, Vue, or Angular \u2014 then wraps it for native platforms via a native bridge. It's a useful contrast to React Native: same 'one codebase, multiple platforms' goal, different underlying approach (a styled web view vs. real native components).",
+    "prerequisites": [
+      "One of: React, Vue, or Angular unit (Ionic layers onto whichever framework the class already knows)",
+      "React Native unit, ideally, for direct comparison"
+    ],
+    "objectives": [
+      "Explain how Ionic differs architecturally from React Native (web view + native shell vs. native UI components)",
+      "Use Ionic's UI components (pages, lists, buttons, tabs) inside the framework the class already knows",
+      "Navigate between pages/screens using Ionic's routing integration",
+      "Access a native device feature through the native bridge (e.g. camera, or simple storage)",
+      "Discuss when a hybrid approach is (and isn't) the right tradeoff versus fully native or React Native"
+    ],
+    "concepts": [
+      "Architecture: Ionic components render in a web view; a native bridge provides native access",
+      "Ionic components: pages, lists, buttons, tabs, styled consistently across platforms",
+      "Routing: Ionic's integration with the host framework's router",
+      "Native plugins: calling a native API (camera, filesystem, geolocation) from JS",
+      "Theming: Ionic's CSS variables for consistent, cross-platform styling",
+      "Comparing architectures: web view rendering vs. React Native's native component rendering, and the performance/fidelity tradeoffs of each"
+    ],
+    "sessions": [
+      {
+        "title": "Project setup, Ionic components inside the framework already known, first page",
+        "note": "Ionic's components (ion-page, ion-button, ion-list) are custom elements built with web components, styled to look native on each platform, but they still render inside a web view (a Chromium/WebKit browser embedded in the native shell) rather than as true native UI controls."
+      },
+      {
+        "title": "Navigation between two or three pages/tabs",
+        "note": "Ionic hooks into whichever router the host framework already uses (React Router, Vue Router, Angular's router), so navigation is layered on top of familiar routing rather than replacing it with something new."
+      },
+      {
+        "title": "A form using Ionic's input components",
+        "note": "An Ionic form uses ion-input/ion-select styled consistently with the rest of the Ionic UI kit, wired to the host framework's usual state/form handling underneath."
+      },
+      {
+        "title": "A native plugin \u2014 access the camera or device storage",
+        "note": "Capacitor is the native bridge: a plugin like the Camera plugin exposes a JS function that, under the hood, calls real native iOS/Android APIs and returns the result (e.g., a photo file path) back to the web view -- this native project configuration is a genuinely separate step from an ordinary npm install."
+      },
+      {
+        "title": "Theming with CSS variables for a consistent look",
+        "note": "Ionic's CSS custom properties (variables) control color/spacing tokens app-wide, so changing a single variable re-themes every Ionic component consistently, rather than hand-editing colors component by component."
+      },
+      {
+        "title": "Project + explicit architecture comparison with the React Native unit",
+        "note": "Architecture comparison: Ionic renders styled web content inside a native shell (web view + bridge), while React Native renders actual native UI components directly -- a difference in fidelity and performance ceiling, not just a styling preference."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Ionic Framework docs",
+        "url": "https://ionicframework.com/docs"
+      },
+      {
+        "label": "Capacitor docs",
+        "url": "https://capacitorjs.com/docs"
+      },
+      {
+        "label": "Capacitor: Camera plugin",
+        "url": "https://capacitorjs.com/docs/apis/camera"
+      }
+    ]
+  },
+  {
+    "slug": "js-redux",
+    "title": "JavaScript + Redux",
+    "language": "JavaScript",
+    "category": "Frontend",
+    "tagline": "State Management",
+    "overview": "As an app grows, passing state down through props and callbacks up through many layers gets unwieldy. Redux gives the whole app one shared store, a strict pattern for reading it (selectors) and changing it (dispatching actions to reducers) \u2014 trading some boilerplate for very predictable, traceable state changes.",
+    "prerequisites": [
+      "React unit (Redux is usually taught paired with React)"
+    ],
+    "objectives": [
+      "Explain the core Redux principles: single source of truth, state is read-only, changes happen via pure reducer functions",
+      "Define a slice of state, its actions, and its reducer using Redux Toolkit",
+      "Dispatch actions from a component and read state with the provided hooks",
+      "Trace a bug through Redux DevTools using the action log and time-travel debugging",
+      "Decide when a piece of state belongs in Redux versus local component state"
+    ],
+    "concepts": [
+      "The store: single source of truth, state is read via selectors",
+      "Actions & reducers: an action describes 'what happened'; a reducer computes the new state (pure function, no mutation)",
+      "Redux Toolkit's slice pattern: reducing the boilerplate of hand-written actions/reducers",
+      "Connecting to React: the Provider and the read/dispatch hooks",
+      "Redux DevTools: inspecting dispatched actions and state over time",
+      "When to use Redux vs. local state vs. Context \u2014 not everything needs to be global"
+    ],
+    "sessions": [
+      {
+        "title": "The core principles, explained without code first, then a minimal counter example",
+        "note": "Redux's three rules: one store holds the entire app's state; state is never mutated directly, only replaced by a reducer returning a new object; and a reducer must be a pure function -- same input always gives the same output, with no side effects."
+      },
+      {
+        "title": "A slice \u2014 define state, actions, and a reducer for a small feature",
+        "note": "createSlice (from Redux Toolkit) takes an initial state and a set of 'reducer' functions, and generates the corresponding action creators and action types automatically -- removing the hand-written boilerplate that made plain Redux notoriously verbose. Internally it uses Immer, which lets you write code that looks like direct mutation (state.count++) while actually producing a new, immutable state object."
+      },
+      {
+        "title": "Connect it to React components with the read/dispatch hooks",
+        "note": "useSelector(state => state.todos) reads a slice of the store into a component (re-rendering it when that slice changes); useDispatch() returns the function used to send an action to the store, triggering the matching reducer."
+      },
+      {
+        "title": "Redux DevTools \u2014 dispatch several actions, inspect the log, time-travel",
+        "note": "Redux DevTools logs every dispatched action in order, showing exactly what state existed before and after each one -- including a 'time travel' slider that can rewind the app to any earlier action, which is dramatically faster for debugging than reasoning about scattered console.log calls."
+      },
+      {
+        "title": "A slightly bigger slice of state shared across multiple, unrelated components",
+        "note": "A larger, cross-cutting slice of shared state (e.g., the current logged-in user, or app-wide settings) is where Redux earns its complexity -- multiple, otherwise-unrelated components all need to read and sometimes update the same data."
+      },
+      {
+        "title": "Project + explicit discussion of when NOT to reach for Redux",
+        "note": "The 'when NOT to use Redux' discussion matters as much as the how-to: state used by only one component and its direct children rarely benefits from being global."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Redux Toolkit docs",
+        "url": "https://redux-toolkit.js.org"
+      },
+      {
+        "label": "React-Redux docs",
+        "url": "https://react-redux.js.org"
+      },
+      {
+        "label": "Redux: Style Guide",
+        "url": "https://redux.js.org/style-guide/"
+      }
+    ]
+  },
+  {
+    "slug": "js-graphql-apollo",
+    "title": "JavaScript + GraphQL (Apollo)",
+    "language": "JavaScript",
+    "category": "Backend & Tooling",
+    "tagline": "Efficient API Data Fetching",
+    "overview": "Where a REST API exposes fixed endpoints that return fixed shapes of data, GraphQL lets the client ask for exactly the fields it needs, in one request, across related data. Apollo Client is the most common way to use GraphQL from a React app, and this unit is a good capstone contrast to the Express/REST unit earlier in the track.",
+    "prerequisites": [
+      "Express/REST unit (for direct contrast)",
+      "React unit"
+    ],
+    "objectives": [
+      "Explain how a GraphQL query differs from a REST request: one endpoint, client-specified fields, nested data in one round trip",
+      "Write GraphQL queries and mutations against a schema",
+      "Use Apollo Client's data-fetching hooks in a React app",
+      "Explain what over-fetching and under-fetching mean, and how GraphQL addresses both",
+      "Read a GraphQL schema (types, queries, mutations) to understand what's available to query"
+    ],
+    "concepts": [
+      "Queries: selecting exactly the fields you need, including nested relations, in a single request",
+      "Mutations: making changes (create/update/delete) through GraphQL, analogous to POST/PUT/DELETE in REST",
+      "Schema & types: how a schema declares what can be queried and what shape the data takes",
+      "Apollo Client: the provider, query and mutation hooks, and the client-side cache",
+      "Over-fetching/under-fetching: the REST problems GraphQL specifically targets",
+      "Errors in GraphQL: a single successful HTTP response that still contains an errors field \u2014 different from REST's status-code model"
+    ],
+    "sessions": [
+      {
+        "title": "REST vs. GraphQL conceptually \u2014 same data, requested two different ways, side by side",
+        "note": "A GraphQL query is written by the client and names exactly the fields it wants -- including fields on nested, related objects -- all resolved by the server in one round trip, unlike REST, where nested data usually means several separate requests to different endpoints."
+      },
+      {
+        "title": "Writing queries against an existing public/demo GraphQL API in a GraphQL playground",
+        "note": "A GraphQL Playground (or similar tool) lets you write and run queries directly against a schema, seeing exactly what shape of data each query returns before writing any client code -- the schema itself documents which queries/mutations exist and what arguments/fields they accept."
+      },
+      {
+        "title": "Apollo Client setup, the query hook in a React component",
+        "note": "Apollo's ApolloProvider wraps the app with a client instance; useQuery(QUERY) runs a query and returns { data, loading, error }, automatically re-rendering the component when the data arrives -- no manual useEffect/fetch wiring needed."
+      },
+      {
+        "title": "Mutations \u2014 the mutation hook to create/update data",
+        "note": "useMutation(MUTATION) returns a function you call to trigger a create/update/delete operation on the server, along with the same { data, loading, error } state for the mutation's own request."
+      },
+      {
+        "title": "The Apollo cache \u2014 why a mutation can automatically update what's shown, without a manual refetch",
+        "note": "The Apollo cache stores every piece of data a query has fetched, keyed by object identity; a mutation that returns the updated object lets Apollo automatically patch the cache and re-render every component displaying that object, without an explicit manual refetch."
+      },
+      {
+        "title": "Project + direct comparison exercise with the earlier REST project",
+        "note": "Direct comparison: counting how many separate REST calls the same screen needed 'before' versus the single GraphQL query 'after' makes over-fetching/under-fetching concrete rather than abstract."
+      }
+    ],
+    "resources": [
+      {
+        "label": "GraphQL official docs",
+        "url": "https://graphql.org/learn"
+      },
+      {
+        "label": "Apollo Client docs",
+        "url": "https://www.apollographql.com/docs/react"
+      },
+      {
+        "label": "How to GraphQL (free tutorial)",
+        "url": "https://www.howtographql.com"
+      }
+    ]
+  },
+  {
+    "slug": "py-basics",
+    "title": "Python Basics",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "tagline": "The foundation for every track below",
+    "overview": "Python's clean, readable syntax is exactly why it's the default first language for data science, ML, and automation \u2014 the same reason it's the entry point for this half of the track. Before any library, students need variables, control flow, functions, and the core data structures (list, dict, tuple, set) fluently.",
+    "prerequisites": [
+      "Basic computer literacy",
+      "Comfort installing software / using a terminal helps but can be taught alongside this unit"
+    ],
+    "objectives": [
+      "Write and reason about variables, conditionals, and loops",
+      "Define and call functions, including default and keyword arguments",
+      "Use Python's core data structures: list, dict, tuple, set \u2014 and know when to reach for each",
+      "Read and handle errors with try/except",
+      "Read from and write to files, and structure a small script across multiple files/modules"
+    ],
+    "concepts": [
+      "Variables & types: dynamic typing, and Python's basic types (int, float, str, bool, None)",
+      "Control flow: if/elif/else, for/while loops, list comprehensions",
+      "Functions: def, default args, *args/**kwargs at a basic level, docstrings",
+      "Data structures: list vs. tuple (mutability), dict for key-value data, set for uniqueness/membership",
+      "Error handling: try/except/finally, raising exceptions",
+      "File I/O: opening files with a context manager, reading/writing text and basic CSV",
+      "Modules & imports: splitting code across files, the standard library"
+    ],
+    "sessions": [
+      {
+        "title": "Variables, types, operators, conditionals \u2014 in a REPL/notebook",
+        "note": "Python's type system is dynamic (a variable's type is determined by what value it currently holds, not declared upfront) but strongly typed (it won't silently convert a string to a number for you). Its core built-in types are int, float, str, bool, and the special None (Python's version of 'no value'). if/elif/else and for/while loops read close to plain English; a list comprehension ([x*2 for x in nums]) builds a new list in one expression instead of a multi-line loop with .append()."
+      },
+      {
+        "title": "Loops and list comprehensions on a small dataset",
+        "note": "Looping and comprehensions on real data: the same transformation written as an explicit for loop with an .append() call, then rewritten as a one-line comprehension, makes the equivalence (and the readability trade-off past a certain complexity) concrete."
+      },
+      {
+        "title": "Functions \u2014 refactor repeated code from session 2 into functions",
+        "note": "def defines a function; parameters can have default values (def f(x, y=10)) and be passed by keyword (f(y=5, x=1)) as well as position. A docstring -- a string literal right after the def line -- documents what the function does and is retrievable at runtime via help()."
+      },
+      {
+        "title": "Data structures \u2014 dict-of-lists, working with a small JSON-like structure",
+        "note": "Lists are ordered and mutable; tuples are ordered and immutable (can't change after creation), often used for fixed-size, heterogeneous groupings like coordinates; dicts map keys to values for fast lookup by name rather than position; sets store unique values and are optimized for membership checks (x in my_set) and eliminating duplicates."
+      },
+      {
+        "title": "Error handling and file I/O \u2014 read a CSV, handle a malformed row gracefully",
+        "note": "try/except catches an exception raised inside the try block; catching a specific exception type (like ValueError) rather than a bare except: means only the errors you actually anticipated get silently handled, while genuine bugs (like a typo causing a NameError) still surface. with open(path) as f: is a context manager -- it guarantees the file gets closed automatically, even if an error occurs while reading it."
+      },
+      {
+        "title": "Modules \u2014 split a growing script into two files and import between them",
+        "note": "A module is just a .py file; import (or from module import name) brings its contents into another file, letting a growing script be organized as multiple focused files instead of one monolith -- the same motivation as Node's module system in the JavaScript track."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Python official tutorial",
+        "url": "https://docs.python.org/3/tutorial"
+      },
+      {
+        "label": "Real Python (free articles)",
+        "url": "https://realpython.com"
+      },
+      {
+        "label": "Python docs: built-in exceptions",
+        "url": "https://docs.python.org/3/library/exceptions.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-beautifulsoup",
+    "title": "Python + BeautifulSoup",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Web Scraping",
+    "overview": "BeautifulSoup parses HTML into a navigable tree so students can pull out exactly the data they want (headlines, prices, table rows) using tag names, attributes, and CSS-like selectors \u2014 the classic first scraping tool, usually paired with the requests library to fetch the page.",
+    "prerequisites": [
+      "Python Basics",
+      "Basic HTML structure (tags, attributes, nesting)"
+    ],
+    "objectives": [
+      "Fetch a page's HTML using the requests library",
+      "Parse HTML with BeautifulSoup and navigate the resulting tree",
+      "Select elements by tag, class, id, and CSS selector",
+      "Extract text and attribute values into a structured Python data type (list of dicts)",
+      "Discuss the same scraping ethics covered in the Puppeteer unit, from the Python side"
+    ],
+    "concepts": [
+      "Fetching a page and checking the response status code",
+      "Parsing: building the soup object from raw HTML",
+      "Navigating: find()/find_all(), tag/class/id filters, CSS selectors",
+      "Extraction: getting text and attribute values like href/src",
+      "Structuring results: building a list of dicts, then optionally writing to CSV/JSON",
+      "Static vs. dynamic pages: what BeautifulSoup can't do (pages that render content via JavaScript) \u2014 and that this is exactly where Puppeteer's model differs"
+    ],
+    "sessions": [
+      {
+        "title": "requests + BeautifulSoup basics \u2014 fetch a page, find one element",
+        "note": "requests.get(url) fetches a URL over HTTP; response.status_code tells you whether it actually succeeded (200) or failed (404, 500, etc.) before you try to parse anything, and response.text holds the raw HTML string."
+      },
+      {
+        "title": "find_all and looping over repeated elements (e.g. a list of quotes or products)",
+        "note": "find_all() returns every matching element as a list, so looping over its result handles a repeated pattern (every product card, every quote) in one pass, rather than manually calling .find() again and again."
+      },
+      {
+        "title": "CSS selectors as an alternative to find/find_all",
+        "note": ".select('div.product > span.price') accepts real CSS selector syntax -- the same selectors used in stylesheets -- as an alternative to chaining .find()/.find_all() calls, often more concise for a complex, nested target."
+      },
+      {
+        "title": "Extracting attributes (links, image URLs) alongside text",
+        "note": ".get('href') (or ['href']) reads an attribute's value off a tag, while .text/.get_text() reads the visible text content -- scraping a list of links means combining both on the same set of matched elements."
+      },
+      {
+        "title": "Structuring the scraped data and writing it to a CSV",
+        "note": "Structuring results as a list of dictionaries (one dict per scraped item) makes the data immediately usable with Python's csv module or json.dump(), turning a page's raw HTML into a clean, reusable data file."
+      },
+      {
+        "title": "Ethics discussion (robots.txt, ToS, rate limiting) + project",
+        "note": "The ethics discussion transfers directly from the Puppeteer unit: checking robots.txt and terms of service, and rate-limiting requests, matters exactly as much whether the tool is BeautifulSoup or Puppeteer -- the tool is not what makes scraping acceptable or not."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Beautiful Soup docs",
+        "url": "https://www.crummy.com/software/BeautifulSoup/bs4/doc"
+      },
+      {
+        "label": "requests docs",
+        "url": "https://requests.readthedocs.io"
+      },
+      {
+        "label": "Google: robots.txt introduction",
+        "url": "https://developers.google.com/search/docs/crawling-indexing/robots/intro"
+      }
+    ]
+  },
+  {
+    "slug": "py-scikit-learn",
+    "title": "Python + Scikit-learn",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Machine Learning",
+    "overview": "Scikit-learn is the standard entry point into 'classical' machine learning in Python: a consistent fit/predict API across dozens of algorithms, plus the surrounding tools (train/test splitting, metrics, preprocessing) needed to do it properly. It's the right first ML library \u2014 approachable, well-documented, and not tied to deep learning's extra complexity.",
+    "prerequisites": [
+      "Python Basics",
+      "NumPy unit strongly recommended first (scikit-learn is built on NumPy arrays)"
+    ],
+    "objectives": [
+      "Explain supervised learning at a conceptual level: features, labels, training, prediction",
+      "Split data into training and test sets, and explain why that split matters",
+      "Train a basic classifier or regressor using scikit-learn's fit/predict API",
+      "Evaluate a model with appropriate metrics (accuracy, precision/recall, or MSE/R-squared)",
+      "Recognize overfitting and describe at least one way to address it"
+    ],
+    "concepts": [
+      "The fit/predict pattern: consistent across nearly every scikit-learn model",
+      "Train/test splitting: why models are evaluated on data they haven't seen",
+      "A first classifier (e.g. logistic regression or a decision tree) and a first regressor (e.g. linear regression)",
+      "Evaluation metrics: accuracy/precision/recall/F1 for classification, MSE/R-squared for regression \u2014 and why accuracy alone can mislead on imbalanced data",
+      "Overfitting vs. underfitting: the train-score-vs-test-score gap as the tell",
+      "Preprocessing: scaling features, encoding categorical variables (brief, conceptual)"
+    ],
+    "sessions": [
+      {
+        "title": "Supervised learning conceptually \u2014 features/labels, a whiteboard example before any code",
+        "note": "In supervised learning, 'features' are the input columns used to make a prediction, and the 'label' is the correct answer to predict; training means letting an algorithm find a pattern relating a training set's features to its labels, and prediction means applying that learned pattern to new, unlabeled data."
+      },
+      {
+        "title": "Train/test splitting and a first classifier on a simple, clean dataset",
+        "note": "train_test_split() randomly holds out a portion of the data (commonly 20-30%) that the model never sees during training, specifically so its accuracy can be measured on data it hasn't memorized -- evaluating on training data instead would flatter the model with an inflated score."
+      },
+      {
+        "title": "Evaluation metrics \u2014 compute and interpret accuracy, precision, recall",
+        "note": "Accuracy is the percentage of predictions that were correct overall; precision asks 'of everything the model flagged as positive, how much actually was'; recall asks 'of everything that was actually positive, how much did the model catch' -- a model can have high accuracy but low recall on a rare class simply by rarely predicting that class at all."
+      },
+      {
+        "title": "A regression example with MSE/R-squared, compared conceptually to the classification metrics",
+        "note": "A regression model predicts a continuous number rather than a category; Mean Squared Error (MSE) penalizes larger mistakes disproportionately (since errors are squared before averaging), and R-squared reports what fraction of the variance in the target the model explains, on a scale where 1.0 is a perfect fit."
+      },
+      {
+        "title": "Overfitting \u2014 deliberately overfit a model, show the train/test score gap, then fix it",
+        "note": "Overfitting is when a model has essentially memorized the training data's noise rather than learning a generalizable pattern -- visible as a high training score alongside a much lower test score; underfitting is the opposite failure, where the model is too simple to capture even the real pattern, and both scores are mediocre."
+      },
+      {
+        "title": "Project",
+        "note": "Project time: reporting several metrics (not just accuracy) and reasoning about the model's likely blind spots turns a working model into a properly evaluated one."
+      }
+    ],
+    "resources": [
+      {
+        "label": "scikit-learn docs",
+        "url": "https://scikit-learn.org/stable"
+      },
+      {
+        "label": "scikit-learn: choosing the right estimator",
+        "url": "https://scikit-learn.org/stable/machine_learning_map.html"
+      },
+      {
+        "label": "Google: Machine Learning Crash Course",
+        "url": "https://developers.google.com/machine-learning/crash-course"
+      }
+    ]
+  },
+  {
+    "slug": "py-opencv",
+    "title": "Python + OpenCV",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Computer Vision",
+    "overview": "OpenCV is the workhorse library for reading, processing, and analyzing images and video in Python \u2014 everything from basic filters and edge detection to face detection. It gives students a hands-on, visual introduction to how a computer 'sees' an image as an array of numbers.",
+    "prerequisites": [
+      "Python Basics",
+      "NumPy unit recommended (images are represented as NumPy arrays in OpenCV)"
+    ],
+    "objectives": [
+      "Load, display, and save images using OpenCV",
+      "Explain how a color image is represented as a NumPy array (height, width, channels)",
+      "Apply basic transformations: resizing, cropping, color space conversion",
+      "Apply a filter (e.g. blur or edge detection) and explain what it's doing to the pixel data",
+      "Use a pretrained detector to detect faces in an image or webcam feed"
+    ],
+    "concepts": [
+      "Reading/writing images, and OpenCV's default channel order (which differs from most other libraries)",
+      "Images as arrays: shape, dtype, indexing/slicing a region of an image like any NumPy array",
+      "Color spaces: converting between color representations, and why some tasks are easier in a different one",
+      "Filtering: blurring (noise reduction) and edge detection, and what each is computing",
+      "Contours & simple shape detection (briefly, if time allows)",
+      "Face/object detection: using a pretrained detector as a first 'detection' example",
+      "Reading from a webcam and a basic real-time processing loop"
+    ],
+    "sessions": [
+      {
+        "title": "Load/display/save an image; inspect its shape and pixel values directly",
+        "note": "cv2.imread(path) loads an image as a NumPy array; cv2.imshow()/cv2.imwrite() display or save it. Printing img.shape shows (height, width, channels) -- e.g., (480, 640, 3) for a standard color image -- and indexing into that array directly (img[100, 200]) reveals the actual BGR pixel values at that point."
+      },
+      {
+        "title": "Cropping, resizing, color space conversion",
+        "note": "Cropping is just array slicing (img[y1:y2, x1:x2]); resizing calls cv2.resize(); converting to grayscale or HSV via cv2.cvtColor() collapses or reorganizes the channel dimension, which is often needed because certain operations (like simple thresholding) work far better on a single grayscale channel than on three color channels at once."
+      },
+      {
+        "title": "Filters \u2014 blur and edge detection, comparing before/after visually",
+        "note": "Blurring (cv2.GaussianBlur) replaces each pixel with a weighted average of its neighbors, reducing noise at the cost of sharpness; edge detection (cv2.Canny) instead looks for sudden changes in brightness between neighboring pixels, which is where object outlines typically show up."
+      },
+      {
+        "title": "Webcam capture loop, applying a filter live",
+        "note": "cv2.VideoCapture(0) opens the default webcam as a continuous stream of frames; a loop reads one frame at a time, applies whatever processing is needed, and displays it, repeating until the user quits -- this loop structure is the backbone of essentially every real-time computer vision application."
+      },
+      {
+        "title": "Face detection with a pretrained detector, on a static image then webcam",
+        "note": "A Haar cascade classifier is a pretrained model that scans an image at multiple scales looking for patterns statistically associated with a face; it returns bounding boxes for each detected face, which can then be drawn as a rectangle over the original frame -- powerful, but prone to both missed detections and false positives depending on lighting and angle."
+      },
+      {
+        "title": "Project",
+        "note": "Combining a live webcam loop with a filter chosen by keypress, plus an overlaid face-detection box, ties together nearly everything covered in the unit into one interactive program."
+      }
+    ],
+    "resources": [
+      {
+        "label": "OpenCV-Python tutorials",
+        "url": "https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html"
+      },
+      {
+        "label": "OpenCV docs",
+        "url": "https://docs.opencv.org"
+      },
+      {
+        "label": "PyImageSearch (tutorials)",
+        "url": "https://pyimagesearch.com"
+      }
+    ]
+  },
+  {
+    "slug": "py-pytorch",
+    "title": "Python + PyTorch",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Deep Learning",
+    "overview": "PyTorch is the dominant framework for building and training neural networks in both research and industry, built around tensors (like NumPy arrays, but GPU-capable) and automatic differentiation. This unit is where 'machine learning' becomes 'deep learning' \u2014 building a network layer by layer and watching it actually learn.",
+    "prerequisites": [
+      "Python Basics",
+      "NumPy unit (tensors are conceptually the same as NumPy arrays)",
+      "Scikit-learn unit recommended, for contrast with classical ML"
+    ],
+    "objectives": [
+      "Create and manipulate tensors, including basic operations and moving between CPU/GPU (conceptually)",
+      "Explain what automatic differentiation computes and why it matters for training",
+      "Define a simple neural network using PyTorch's module system",
+      "Write a basic training loop: forward pass, loss, backward pass, optimizer step",
+      "Evaluate a trained model and recognize signs it needs more data, more epochs, or a different architecture"
+    ],
+    "concepts": [
+      "Tensors: creation, shape, basic ops, and the NumPy-array parallel",
+      "Autograd: tracking gradients, and what a gradient actually represents here",
+      "Building a model: defining layers, the forward method",
+      "Loss functions & optimizers: picking one appropriate to the task, and what 'the optimizer' is actually doing",
+      "The training loop: zero the gradients, forward, compute loss, backward, step, repeated per batch/epoch",
+      "Overfitting in deep learning: train vs. validation loss curves as the diagnostic tool"
+    ],
+    "sessions": [
+      {
+        "title": "Tensors \u2014 creation, operations, and the parallel to NumPy from the earlier unit",
+        "note": "torch.tensor([...]) creates a tensor much like numpy.array([...]); PyTorch tensors additionally support being moved to a GPU (.to('cuda')) for much faster numerical computation on models with many parameters, and support the same broadcasting rules as NumPy arrays."
+      },
+      {
+        "title": "Autograd \u2014 a tiny example showing a gradient being computed and used",
+        "note": "Setting requires_grad=True on a tensor tells PyTorch to record every operation performed on it; calling .backward() on a final scalar (like a loss value) walks that recorded computation graph backward, computing the gradient (rate of change) of the loss with respect to every tensor that fed into it -- this is the calculus that tells the optimizer which direction to nudge each parameter."
+      },
+      {
+        "title": "Defining a simple network for a small, clean dataset",
+        "note": "A model built with nn.Module defines its layers in __init__ and how data flows through them in a forward() method; calling the model like a function (model(input)) actually invokes forward() under the hood."
+      },
+      {
+        "title": "Writing the training loop from scratch, one piece at a time",
+        "note": "A loss function (like cross-entropy for classification, or MSE for regression) turns 'how wrong was this prediction' into a single number to minimize; an optimizer (like Adam or SGD) is the algorithm that uses each parameter's gradient to actually update that parameter a small step in the direction that reduces the loss."
+      },
+      {
+        "title": "Training it fully, plotting the loss curve, diagnosing over/underfitting",
+        "note": "The training loop, spelled out: zero any leftover gradients from the last step, run the batch through the model (forward pass), compute the loss, call .backward() to compute new gradients, then call optimizer.step() to actually apply the update -- repeated once per batch, for as many epochs (full passes over the training data) as needed."
+      },
+      {
+        "title": "Project",
+        "note": "Plotting training loss alongside validation loss over epochs reveals overfitting the moment they diverge -- training loss keeps dropping while validation loss flattens or rises -- which is the signal to stop training or add regularization, rather than training blindly for a fixed number of epochs."
+      }
+    ],
+    "resources": [
+      {
+        "label": "PyTorch official tutorials",
+        "url": "https://pytorch.org/tutorials"
+      },
+      {
+        "label": "PyTorch docs",
+        "url": "https://pytorch.org/docs/stable/index.html"
+      },
+      {
+        "label": "PyTorch: Learn the Basics",
+        "url": "https://pytorch.org/tutorials/beginner/basics/intro.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-nltk",
+    "title": "Python + NLTK",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "NLP (Natural Language Processing)",
+    "overview": "NLTK is the classic teaching library for natural language processing: tokenizing text, tagging parts of speech, and analyzing word frequency and sentiment, with a strong emphasis on understanding each processing step rather than a single black-box call. It's an ideal conceptual foundation before students meet larger, less transparent language models.",
+    "prerequisites": [
+      "Python Basics"
+    ],
+    "objectives": [
+      "Tokenize text into words and sentences, and explain why tokenization isn't as trivial as splitting on spaces",
+      "Remove stop words and apply stemming/lemmatization, and explain the difference between the two",
+      "Tag parts of speech and identify why ambiguity makes this hard for a computer",
+      "Compute basic word-frequency statistics on a real text",
+      "Perform basic sentiment analysis and critically discuss the limits of a simple, rule-based approach"
+    ],
+    "concepts": [
+      "Tokenization: splitting into words and sentences, and edge cases (contractions, punctuation, abbreviations)",
+      "Stop words: what they are, why they're often removed, and when removing them is a mistake",
+      "Stemming vs. lemmatization: crude truncation vs. dictionary-aware normalization",
+      "Part-of-speech tagging, and a few concrete ambiguous examples",
+      "Frequency analysis: what word frequency can and can't tell you about a text",
+      "Sentiment analysis: a lexicon-based approach, and its known limitations (sarcasm, negation, context)"
+    ],
+    "sessions": [
+      {
+        "title": "Tokenization \u2014 words and sentences, and the punctuation/contraction edge cases",
+        "note": "Naive whitespace splitting fails on contractions (don't -- is that one token or two?), punctuation stuck to words (word. vs word), and abbreviations with periods (Dr.) that aren't actually sentence endings -- NLTK's tokenizers encode rules for handling these cases correctly."
+      },
+      {
+        "title": "Stop words and stemming/lemmatization, side by side on the same words",
+        "note": "Stop words (common words like 'the', 'is', 'and') are often removed because they add little topical meaning to frequency analysis, but removing them blindly can strip out words that actually change meaning, like negations."
+      },
+      {
+        "title": "Part-of-speech tagging, including a discussion of genuinely ambiguous sentences",
+        "note": "Stemming (e.g., the Porter stemmer) crudely chops word endings using fixed rules, sometimes producing non-words ('studies' -> 'studi'); lemmatization instead looks up a word's dictionary base form ('studies' -> 'study', 'better' -> 'good') using knowledge of the word's part of speech, which is slower but linguistically more correct."
+      },
+      {
+        "title": "Frequency analysis on a real text (e.g. a public-domain book or a set of reviews)",
+        "note": "Part-of-speech tagging labels each word as a noun, verb, adjective, etc.; genuinely ambiguous sentences (where the same word sequence has two valid grammatical readings) show why this is a real, unsolved-in-general problem, not a lookup table."
+      },
+      {
+        "title": "Sentiment analysis with a lexicon-based tool, tested against deliberately tricky (sarcastic/negated) sentences",
+        "note": "FreqDist counts how often each token appears in a text; raw frequency can be dominated by function words even after removing stop words, and says nothing about which words tend to co-occur or in what context -- a real limitation worth naming explicitly."
+      },
+      {
+        "title": "Project",
+        "note": "VADER (Valence Aware Dictionary and sEntiment Reasoner) scores a sentence using a lexicon of words tagged with positive/negative intensity, adjusted by simple rules (negation, capitalization, punctuation) -- it has no real understanding of sarcasm or complex context, which testing against tricky sentences deliberately exposes."
+      }
+    ],
+    "resources": [
+      {
+        "label": "NLTK Book (free, official)",
+        "url": "https://www.nltk.org/book"
+      },
+      {
+        "label": "NLTK docs",
+        "url": "https://www.nltk.org"
+      },
+      {
+        "label": "VADER sentiment (GitHub)",
+        "url": "https://github.com/cjhutto/vaderSentiment"
+      }
+    ]
+  },
+  {
+    "slug": "py-tensorflow",
+    "title": "Python + TensorFlow",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Deep Learning",
+    "overview": "TensorFlow (via its high-level Keras API) is the other major deep learning framework alongside PyTorch, widely used in production and in the TensorFlow.js/TensorFlow Lite ecosystem covered elsewhere in this track. Teaching it alongside PyTorch \u2014 same core concepts, different API \u2014 reinforces that the ideas (tensors, layers, training loops) generalize across tools.",
+    "prerequisites": [
+      "Python Basics",
+      "NumPy unit",
+      "PyTorch unit recommended first, for direct API comparison"
+    ],
+    "objectives": [
+      "Build a simple neural network using the Keras Sequential API",
+      "Compile a model with an appropriate loss function, optimizer, and metric",
+      "Train a model and interpret the training output",
+      "Evaluate a model on test data and plot training/validation curves",
+      "Compare TensorFlow/Keras's higher-level API style to PyTorch's more explicit training loop from the earlier unit"
+    ],
+    "concepts": [
+      "The Sequential API: stacking layers declaratively",
+      "Compiling a model: choosing loss, optimizer, and metrics for the task",
+      "Fitting a model: batches, epochs, validation split, and what the printed output means",
+      "Evaluating and predicting with a trained model",
+      "Callbacks (briefly): e.g. early stopping, to prevent overfitting automatically",
+      "API philosophy: Keras's declarative, higher-level style vs. PyTorch's explicit, imperative training loop"
+    ],
+    "sessions": [
+      {
+        "title": "Sequential API \u2014 build the same small network from the PyTorch unit, in Keras",
+        "note": "keras.Sequential([layer1, layer2, ...]) stacks layers in order, where each layer's output feeds directly into the next -- the declarative equivalent of manually wiring up layers in a PyTorch forward() method."
+      },
+      {
+        "title": "Compile/fit \u2014 train it, and read the epoch-by-epoch output together",
+        "note": "model.compile(loss=..., optimizer=..., metrics=[...]) configures how the model will be trained before any data is seen -- picking a loss function appropriate to the task (e.g., categorical cross-entropy for multi-class classification) is exactly as important here as in the PyTorch unit."
+      },
+      {
+        "title": "Evaluation \u2014 test-set accuracy/loss, plotting training vs. validation curves",
+        "note": "model.fit(X, y, epochs=..., validation_split=...) runs the entire training loop internally, printing loss and any requested metrics after each epoch for both the training data and (if a validation split was given) held-out validation data."
+      },
+      {
+        "title": "Callbacks \u2014 add early stopping, watch it actually stop training early",
+        "note": "model.evaluate() reports metrics on a separate test set, and model.predict() produces predictions for new data; plotting the per-epoch history that fit() returns shows the same over/underfitting signals discussed in the PyTorch unit."
+      },
+      {
+        "title": "Side-by-side comparison exercise with the PyTorch version of the same model",
+        "note": "An early-stopping callback monitors validation loss during training and automatically halts training once it stops improving for a set number of epochs, preventing the model from continuing to overfit long after its best point."
+      },
+      {
+        "title": "Project",
+        "note": "Side-by-side comparison: the same architecture and dataset in both frameworks highlights that Keras trades some explicit control for concision, while PyTorch trades some concision for making every step visible and modifiable."
+      }
+    ],
+    "resources": [
+      {
+        "label": "TensorFlow tutorials",
+        "url": "https://www.tensorflow.org/tutorials"
+      },
+      {
+        "label": "Keras documentation",
+        "url": "https://keras.io"
+      },
+      {
+        "label": "TensorFlow: Keras Sequential model guide",
+        "url": "https://www.tensorflow.org/guide/keras/sequential_model"
+      }
+    ]
+  },
+  {
+    "slug": "py-streamlit",
+    "title": "Python + Streamlit",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "ML App Deployment",
+    "overview": "Streamlit turns a plain Python script into a shareable web app \u2014 sliders, file uploads, charts, and a trained model's predictions \u2014 with no separate frontend framework required. It's the fastest way for students to put the scikit-learn/PyTorch/TensorFlow models they've already built in front of an actual user.",
+    "prerequisites": [
+      "Python Basics",
+      "A trained model from an earlier unit (scikit-learn/PyTorch/TensorFlow) to deploy"
+    ],
+    "objectives": [
+      "Build a Streamlit app with text, inputs (sliders, file upload, text input), and outputs (text, charts, tables)",
+      "Load a previously trained model and use it to make predictions from user input",
+      "Use Streamlit's caching to avoid slow, repeated work (like reloading a model) on every interaction",
+      "Structure a multi-section app with a sidebar and organized layout",
+      "Discuss what would need to change to take a Streamlit prototype to a production deployment"
+    ],
+    "concepts": [
+      "Streamlit's execution model: the whole script reruns top-to-bottom on every interaction",
+      "Widgets: sliders, file uploaders, text inputs, select boxes, and reading their return values",
+      "Output: writing text, dataframes, and charts",
+      "Caching: avoiding repeated slow work, and why reloading a model every rerun would be slow",
+      "Layout: a sidebar, columns, containers for organizing a more complex app",
+      "From prototype to production: what Streamlit is (and isn't) good for at scale"
+    ],
+    "sessions": [
+      {
+        "title": "The rerun-on-every-interaction model, explained with a tiny app first",
+        "note": "Streamlit's entire script re-executes from top to bottom every time the user interacts with any widget -- there's no separate 'event handler' concept; the script's current state of widget values simply determines what runs and what's displayed this time through."
+      },
+      {
+        "title": "Widgets \u2014 build a form that takes several inputs and displays them back",
+        "note": "Each widget function (st.slider, st.file_uploader, st.text_input) both renders the control and returns its current value in the same line, so reading user input is just reading a function's return value, not registering a separate callback."
+      },
+      {
+        "title": "Load a saved model from an earlier unit, wire user input to a prediction call",
+        "note": "Loading a saved model (e.g., with pickle or a framework-specific loader) once and reusing it for every prediction, rather than reloading it from disk on every single rerun, is the difference between a responsive app and a sluggish one."
+      },
+      {
+        "title": "Caching \u2014 demonstrate the slow-without-caching version, then fix it",
+        "note": "@st.cache_resource marks a function's result (like a loaded model) to be computed once and reused across reruns rather than recomputed every time; @st.cache_data does the same for data, keyed by the function's actual arguments."
+      },
+      {
+        "title": "Layout \u2014 sidebar, columns, a genuinely usable multi-section app",
+        "note": "st.sidebar moves controls into a collapsible side panel, and st.columns() splits the main area into side-by-side sections -- both purely about presentation, layered on top of the same rerun-on-interaction model."
+      },
+      {
+        "title": "Project",
+        "note": "The prototype-to-production conversation covers what Streamlit doesn't handle out of the box at scale: authentication, rate limiting many concurrent users, and proper secrets management via its dedicated secrets file rather than hardcoding values."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Streamlit docs",
+        "url": "https://docs.streamlit.io"
+      },
+      {
+        "label": "Streamlit: Caching",
+        "url": "https://docs.streamlit.io/develop/concepts/architecture/caching"
+      },
+      {
+        "label": "Streamlit Community Cloud (free deploys)",
+        "url": "https://streamlit.io/cloud"
+      }
+    ]
+  },
+  {
+    "slug": "py-fastapi",
+    "title": "Python + FastAPI",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "tagline": "APIs",
+    "overview": "FastAPI is a modern Python web framework built specifically for APIs: fast, built on standard Python type hints for validation, and it generates interactive API documentation automatically. It's the natural Python counterpart to the Express.js unit, and a strong choice when a Python-based ML model needs to be served over an API.",
+    "prerequisites": [
+      "Python Basics (especially type hints)",
+      "Helpful for comparison: Express.js unit"
+    ],
+    "objectives": [
+      "Define routes for different HTTP methods using FastAPI's decorator syntax",
+      "Use Python type hints and Pydantic models to validate request bodies automatically",
+      "Read the automatically generated interactive docs and use them to test an endpoint",
+      "Handle path parameters, query parameters, and return appropriate status codes",
+      "Serve a trained ML model's predictions through a FastAPI endpoint"
+    ],
+    "concepts": [
+      "Routing: decorator-based route definitions for each HTTP method",
+      "Pydantic models: defining a request/response shape with types, and automatic validation",
+      "Automatic docs: an interactive documentation page generated from your route and model definitions, for free",
+      "Path & query parameters, and FastAPI's automatic type conversion/validation of them",
+      "Status codes & error responses: raising the right error for the situation",
+      "Serving a model: loading it once at startup, exposing a prediction endpoint"
+    ],
+    "sessions": [
+      {
+        "title": "First FastAPI app, GET routes, exploring the automatic docs page",
+        "note": "@app.get('/path') (and .post/.put/.delete) decorate a plain function to register it as a route handler -- FastAPI reads the function's parameter type hints to know how to extract and validate each piece of incoming data automatically."
+      },
+      {
+        "title": "Pydantic models for request bodies, and what invalid input produces automatically",
+        "note": "A Pydantic model is a class whose fields are declared with types (name: str, age: int); when a request body doesn't match those types, FastAPI automatically returns a detailed 422 error explaining exactly which field failed, without any validation code being written by hand."
+      },
+      {
+        "title": "Full CRUD for a resource, path/query parameters, correct status codes",
+        "note": "FastAPI generates an interactive documentation page (typically at /docs) directly from your route signatures and Pydantic models -- every endpoint can be tried directly from the browser, with example request bodies auto-filled from the model's field types."
+      },
+      {
+        "title": "Error handling with typed exceptions",
+        "note": "A path parameter (/items/{item_id}) is part of the URL path itself; a query parameter (?limit=10) is optional key-value data after a ? -- FastAPI converts and validates both according to the type hint given in the function signature."
+      },
+      {
+        "title": "Load a model from the scikit-learn unit and serve predictions via a /predict endpoint",
+        "note": "Raising HTTPException(status_code=404, detail='Book not found') immediately stops the handler and sends that exact status code and message back to the client, giving a single, consistent way to signal an error from anywhere in a route function."
+      },
+      {
+        "title": "Project + explicit comparison with the Express.js unit",
+        "note": "Loading the trained scikit-learn model once at import time (module-level code, or a startup event) rather than inside the request handler means the (potentially slow) model-loading cost is paid once at server start, not on every single prediction request."
+      }
+    ],
+    "resources": [
+      {
+        "label": "FastAPI docs",
+        "url": "https://fastapi.tiangolo.com"
+      },
+      {
+        "label": "Pydantic docs",
+        "url": "https://docs.pydantic.dev"
+      },
+      {
+        "label": "FastAPI: First Steps",
+        "url": "https://fastapi.tiangolo.com/tutorial/first-steps"
+      }
+    ]
+  },
+  {
+    "slug": "py-airflow",
+    "title": "Python + Apache Airflow",
+    "language": "Python",
+    "category": "Infrastructure",
+    "tagline": "Workflow Automation",
+    "overview": "Airflow schedules and orchestrates multi-step data pipelines \u2014 'run task A, then B and C in parallel, then D once both finish, every night' \u2014 as a DAG (directed acyclic graph) of tasks, with retries, logging, and a UI to see what ran and what failed. It's the tool that turns a collection of standalone scripts into a reliable, observable pipeline.",
+    "prerequisites": [
+      "Python Basics",
+      "Ideally: a small existing script (e.g. from the BeautifulSoup unit) to turn into a pipeline"
+    ],
+    "objectives": [
+      "Explain what a DAG is and why task dependencies matter for scheduling",
+      "Define a simple DAG with a few tasks and dependencies between them",
+      "Explain the difference between a DAG's schedule and an actual task run",
+      "Use the Airflow UI to inspect a DAG's run history, logs, and failures",
+      "Discuss retries and alerting as reliability features of a real pipeline"
+    ],
+    "concepts": [
+      "DAGs: directed acyclic graph as the core mental model, tasks as nodes, dependencies as edges",
+      "The simplest way to run Python code as a task",
+      "Scheduling: cron-like schedule intervals, and the distinction between 'the DAG is scheduled' and 'a specific run occurred'",
+      "Task dependencies: expressing that one task waits on another (or several others)",
+      "The Airflow UI: graph/grid views, logs per task, manually triggering a run",
+      "Reliability: retries, retry delay, and alerting on failure"
+    ],
+    "sessions": [
+      {
+        "title": "DAGs conceptually (a diagram on the whiteboard) before any code, then a minimal two-task DAG",
+        "note": "A DAG is a set of tasks with directed dependencies and no cycles (task A can lead to B, but B can never loop back to lead to A again) -- drawing it as boxes and arrows on a whiteboard before touching code makes the mental model concrete."
+      },
+      {
+        "title": "Wrap an earlier script's logic as tasks",
+        "note": "The TaskFlow API's @task decorator turns an ordinary Python function into an Airflow task with minimal boilerplate, letting existing script logic (like a scraper's functions) be wrapped as pipeline steps with only small changes."
+      },
+      {
+        "title": "Dependencies \u2014 branching and joining tasks (A then B and C then D)",
+        "note": "Writing task_a >> [task_b, task_c] >> task_d declares that b and c both depend on a, and d depends on both b and c completing -- Airflow handles running independent branches in parallel and waiting correctly at the join point."
+      },
+      {
+        "title": "The Airflow UI \u2014 trigger a run, read logs, deliberately break a task and watch it fail",
+        "note": "The Grid/Graph views show every past run of a DAG, color-coded by status (success, failed, running), with each task's own log accessible by clicking it -- deliberately breaking a task and reading its resulting log and status is the fastest way to build comfort with this debugging workflow."
+      },
+      {
+        "title": "Retries and scheduling \u2014 configure a schedule interval and retry behavior",
+        "note": "A schedule interval (e.g., 'once daily at 2am') defines when the DAG should run automatically, entirely separate from a manual trigger or from any single run's actual outcome; retries with a delay let a task that failed due to a transient issue (a flaky network call) succeed on a later attempt without any human intervention."
+      },
+      {
+        "title": "Project",
+        "note": "Project time: wiring real dependencies (clean and report both waiting on scrape) and real retry configuration onto an existing script turns 'a script that runs' into 'a pipeline that's actually observable and recoverable.'"
+      }
+    ],
+    "resources": [
+      {
+        "label": "Apache Airflow docs",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/index.html"
+      },
+      {
+        "label": "Airflow: DAG concepts",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"
+      },
+      {
+        "label": "Airflow: TaskFlow API tutorial",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/tutorial/taskflow.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-django",
+    "title": "Python + Django",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "tagline": "Full-Stack Web Dev",
+    "overview": "Django is a full 'batteries-included' web framework: an ORM, an admin panel generated from your models, authentication, and a templating system, all designed to work together out of the box. It's a strong contrast to Flask/FastAPI's minimalism, and a good parallel to the Angular unit's 'opinionated, all-in-one' philosophy on the JS side.",
+    "prerequisites": [
+      "Python Basics",
+      "Basic SQL/database concepts help but aren't required up front"
+    ],
+    "objectives": [
+      "Define models using Django's ORM and understand how a model maps to a database table",
+      "Use Django's automatically generated admin panel to manage data",
+      "Build views and URL routes, and render data using Django's templating system",
+      "Use Django forms for validated user input",
+      "Explain the framework's 'batteries-included' philosophy versus Flask's minimalism"
+    ],
+    "concepts": [
+      "Models & the ORM: defining fields, migrations, and basic querying",
+      "The admin panel: registering a model and getting a working CRUD interface for free",
+      "URLs & views: mapping a URL pattern to a view function/class, and returning a response",
+      "Templates: template inheritance, passing context from a view",
+      "Forms tied to a model, for validated input",
+      "Project structure: apps, settings, and how Django organizes a larger project"
+    ],
+    "sessions": [
+      {
+        "title": "Project setup, first model, migrations, and the admin panel \u2014 a working CRUD interface before writing a single view",
+        "note": "A Django model is a Python class where each class attribute is a models.Field (CharField, IntegerField, ForeignKey, etc.) describing a database column; running makemigrations then migrate translates that class definition into actual SQL that creates or alters the real database table -- the model is the single source of truth, never edited around."
+      },
+      {
+        "title": "URLs and views \u2014 render a list of model instances with a template",
+        "note": "Registering a model in admin.py (admin.site.register(Course)) instantly generates a full web-based CRUD interface for that model -- list view, add/edit forms with the right widget per field type, and search/filtering -- without writing any admin-facing views or templates yourself."
+      },
+      {
+        "title": "Templates \u2014 template inheritance, passing context, looping over data",
+        "note": "A URL pattern in urls.py maps a path to a view function/class; the view fetches data (often via the ORM, e.g., Course.objects.all()) and passes it as 'context' to a template, which is where the actual HTML gets rendered."
+      },
+      {
+        "title": "Forms \u2014 a validated form to create/edit a model instance from the frontend (not just the admin)",
+        "note": "Django's template language supports {% extends 'base.html' %} (inheritance, so shared page structure is written once) and {% for %}/{% if %} tags for looping and conditionals directly in the template, with {{ variable }} for interpolation."
+      },
+      {
+        "title": "Querying \u2014 filtering, ordering, and a slightly more complex query",
+        "note": "A ModelForm auto-generates form fields and validation directly from a model's field definitions, so a form for creating/editing a Course doesn't need its fields (and their validation rules) re-declared by hand -- it inherits them from the model."
+      },
+      {
+        "title": "Project + comparison with Flask/FastAPI's more minimal approach",
+        "note": "The ORM's .filter(), .exclude(), .order_by() chain together to build a single SQL query lazily -- nothing hits the database until the queryset is actually iterated over or evaluated, which is worth demonstrating explicitly."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Django docs",
+        "url": "https://docs.djangoproject.com"
+      },
+      {
+        "label": "Django: official tutorial",
+        "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01"
+      },
+      {
+        "label": "Django ORM: QuerySet reference",
+        "url": "https://docs.djangoproject.com/en/stable/ref/models/querysets"
+      }
+    ]
+  },
+  {
+    "slug": "py-pyspark",
+    "title": "Python + PySpark",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Big Data Processing",
+    "overview": "PySpark is the Python API for Apache Spark, a distributed processing engine for datasets too large (or too slow) to comfortably handle with pandas on a single machine. Even taught on a single laptop, it teaches the mental model of distributed data processing that underlies most real 'big data' systems.",
+    "prerequisites": [
+      "Python Basics",
+      "Some pandas/tabular data experience helps for contrast, even if not a separate unit"
+    ],
+    "objectives": [
+      "Explain what distributed data processing means and why a single machine sometimes isn't enough",
+      "Create and inspect a Spark DataFrame, and compare its API to pandas' DataFrame",
+      "Perform basic transformations (filter, select, group, aggregate) on a Spark DataFrame",
+      "Explain lazy evaluation: transformations vs. actions, and why nothing runs until an action is called",
+      "Discuss when PySpark is (and very much isn't) the right tool compared to plain pandas"
+    ],
+    "concepts": [
+      "The Spark session: the entry point for working with Spark in Python",
+      "Spark DataFrames: creation, schema inspection, and the pandas-API parallels/differences",
+      "Transformations vs. actions: filtering and selecting are lazy; displaying/collecting/counting trigger actual computation",
+      "Aggregations: grouping and aggregating, and thinking in terms of distributed aggregation",
+      "Partitions (conceptually): why data is split across workers, and why that changes how you think about operations",
+      "When to use PySpark vs. pandas: dataset size, whether you actually have a cluster, and the overhead of Spark on small data"
+    ],
+    "sessions": [
+      {
+        "title": "Spark session, creating a DataFrame, comparing basic operations to pandas",
+        "note": "SparkSession.builder.getOrCreate() is the entry point for everything Spark; a Spark DataFrame looks superficially like a pandas DataFrame (rows and named, typed columns) but is actually a description of data that may be spread across many machines, not a single in-memory table."
+      },
+      {
+        "title": "Transformations \u2014 filter/select, and noticing nothing prints immediately",
+        "note": ".filter(), .select(), and .withColumn() build up a description of the computation to perform (a transformation) without actually running it yet -- this is why nothing prints immediately, unlike the equivalent pandas operation, which executes instantly."
+      },
+      {
+        "title": "Actions \u2014 display/collect/count, and the lazy-evaluation reveal: nothing ran until now",
+        "note": ".show(), .collect(), and .count() are actions -- calling one is what actually triggers Spark to run the whole chain of transformations built up so far and produce a concrete result, a design called lazy evaluation."
+      },
+      {
+        "title": "Group/aggregations on a slightly larger sample dataset",
+        "note": ".groupBy('column').agg(...) computes aggregations (sum, average, count) per group, exactly like pandas' .groupby(), but the computation can be distributed across partitions of the data living on different machines."
+      },
+      {
+        "title": "Explicit 'when NOT to use Spark' discussion, contrasted with a pandas equivalent on the same small dataset",
+        "note": "Data is split into partitions distributed across worker machines; an operation like .collect() that pulls an entire result back to one machine (the 'driver') defeats the purpose of distributing the data in the first place if that result is too large to fit comfortably in one machine's memory."
+      },
+      {
+        "title": "Project",
+        "note": "The explicit pandas-vs-Spark comparison on the same small dataset usually shows Spark's overhead outweighing any benefit at this scale -- the real value only appears once data genuinely exceeds a single machine's practical memory/compute limits."
+      }
+    ],
+    "resources": [
+      {
+        "label": "PySpark API docs",
+        "url": "https://spark.apache.org/docs/latest/api/python/index.html"
+      },
+      {
+        "label": "Spark: Quick Start (Python)",
+        "url": "https://spark.apache.org/docs/latest/api/python/getting_started/quickstart_df.html"
+      },
+      {
+        "label": "Spark SQL & DataFrame guide",
+        "url": "https://spark.apache.org/docs/latest/sql-programming-guide.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-flask",
+    "title": "Python + Flask",
+    "language": "Python",
+    "category": "Backend & Tooling",
+    "tagline": "Lightweight Web Dev",
+    "overview": "Flask is a minimal, unopinionated Python web framework: routes and a response, with everything else (database, forms, auth) added only as needed via extensions. It's the direct contrast to Django in this track \u2014 same language, opposite philosophy \u2014 and a natural fit for quickly wrapping a script or model in a web interface.",
+    "prerequisites": [
+      "Python Basics"
+    ],
+    "objectives": [
+      "Define routes for different HTTP methods and render a response",
+      "Use Flask's templating (Jinja2) to render dynamic HTML",
+      "Read form data and query parameters from an incoming request",
+      "Build a small JSON API endpoint alongside (or instead of) HTML routes",
+      "Compare Flask's minimal, add-only-what-you-need philosophy to Django's all-included approach"
+    ],
+    "concepts": [
+      "Routing: route decorators, allowed methods, route variables",
+      "The request object: form data, query args, JSON body",
+      "Templates: Jinja2 syntax, template inheritance, passing variables from a view",
+      "Returning JSON, and building a small API route",
+      "Extensions (briefly): the idea that Flask adds capability via optional packages rather than including everything by default",
+      "App structure: organizing routes as an app grows past a single file"
+    ],
+    "sessions": [
+      {
+        "title": "First Flask app, a couple of routes, returning plain text/HTML",
+        "note": "@app.route('/path', methods=['GET','POST']) registers a view function for a path and set of HTTP methods; returning a plain string, or a rendered template, becomes the HTTP response body automatically."
+      },
+      {
+        "title": "Jinja2 templates \u2014 render dynamic data into HTML",
+        "note": "Jinja2's {{ variable }} interpolates a value and {% for %}/{% if %} support looping/conditionals in a template, with {% extends %} supporting the same template-inheritance pattern used in Django, just applied more manually."
+      },
+      {
+        "title": "Handling form submissions (GET vs. POST, reading form data)",
+        "note": "request.form holds data from a standard HTML form POST (application/x-www-form-urlencoded or multipart); request.args holds query-string parameters from the URL; request.json holds a parsed JSON body -- reading the wrong one for how the client actually sent data is a very common source of 'why is this empty' bugs."
+      },
+      {
+        "title": "A JSON API route alongside the HTML routes",
+        "note": "jsonify({...}) returns a proper JSON response with the correct content-type header set automatically, letting the very same Flask app serve both rendered HTML pages and a JSON API from different routes."
+      },
+      {
+        "title": "A brief look at an extension for persistence",
+        "note": "An extension like Flask-SQLAlchemy adds ORM-style database access as an optional, separately-installed layer -- illustrating Flask's core philosophy directly: nothing is included that you didn't explicitly choose to add."
+      },
+      {
+        "title": "Project + explicit comparison with the Django unit",
+        "note": "The direct Django comparison makes the philosophical difference concrete: the exact same small app that took one file in Flask would have come with an ORM, admin panel, and more built-in structure in Django, whether or not this particular project needed all of it."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Flask docs",
+        "url": "https://flask.palletsprojects.com"
+      },
+      {
+        "label": "Jinja2 documentation",
+        "url": "https://jinja.palletsprojects.com"
+      },
+      {
+        "label": "Flask: Quickstart",
+        "url": "https://flask.palletsprojects.com/en/latest/quickstart"
+      }
+    ]
+  },
+  {
+    "slug": "py-kivy",
+    "title": "Python + Kivy",
+    "language": "Python",
+    "category": "Infrastructure",
+    "tagline": "Desktop App Development",
+    "overview": "Kivy builds cross-platform GUI apps (desktop and mobile) in Python, using its own widget/layout system and a declarative styling language. It's a useful contrast to Electron: same 'build once, deploy to several platforms' goal, but Python-native and rendering its own UI rather than embedding a browser.",
+    "prerequisites": [
+      "Python Basics",
+      "Ideally: Electron unit, for architectural comparison"
+    ],
+    "objectives": [
+      "Build a basic Kivy app with widgets (labels, buttons, text inputs) and layouts",
+      "Use Kivy's declarative language to separate UI structure from Python logic",
+      "Handle user events (button presses, text input) and update the UI in response",
+      "Use Kivy's layout system (box and grid layouts) to arrange widgets",
+      "Compare Kivy's architecture (Python-native rendering) to Electron's (embedded browser)"
+    ],
+    "concepts": [
+      "Widgets: labels, buttons, text inputs, and the App class as an app's entry point",
+      "Layouts: box and grid layouts, and how Kivy arranges widgets declaratively",
+      "The declarative language: separating structure/styling from Python logic, similar in spirit to separating HTML/CSS from JS",
+      "Events: binding a widget's event (e.g. a button press) to a Python method",
+      "Properties: Kivy's property system for reactive updates between the UI and app state",
+      "Packaging (briefly, conceptually): what turning a Kivy app into a distributable build involves"
+    ],
+    "sessions": [
+      {
+        "title": "A first widget-based app, entirely in Python, no declarative file yet",
+        "note": "A Kivy app subclasses the App class and returns a root widget from build(); even before using the KV language, plain widgets like Label, Button, and TextInput can be created and added directly from Python."
+      },
+      {
+        "title": "Introduce the declarative language, move layout/structure out of Python",
+        "note": "The KV language is a dedicated, indentation-based syntax (in a .kv file, or a KV string) for declaring widget trees and their properties -- moving structure out of Python mirrors separating HTML/CSS from JavaScript, keeping layout concerns out of application logic."
+      },
+      {
+        "title": "Layouts \u2014 box/grid to arrange multiple widgets properly",
+        "note": "BoxLayout arranges children in a single row or column, and GridLayout arranges them in a fixed grid -- both automatically size and position children according to simple rules, rather than requiring pixel-perfect manual positioning."
+      },
+      {
+        "title": "Events \u2014 buttons and text input driving changes to app state and the UI",
+        "note": "Binding a widget's on_press (or similar) event to a Python method connects user interaction to app logic, the same conceptual pattern as an event listener in the JavaScript units, just expressed through Kivy's own event system."
+      },
+      {
+        "title": "Kivy properties for reactive updates (a value change in Python automatically reflected in the UI)",
+        "note": "A Kivy Property (e.g., NumericProperty, StringProperty) automatically triggers a UI update whenever its value changes in Python -- similar in spirit to Vue's or React's reactivity, but implemented as an explicit property type rather than a general-purpose reactive primitive."
+      },
+      {
+        "title": "Project + explicit architecture comparison with the Electron unit",
+        "note": "The direct architecture comparison with Electron: Kivy renders its own native-looking widgets directly, with no embedded browser involved at all, versus Electron's approach of embedding an entire Chromium browser to render web content."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Kivy docs",
+        "url": "https://kivy.org/doc/stable"
+      },
+      {
+        "label": "Kivy: KV language guide",
+        "url": "https://kivy.org/doc/stable/guide/lang.html"
+      },
+      {
+        "label": "Kivy: Properties guide",
+        "url": "https://kivy.org/doc/stable/api-kivy.properties.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-numpy",
+    "title": "Python + NumPy",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Scientific Computing",
+    "overview": "NumPy provides the fast, multi-dimensional array that almost every other Python data/ML library (pandas, scikit-learn, PyTorch, TensorFlow) is built on or inspired by. This is a foundational unit that pays off in every subsequent Python data-science topic in this track \u2014 it should be taught before scikit-learn or PyTorch, not after.",
+    "prerequisites": [
+      "Python Basics"
+    ],
+    "objectives": [
+      "Create NumPy arrays and explain how they differ from Python lists (fixed type, contiguous memory, vectorized operations)",
+      "Index and slice arrays, including multi-dimensional arrays",
+      "Perform vectorized operations (element-wise math) without explicit Python loops",
+      "Explain and use broadcasting to operate on arrays of different shapes",
+      "Use core aggregation functions (sum, mean, max, etc.) along a specified axis"
+    ],
+    "concepts": [
+      "Arrays vs. lists: fixed dtype, shape, and why vectorized operations are much faster than a Python for-loop",
+      "Indexing & slicing: 1D and multi-dimensional, boolean indexing (filtering an array with a condition)",
+      "Vectorized operations: element-wise arithmetic, and comparing this to writing the equivalent loop",
+      "Broadcasting: how NumPy applies operations across arrays of different (but compatible) shapes",
+      "Aggregations: sum/mean/std/max/min, and the axis parameter for row- vs. column-wise results",
+      "Reshaping arrays, and why shape mismatches are one of the most common NumPy errors"
+    ],
+    "sessions": [
+      {
+        "title": "Arrays vs. lists \u2014 create both, time a loop-based operation against the vectorized equivalent",
+        "note": "A NumPy array stores all its elements as one fixed data type in one contiguous block of memory, unlike a Python list (which stores separate objects scattered in memory) -- this is exactly what makes vectorized (whole-array-at-once) operations dramatically faster than looping element by element in pure Python."
+      },
+      {
+        "title": "Indexing/slicing, including boolean indexing to filter data",
+        "note": "Slicing works like Python list slicing but extends to multiple dimensions (arr[1:3, 0:2]); boolean indexing (arr[arr > 5]) uses a same-shaped array of True/False values to select only the elements where the condition holds -- a very common way to filter data."
+      },
+      {
+        "title": "Vectorized operations \u2014 rewrite a loop from Python Basics as one line of NumPy",
+        "note": "Writing arr * 2 or arr1 + arr2 applies the operation element-by-element across the whole array in one call, avoiding an explicit Python-level loop entirely -- timing this against the loop-based equivalent on a reasonably large array is what actually makes the speed difference tangible rather than just asserted."
+      },
+      {
+        "title": "Broadcasting \u2014 deliberately mismatched shapes, explained visually, then fixed",
+        "note": "Broadcasting lets NumPy apply an operation between arrays of different shapes by virtually 'stretching' the smaller one to match, following specific compatibility rules (matching or size-1 dimensions) -- e.g., adding a single row to every row of a 2D array without writing a loop or manually duplicating that row."
+      },
+      {
+        "title": "Aggregations with axis, on a small 2D dataset (rows = records, columns = features)",
+        "note": ".sum(), .mean(), .std(), .max(), .min() each accept an axis argument: axis=0 collapses down the rows (giving one result per column), and axis=1 collapses across the columns (giving one result per row) -- this direction is genuinely easy to get backwards and worth double-checking every time."
+      },
+      {
+        "title": "Project",
+        "note": ".reshape() changes an array's dimensions without changing its underlying data, as long as the total number of elements matches -- a shape mismatch error is NumPy's way of saying the requested reshaping (or operation) doesn't add up, and .shape is always the first thing to check when debugging one."
+      }
+    ],
+    "resources": [
+      {
+        "label": "NumPy official docs",
+        "url": "https://numpy.org/doc/stable"
+      },
+      {
+        "label": "NumPy: Quickstart",
+        "url": "https://numpy.org/doc/stable/user/quickstart.html"
+      },
+      {
+        "label": "NumPy: Broadcasting",
+        "url": "https://numpy.org/doc/stable/user/basics.broadcasting.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-boto3",
+    "title": "Python + Boto3",
+    "language": "Python",
+    "category": "Infrastructure",
+    "tagline": "AWS Automation",
+    "overview": "Boto3 is the official AWS SDK for Python, letting scripts create, configure, and manage real cloud resources (storage, compute, databases) instead of clicking through the AWS console by hand. It's a practical bridge from 'writing Python' to 'automating real infrastructure', and pairs naturally with the Airflow unit for scheduled cloud tasks.",
+    "prerequisites": [
+      "Python Basics",
+      "A free-tier AWS account for hands-on practice (with careful attention to cost controls \u2014 see pitfalls)"
+    ],
+    "objectives": [
+      "Configure AWS credentials safely (never hardcoded) and create a boto3 client/resource",
+      "Upload, download, and list objects in a storage bucket",
+      "Read basic information about another AWS service using boto3",
+      "Handle AWS errors gracefully (e.g. missing permissions, missing bucket)",
+      "Discuss cost awareness and cleanup as a required habit when scripting real cloud resources"
+    ],
+    "concepts": [
+      "Credentials: environment variables / the shared credentials file, and why keys never belong in code or git",
+      "Clients vs. resources: boto3's two API styles for talking to a service",
+      "Storage basics: buckets, objects, uploading/downloading/listing",
+      "Reading other services (briefly): e.g. listing compute instances, to show the pattern generalizes",
+      "Error handling: catching AWS client errors, and reading the actual error message",
+      "Cost & cleanup: tagging/tracking created resources, and tearing them down when a lesson/project is done"
+    ],
+    "sessions": [
+      {
+        "title": "Credentials setup (safely) and a first boto3 client call (list existing buckets)",
+        "note": "boto3 reads AWS credentials from environment variables, a shared credentials file, or an attached IAM role -- never from a hardcoded string in the script -- and boto3.client('s3') gives a low-level, method-per-API-call interface to a given AWS service."
+      },
+      {
+        "title": "Storage \u2014 create a bucket, upload/download/list objects",
+        "note": "S3 organizes storage into buckets (top-level containers with globally unique names) holding objects (files, addressed by a key/path-like string within the bucket); upload_file/download_file/list_objects_v2 cover the basic operations needed for a simple backup or file-sync script."
+      },
+      {
+        "title": "Error handling \u2014 deliberately trigger a permissions or missing-bucket error and handle it",
+        "note": "botocore.exceptions.ClientError is the exception boto3 raises for any AWS-side error (permission denied, bucket doesn't exist, etc.); its .response['Error']['Message'] field usually states the actual problem in plain language, which is far more useful than guessing from a generic Python traceback."
+      },
+      {
+        "title": "A second service, briefly, to show the pattern generalizes",
+        "note": "Listing/describing instances of a second service (like EC2) with the exact same client-then-method pattern demonstrates that boto3's structure generalizes across virtually every AWS service, not just S3."
+      },
+      {
+        "title": "Cost awareness and cleanup \u2014 a checklist for tearing down anything created in class",
+        "note": "Real money can be spent by leaving billable resources running, even inside the free tier's normal-usage boundaries -- treating 'delete anything you created' as a mandatory last step of any hands-on exercise, not an optional cleanup, avoids unpleasant surprises later."
+      },
+      {
+        "title": "Project",
+        "note": "Project time: the backup script's delete-old-backups logic and the final teardown of the practice bucket both reinforce the same cost-awareness habit from a different angle."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Boto3 docs",
+        "url": "https://boto3.amazonaws.com/v1/documentation/api/latest/index.html"
+      },
+      {
+        "label": "AWS Free Tier",
+        "url": "https://aws.amazon.com/free"
+      },
+      {
+        "label": "Boto3: S3 examples",
+        "url": "https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-matplotlib",
+    "title": "Python + Matplotlib",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "Visualization",
+    "overview": "Matplotlib is Python's foundational plotting library \u2014 most other Python visualization tools are built on top of it or produce compatible figure objects. It's the direct Python counterpart to the Chart.js unit: fast, static, and precise, built for analysis rather than interactive web display.",
+    "prerequisites": [
+      "Python Basics",
+      "NumPy unit recommended (plotting data is usually plotting NumPy arrays)"
+    ],
+    "objectives": [
+      "Create basic plot types: line, bar, scatter, histogram",
+      "Label a plot properly: title, axis labels, legend",
+      "Plot multiple series on one chart, and multiple charts as subplots",
+      "Save a figure to a file at an appropriate resolution",
+      "Choose an appropriate chart type for a given dataset and question (same critical-thinking goal as the Chart.js unit)"
+    ],
+    "concepts": [
+      "The plotting interface: line/bar/scatter/histogram, and the figure/axes object model underneath it",
+      "Labeling: titles, axis labels, legends \u2014 a plot without these communicates nothing to a reader",
+      "Multiple series & subplots: overlaying lines, arranging several charts in one figure",
+      "Customization: colors, line styles, markers \u2014 used to clarify, not decorate",
+      "Saving figures, and choosing a resolution/format appropriate for print vs. screen",
+      "Chart choice as communication: same critical framing as the Chart.js unit, now in a Python/analysis context"
+    ],
+    "sessions": [
+      {
+        "title": "First line and bar charts from a small array of data",
+        "note": "plt.plot(), plt.bar(), plt.scatter(), and plt.hist() each construct a specific chart type on the current axes; understanding the figure/axes object model underneath (a Figure contains one or more Axes, each of which is one actual plot) becomes necessary the moment you want more than one chart in an image."
+      },
+      {
+        "title": "Labeling properly \u2014 title/axis labels/legend, and a critique of an unlabeled chart",
+        "note": "plt.title(), plt.xlabel()/plt.ylabel(), and plt.legend() are the difference between a chart a reader can actually interpret and one that requires the person who made it to explain it out loud -- an unlabeled chart is treated as an incomplete one."
+      },
+      {
+        "title": "Multiple series and subplots \u2014 several related charts in one figure",
+        "note": "Calling plt.plot() more than once on the same axes overlays multiple lines on one chart; plt.subplots(rows, cols) instead creates a grid of genuinely separate small charts sharing one figure/image, better suited when the series being compared don't share a natural single scale."
+      },
+      {
+        "title": "Customization \u2014 colors/markers used to clarify, not just decorate",
+        "note": "Colors, line styles (--, :), and markers should be chosen to make a specific comparison clearer (e.g., a dashed line for a target/threshold vs. solid lines for actual data), not applied decoratively without a reason tied to what the chart needs to communicate."
+      },
+      {
+        "title": "Saving figures at appropriate resolution for a report or presentation",
+        "note": "plt.savefig('file.png', dpi=300) writes the current figure to a file at a specified resolution -- plt.show() only opens an interactive window and doesn't save anything, so relying on it alone during a batch/script run means the chart is never actually persisted anywhere."
+      },
+      {
+        "title": "Project + a chart-choice critique exercise (same spirit as the Chart.js unit)",
+        "note": "Producing one figure with three purpose-built subplots (bar, line, histogram) from the same underlying dataset is a direct exercise in matching chart type to the specific question each subplot is meant to answer."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Matplotlib docs",
+        "url": "https://matplotlib.org/stable/index.html"
+      },
+      {
+        "label": "Matplotlib: Quick start guide",
+        "url": "https://matplotlib.org/stable/users/explain/quick_start.html"
+      },
+      {
+        "label": "Matplotlib gallery",
+        "url": "https://matplotlib.org/stable/gallery/index.html"
+      }
+    ]
+  },
+  {
+    "slug": "py-langchain",
+    "title": "Python + LangChain",
+    "language": "Python",
+    "category": "Data Science",
+    "tagline": "AI Agents",
+    "overview": "LangChain provides the plumbing for building applications on top of large language models: chaining prompts together, giving a model access to external tools, and maintaining conversation memory across turns. It's the most conceptually advanced Python unit in this track, and works best once students already understand what an LLM is and isn't good at.",
+    "prerequisites": [
+      "Python Basics",
+      "Some exposure to what an LLM is and how prompting works, even informally"
+    ],
+    "objectives": [
+      "Explain what a 'chain' is: composing a prompt, a model call, and output parsing into a reusable pipeline",
+      "Build a simple chain that takes structured input and produces a formatted response",
+      "Give a model access to a 'tool' (a Python function it can choose to call) and explain the agent loop conceptually",
+      "Add memory to a chain so a conversation can refer back to earlier turns",
+      "Critically discuss the reliability limits of LLM-based agents (hallucination, unpredictable tool use)"
+    ],
+    "concepts": [
+      "Prompts & prompt templates: parameterizing a prompt instead of hardcoding a string",
+      "Chains: composing steps (prompt, model, parser) into a single callable pipeline",
+      "Tools: giving a model a Python function it can decide to call, and what 'the agent decides' actually means mechanically",
+      "The agent loop (conceptually): model reasons, picks a tool (or not), observes the result, continues",
+      "Memory: carrying conversation history across turns for a chat-style interaction",
+      "Reliability & limits: hallucination, why an agent might call the wrong tool or make up an answer, and why output should often be validated"
+    ],
+    "sessions": [
+      {
+        "title": "Prompt templates and a first simple chain (prompt, model, text output)",
+        "note": "A prompt template has placeholder variables (e.g., 'Explain {topic} to a beginner') filled in at call time, rather than a hardcoded prompt string -- a chain composes a template, a call to the model, and (optionally) a parser for the model's raw text output into one reusable, callable pipeline."
+      },
+      {
+        "title": "Structured output \u2014 parsing the model's response into a defined format instead of raw text",
+        "note": "An output parser enforces (and validates) that the model's response matches a specific structure -- like JSON with named fields -- rather than trusting free-form text to happen to be in the right shape every time; a malformed response should be caught and either retried or surfaced as an error, not silently accepted."
+      },
+      {
+        "title": "Tools \u2014 give the model one simple Python function (e.g. a calculator or lookup function) and observe when it chooses to use it",
+        "note": "A tool is described to the model as a name, a description of what it does, and its expected arguments; the model itself decides, based on the current prompt, whether calling that tool would help answer the question -- it doesn't run the tool directly, it requests that the surrounding code run it and return the result."
+      },
+      {
+        "title": "The agent loop \u2014 a slightly bigger example with two or three tools, tracing the reasoning steps",
+        "note": "The agent loop: the model reasons about the question, optionally requests a tool call, receives that tool's actual output back as new context, and continues reasoning -- repeating until it decides it has enough information to give a final answer; tracing this step by step for a multi-tool example makes 'agentic' behavior concrete rather than magical."
+      },
+      {
+        "title": "Memory \u2014 a multi-turn conversation that correctly refers back to something said earlier",
+        "note": "Memory persists prior turns of a conversation (as text, or a structured summary) and feeds them back into every subsequent prompt, which is the only reason a model can correctly answer 'what did I just ask you' -- the model itself has no memory between separate calls."
+      },
+      {
+        "title": "Project + critical discussion of reliability and appropriate use cases",
+        "note": "The reliability discussion is the most important part of this unit: an agent choosing the wrong tool, or a model hallucinating a plausible-sounding but false answer, are not rare edge cases to dismiss -- they are expected, ordinary behavior to design around, not exceptions."
+      }
+    ],
+    "resources": [
+      {
+        "label": "LangChain Python docs",
+        "url": "https://python.langchain.com/docs/introduction"
+      },
+      {
+        "label": "LangChain: Tool calling concepts",
+        "url": "https://python.langchain.com/docs/concepts/tool_calling"
+      },
+      {
+        "label": "LangChain: Agents",
+        "url": "https://python.langchain.com/docs/concepts/agents"
+      }
+    ]
+  },
+  {
+    "slug": "py-selenium",
+    "title": "Python + Selenium",
+    "language": "Python",
+    "category": "Testing",
+    "tagline": "Web Automation",
+    "overview": "Selenium drives a real browser under program control \u2014 the Python counterpart to the Puppeteer unit, and one of the oldest, most widely supported browser-automation tools, commonly used for both testing existing sites and automating repetitive browser tasks.",
+    "prerequisites": [
+      "Python Basics",
+      "Ideally: Puppeteer unit, for direct cross-language comparison"
+    ],
+    "objectives": [
+      "Launch a browser under Selenium's control and navigate to a page",
+      "Locate elements using various strategies (id, CSS selector, XPath) and interact with them (click, type)",
+      "Wait properly for elements to appear (explicit waits) rather than using fixed sleeps",
+      "Fill in and submit a form, and read back the resulting page's content",
+      "Compare Selenium's approach to Puppeteer's, having now used both"
+    ],
+    "concepts": [
+      "WebDriver: launching and controlling a real browser instance from Python",
+      "Locating elements: choosing a stable strategy (id, CSS selector, or XPath)",
+      "Interactions: clicking, typing, reading text from an element",
+      "Waits: implicit vs. explicit waits, and why fixed sleep calls are fragile",
+      "Handling multi-step flows: forms, navigation, and reading confirmation content",
+      "Selenium vs. Puppeteer: same automation goal, different language/ecosystem \u2014 useful for recognizing the pattern across tools"
+    ],
+    "sessions": [
+      {
+        "title": "Launch a browser, navigate, locate and read a single element",
+        "note": "webdriver.Chrome() (or Firefox, etc.) launches and returns a controllable browser instance; driver.get(url) navigates it, exactly mirroring Puppeteer's page.goto() from the JavaScript-track unit, just through Selenium's own API."
+      },
+      {
+        "title": "Interactions \u2014 click and type, filling a simple form",
+        "note": "driver.find_element(By.ID, 'x') (and By.CSS_SELECTOR, By.XPATH) locate a single element; .click() and .send_keys('text') interact with it -- choosing a stable locator strategy matters here exactly as much as choosing a stable selector mattered in the Cypress unit."
+      },
+      {
+        "title": "Waits \u2014 deliberately cause a flaky test with a fixed sleep, then fix it with an explicit wait",
+        "note": "time.sleep(2) waits a fixed amount of time regardless of whether the page is actually ready, making tests both slower than necessary and still occasionally too fast; WebDriverWait(driver, 10).until(expected_conditions.presence_of_element_located(...)) instead waits only as long as actually needed for a specific condition to become true."
+      },
+      {
+        "title": "A full multi-step flow (form, submit, read confirmation)",
+        "note": "A full flow -- filling several fields, submitting, waiting for a confirmation element, then reading its text -- mirrors exactly the kind of end-to-end user journey tested in the Cypress unit, just through browser automation initiated from Python instead of JavaScript."
+      },
+      {
+        "title": "Comparison exercise \u2014 the same task, side by side, in Selenium and Puppeteer",
+        "note": "Placing the exact same task's Selenium and Puppeteer implementations side by side highlights that the concepts (locating elements, waiting, interacting) are identical across both tools; only the specific API syntax and host language differ."
+      },
+      {
+        "title": "Project",
+        "note": "Always calling driver.quit() when finished (ideally in a finally block) releases the browser process and its resources -- skipping this across many test runs is how a machine ends up with dozens of orphaned, invisible browser processes still running in the background."
+      }
+    ],
+    "resources": [
+      {
+        "label": "Selenium docs (Python)",
+        "url": "https://www.selenium.dev/documentation"
+      },
+      {
+        "label": "Selenium: Waits",
+        "url": "https://www.selenium.dev/documentation/webdriver/waits"
+      },
+      {
+        "label": "Selenium: Locating elements",
+        "url": "https://www.selenium.dev/documentation/webdriver/elements/locators"
+      }
+    ]
+  }
+]

@@ -5,7 +5,6 @@ Manages the retrospective artifact — the terminal reflection that
 closes a project. Additional maintenance capabilities (releases,
 issues, analytics, handoff) arrive in later sub-deliveries.
 """
-from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -19,14 +18,13 @@ from app.models.artifact import Artifact
 from app.repositories.artifact import ArtifactRepository
 from app.schemas.retrospective import (
     MIN_WORDS,
-    CritiqueResponse,
     RetrospectiveContent,
     RetrospectiveDocument,
     RetrospectivePatch,
     RetrospectiveRead,
     RetrospectiveWordCount,
 )
-from app.services.ai_service import AIServiceError, get_ai_service
+from app.workers.ai_tasks import critique_retrospective_task
 
 router = APIRouter()
 
@@ -141,7 +139,7 @@ async def get_word_count(
 
 @router.post(
     "/{project_id}/maintenance/critique",
-    response_model=CritiqueResponse,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 async def critique_retrospective(
     project_id: UUID,
@@ -151,8 +149,11 @@ async def critique_retrospective(
     """
     Ask the AI to critique the retrospective.
 
-    The AI reads all three prompts and either approves the reflection
-    or asks one pointed follow-up question.
+    The AI call can take a while, so this doesn't wait for it: it runs
+    in a background worker and is written back onto the retrospective
+    artifact once done. Returns a job id immediately — poll
+    GET /ai/jobs/{job_id} for the result, a CritiqueResponse-shaped
+    dict once the job's status is "done".
     """
     await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create(project_id, ctx, db)
@@ -177,47 +178,8 @@ async def critique_retrospective(
             detail="Retrospective prompt missing",
         )
 
-    system_prompt = PROMPT_PATH.read_text(encoding="utf-8").strip()
-
-    user_message = (
-        "Student's retrospective:" + chr(10) + chr(10)
-        + "WHAT SURPRISED YOU:" + chr(10)
-        + doc.content.surprise + chr(10) + chr(10)
-        + "WHAT WOULD YOU DO DIFFERENTLY:" + chr(10)
-        + doc.content.differently + chr(10) + chr(10)
-        + "BIGGEST LESSON:" + chr(10)
-        + doc.content.lesson + chr(10)
+    task = critique_retrospective_task.delay(
+        tenant_id=str(ctx.tenant_id),
+        artifact_id=str(artifact.id),
     )
-
-    ai = get_ai_service()
-    try:
-        result = await ai.chat_json(
-            system_prompt=system_prompt,
-            user_message=user_message,
-            timeout=180.0,
-        )
-    except AIServiceError as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI critique unavailable: " + str(e),
-        )
-
-    passed = bool(result.get("passed", True))
-    severity = str(result.get("severity", "info"))
-    concern = result.get("concern")
-    reasoning = str(result.get("reasoning", ""))
-
-    # Persist the critique in the artifact
-    doc.ai_critique = (concern or "") + (" | " if concern else "") + reasoning
-    doc.ai_passed = passed
-    doc.submitted_at = datetime.now(UTC)
-    artifact.data = doc.model_dump(mode="json")
-    await db.flush()
-
-    return CritiqueResponse(
-        passed=passed,
-        severity=severity,
-        concern=concern,
-        reasoning=reasoning,
-        model=ai.model,
-    )
+    return {"job_id": task.id, "status": "pending"}

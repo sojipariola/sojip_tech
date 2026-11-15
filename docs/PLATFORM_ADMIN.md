@@ -21,6 +21,11 @@ list every institution with plan, size, registration date and status;
 provision an institution + its first admin; suspend / reactivate; change a
 plan; set an institution's sign-up policy; list an institution's people and
 issue a password-reset link (to recover a locked-out admin).
+Only a platform admin can put an institution on a **paid** plan, edit the
+plans themselves (price, limits), or read another institution's subscription.
+An institution admin can still move their own institution down to the free
+plan. (There is no payment step yet, so letting an institution pick its own
+paid plan would be a free upgrade.)
 
 **Institution admin** (`/admin/users`, API `/api/v1/admin/*`): create accounts
 in any role, change roles, deactivate, issue reset links, choose open vs

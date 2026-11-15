@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { Logo } from "@/components/shared/Logo";
+import { NotificationBell } from "@/components/shared/NotificationBell";
 
 /**
  * The left side of every in-app page header: the SOJIP logo, then the
@@ -47,6 +48,11 @@ export function HeaderBrand({
             <ArrowLeft className="w-4 h-4" />
             {backLabel}
           </Link>
+          {/* Placed here rather than a true top-right corner: HeaderBrand
+              is the one piece every dashboard page already shares, so
+              this is the only spot that makes the bell show up
+              everywhere without editing every page's own header. */}
+          <NotificationBell />
         </>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Building2, Loader2, Plus, ScrollText, Shield, Users } from "lucide-react";
+import { Building2, Database, Loader2, Plus, ScrollText, Shield, Users } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 
@@ -169,6 +169,18 @@ export default function PlatformPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {process.env.NEXT_PUBLIC_PGADMIN_URL && (
+              <Button variant="outline" asChild>
+                <a
+                  href={process.env.NEXT_PUBLIC_PGADMIN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Database className="w-4 h-4" />
+                  Database
+                </a>
+              </Button>
+            )}
             <Button variant="outline" asChild>
               <Link href="/platform/audit">
                 <ScrollText className="w-4 h-4" />

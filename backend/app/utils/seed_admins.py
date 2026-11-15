@@ -30,6 +30,23 @@ from app.models.user import User
 
 SEED_PASSWORD = "Admin123!"
 
+
+class DemoSeedInProduction(RuntimeError):
+    """This script creates accounts with a password that is published in the repo."""
+
+
+def _refuse_in_production() -> None:
+    # Same rule as seed_platform: a known password must never reach a live
+    # database. On the real server, create institution admins from the
+    # platform console (or seed_platform with PLATFORM_SEED_PASSWORD).
+    from app.config import settings
+
+    if settings.environment == "production":
+        raise DemoSeedInProduction(
+            "seed_admins creates demo accounts with a built-in password and "
+            "must not run with ENVIRONMENT=production."
+        )
+
 ADMINS = [
     {
         "email": "admin@alpha.edu", "full_name": "Alpha Admin",
@@ -43,6 +60,7 @@ ADMINS = [
 
 
 async def seed_admins() -> None:
+    _refuse_in_production()
     async with AsyncSessionLocal() as db:
         tenants_result = await db.execute(
             select(Tenant).where(Tenant.slug.in_({a["tenant_slug"] for a in ADMINS}))

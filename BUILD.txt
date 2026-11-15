@@ -1,0 +1,19 @@
+SOJIP - full project build
+built:        2026-10-05 09:15 UTC
+files:        511 (plus BUILD.txt and SHA256SUMS)
+fingerprint:  bd5374aa674b0dc2
+This zip is the complete project. Nothing from an earlier zip is required.
+
+cd ~/projects/sojip_tech
+# Ctrl+C first to stop the running stack, then:
+docker compose -f docker-compose.dev.yml down
+make dev
+
+cd ~/projects/sojip_tech
+rm frontend/src/components/games/PhaseRushPlayer.tsx
+mv _move/deploy.yml .github/workflows/deploy.yml
+git rm --cached backend/dump.rdb
+git add -A
+git status
+git commit -m "Pre-launch security fixes, Project Ideas, production deploy files"
+git push

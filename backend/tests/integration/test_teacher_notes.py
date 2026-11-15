@@ -116,6 +116,10 @@ async def test_multiple_published_notes_per_phase_allowed(auth_client, alpha_ten
     assert second.status_code == 201, second.text
     assert second.json()["topic"] == "js-react"
 
+    for note_id in (first.json()["id"], second.json()["id"]):
+        send = await auth_client.post(f"/api/v1/teacher-notes/{note_id}/send", json={})
+        assert send.status_code == 200, send.text
+
     resp = await auth_client.get("/api/v1/teacher-notes/phase/plan")
     assert resp.status_code == 200, resp.text
     titles = {n["title"] for n in resp.json()}
@@ -157,8 +161,9 @@ async def test_student_sees_published_not_draft(
     When both a published and a draft exist for a phase, a student
     sees only the published one — the draft never appears in the list.
     """
-    # Teacher creates both
-    await auth_client.post(
+    # Teacher creates both, and sends only the published one — a draft
+    # has no "send" to call, it's just never published in the first place.
+    published = await auth_client.post(
         "/api/v1/teacher-notes",
         json={
             "phase": "idea",
@@ -168,6 +173,10 @@ async def test_student_sees_published_not_draft(
             "is_published": True,
         },
     )
+    send = await auth_client.post(
+        f"/api/v1/teacher-notes/{published.json()['id']}/send", json={}
+    )
+    assert send.status_code == 200, send.text
     await auth_client.post(
         "/api/v1/teacher-notes",
         json={
@@ -195,7 +204,7 @@ async def test_student_sees_published_not_draft(
 
 async def test_topic_filters_notes_within_a_phase(auth_client, alpha_tenant):
     """A topic query param narrows the phase list to matching notes only."""
-    await auth_client.post(
+    react_note = await auth_client.post(
         "/api/v1/teacher-notes",
         json={
             "phase": "development",
@@ -206,7 +215,7 @@ async def test_topic_filters_notes_within_a_phase(auth_client, alpha_tenant):
             "is_published": True,
         },
     )
-    await auth_client.post(
+    django_note = await auth_client.post(
         "/api/v1/teacher-notes",
         json={
             "phase": "development",
@@ -217,6 +226,9 @@ async def test_topic_filters_notes_within_a_phase(auth_client, alpha_tenant):
             "is_published": True,
         },
     )
+    for note_id in (react_note.json()["id"], django_note.json()["id"]):
+        send = await auth_client.post(f"/api/v1/teacher-notes/{note_id}/send", json={})
+        assert send.status_code == 200, send.text
 
     resp = await auth_client.get(
         "/api/v1/teacher-notes/phase/development?topic=js-react"

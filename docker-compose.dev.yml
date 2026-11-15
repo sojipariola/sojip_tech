@@ -71,12 +71,51 @@ services:
         condition: service_healthy
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file:
+      - .env
+    environment:
+      - ENVIRONMENT=development
+      - DATABASE_URL=postgresql+asyncpg://sojip_user:sojip_pass@postgres:5432/sojip_db
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=dev-secret-key-change-in-production
+      - AI_BACKEND=ollama
+      - OLLAMA_URL=http://ollama:11434/v1
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:8b}
+      - AI_TIMEOUT_SECONDS=${AI_TIMEOUT_SECONDS:-120}
+      - AI_CONTEXT_LENGTH=8192
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # --pool=solo: one task at a time, in-process. Matches
+    # AI_MAX_CONCURRENT=1 — Ollama only usefully serves one request at
+    # a time on modest hardware anyway, and solo avoids prefork/asyncio
+    # interaction issues (each task calls asyncio.run() itself).
+    # Restart on crash: a bad task shouldn't need someone to notice the
+    # worker died and bring it back by hand.
+    command: celery -A app.workers.celery_app worker --loglevel=info --pool=solo
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile.dev
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8020/api/v1
+      # Only ever shown on the platform-admin page (/platform), never to
+      # tenant users — see the Database button there. Left unset in
+      # production today since pgAdmin isn't part of the prod compose
+      # stack; set this (to wherever pgAdmin is safely reachable — never
+      # publicly, on the open internet) if that changes.
+      - NEXT_PUBLIC_PGADMIN_URL=http://localhost:${PGADMIN_PORT:-5050}
     ports:
       - "3001:3000"
     volumes:
@@ -100,6 +139,36 @@ services:
     volumes:
       - ollama_data:/root/.ollama
 
+  # Web UI for browsing/querying the sojip_db Postgres database directly —
+  # a dev convenience, not part of the app itself. http://localhost:5050
+  # (override the port with PGADMIN_PORT in .env if 5050 is already taken
+  # on your machine).
+  # Login: admin@sojip.local / changeme (override via .env — see below).
+  # The "SOJIP (dev)" server connection is pre-registered (see
+  # pgadmin/servers.json); pgAdmin will still prompt you for the DB
+  # password the first time you connect to it — that's sojip_pass (the
+  # same dev-only password already visible above in the postgres service).
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@sojip.local}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-changeme}
+      # Single-user mode: skips pgAdmin's own separate login-account
+      # system entirely (still protected by the email/password above at
+      # the door) — one less set of credentials to manage for a tool
+      # that's just you, locally, poking at your own dev database.
+      - PGADMIN_CONFIG_SERVER_MODE=False
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   ollama_data:
+  pgadmin_data:

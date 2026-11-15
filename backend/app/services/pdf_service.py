@@ -12,12 +12,35 @@ raises a clear PdfGenerationError rather than a bare CalledProcessError
 if pandoc itself isn't on PATH, so a missing system dependency fails
 with an actionable message instead of a confusing 500.
 """
+import os
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 PANDOC_TIMEOUT_SECONDS = 30
+
+# The text rendered here is written by students and teachers. Pandoc's default
+# markdown passes raw LaTeX straight through to XeLaTeX, which would let that
+# text run TeX commands on the server (\input{/some/file} puts the file in the
+# PDF). Turning these extensions off makes backslash commands and raw blocks
+# come out as the literal text that was typed. Maths ($...$) still works.
+PANDOC_INPUT_FORMAT = "markdown-raw_tex-raw_attribute-latex_macros"
+
+
+def _tex_sandbox_env() -> dict[str, str]:
+    """Environment for the pandoc/XeLaTeX subprocess.
+
+    Maths is still TeX, so a formula can contain \\input{...} even with raw
+    LaTeX switched off above. These kpathsea settings ("p" = paranoid) stop
+    TeX opening or writing any file by absolute path, in a parent directory,
+    or starting with a dot — i.e. anything outside pandoc's own scratch
+    directory — and switch shell escape off entirely. Fonts and packages are
+    unaffected: they are found through TeX's own search path.
+    """
+    env = dict(os.environ)
+    env.update({"openin_any": "p", "openout_any": "p", "shell_escape": "f"})
+    return env
 
 
 class PdfGenerationError(Exception):
@@ -70,7 +93,9 @@ def render_markdown_to_pdf(
 
         cmd = [
             "pandoc", str(md_path), "-o", str(pdf_path),
+            "--from", PANDOC_INPUT_FORMAT,
             "--pdf-engine=xelatex",
+            "--pdf-engine-opt=-no-shell-escape",
             "-V", "geometry:margin=1in",
             "-V", "mainfont=DejaVu Sans",
             "-V", "monofont=DejaVu Sans Mono",
@@ -80,6 +105,7 @@ def render_markdown_to_pdf(
         try:
             result = subprocess.run(
                 cmd, capture_output=True, timeout=PANDOC_TIMEOUT_SECONDS, text=True,
+                env=_tex_sandbox_env(),
             )
         except subprocess.TimeoutExpired as e:
             raise PdfGenerationError(

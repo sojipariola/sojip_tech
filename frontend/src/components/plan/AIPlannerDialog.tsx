@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -13,10 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  PlannerResponse,
   ProposedTask,
   aiAcceptTasks,
   aiProposeTasks,
 } from "@/lib/plan-api";
+import { pollAiJob } from "@/lib/api-client";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,23 +40,37 @@ export function AIPlannerDialog({
   const [reasoning, setReasoning] = useState<string>("");
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [accepting, setAccepting] = useState(false);
+  // Guards propose()'s poll loop: this can take up to ~2 minutes (up
+  // to 2048 tokens of output), and the dialog can be closed mid-poll.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   async function propose() {
     setLoading(true);
     setProposed(null);
     try {
-      const res = await aiProposeTasks(projectId);
+      const { job_id } = await aiProposeTasks(projectId);
+      const res = await pollAiJob<PlannerResponse>(job_id, {
+        isCancelled: () => !mountedRef.current,
+      });
+      if (!mountedRef.current) return;
       setProposed(res.tasks);
       setReasoning(res.reasoning);
       const sel: Record<string, boolean> = {};
       res.tasks.forEach((t) => (sel[t.id] = true));
       setSelected(sel);
     } catch (e) {
+      if (!mountedRef.current) return;
       toast.error("Could not generate tasks", {
         description: e instanceof Error ? e.message : "Unknown error",
       });
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }
 

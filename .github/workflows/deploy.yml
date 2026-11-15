@@ -1,0 +1,55 @@
+# Deploys sojip.tech after CI passes on main (and on demand from the Actions tab).
+#
+# Repository settings (GitHub → sojip_tech → Settings → Secrets and variables → Actions):
+#   variable VPS_HOST         server address, e.g. sojip.tech or its IP  (unset = deploys switched off)
+#   variable VPS_USER         sojip
+#   secret   VPS_SSH_KEY      private key whose public half is in ~sojip/.ssh/authorized_keys on the server
+#   secret   VPS_KNOWN_HOSTS  output of `ssh-keyscan -t ed25519 <server>` (pins the server's identity)
+# See docs/DEPLOY_SOJIP_TECH.md, "Automatic deploys".
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      vars.VPS_HOST != '' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://sojip.tech
+    steps:
+      - name: SSH key
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          HOST: ${{ vars.VPS_HOST }}
+          USER_NAME: ${{ vars.VPS_USER || 'sojip' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "$USER_NAME@$HOST" "cd /opt/sojip && bash deploy/deploy.sh $SHA"

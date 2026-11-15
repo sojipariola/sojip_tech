@@ -12,6 +12,7 @@ import { PhaseId } from "@/lib/phases";
 import { PhaseJumpBar } from "@/components/shared/PhaseJumpBar";
 import { SupportPanel } from "@/components/shared/SupportPanel";
 import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
+import { AdvanceButton } from "@/components/shared/AdvanceButton";
 import { DangerZone } from "@/components/projects/DangerZone";
 import {
   DeploymentPath,
@@ -403,6 +404,16 @@ export default function DeploymentPage() {
               </div>
             </aside>
           </div>
+          <div className="mt-8 flex justify-end">
+            <AdvanceButton
+              projectId={project.id}
+              projectSlug={project.slug}
+              currentPhase={project.current_phase}
+              viewedPhase="deployment"
+              ownerId={project.owner_id}
+            />
+          </div>
+
           <DangerZone
           projectId={project.id}
           projectSlug={project.slug}

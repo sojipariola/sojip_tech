@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from jose import jwt
+import jwt
 from passlib.context import CryptContext
 
 from app.config import settings

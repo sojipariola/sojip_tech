@@ -16,7 +16,7 @@ import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { ReleaseForm } from "@/components/maintenance/ReleaseForm";
 import { ReleaseTimeline } from "@/components/maintenance/ReleaseTimeline";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, pollAiJob } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import {
   CritiqueResponse,
@@ -99,6 +99,15 @@ export default function MaintenancePage() {
   const [critiquing, setCritiquing] = useState(false);
 
   const pendingRef = useRef<RetrospectiveContent | null>(null);
+  // Guards handleCritique's poll loop: a critique can take up to ~2
+  // minutes, so don't apply a stale result if the user navigates away.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -182,7 +191,11 @@ export default function MaintenancePage() {
     }
     setCritiquing(true);
     try {
-      const result = await critiqueRetrospective(project.id);
+      const { job_id } = await critiqueRetrospective(project.id);
+      const result = await pollAiJob<CritiqueResponse>(job_id, {
+        isCancelled: () => !mountedRef.current,
+      });
+      if (!mountedRef.current) return;
       setCritique(result);
       if (result.passed) {
         toast.success("AI approved your retrospective");
@@ -192,11 +205,12 @@ export default function MaintenancePage() {
         });
       }
     } catch (e) {
+      if (!mountedRef.current) return;
       toast.error("Could not get critique", {
         description: e instanceof Error ? e.message : "Unknown error",
       });
     } finally {
-      setCritiquing(false);
+      if (mountedRef.current) setCritiquing(false);
     }
   }
 

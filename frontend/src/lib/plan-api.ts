@@ -173,7 +173,7 @@ export type PlannerResponse = {
 };
 
 export function aiProposeTasks(projectId: string) {
-  return apiFetch<PlannerResponse>(
+  return apiFetch<{ job_id: string; status: string }>(
     `/projects/${projectId}/plan/ai-propose`,
     { method: "POST" }
   );

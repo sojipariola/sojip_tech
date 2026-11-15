@@ -45,5 +45,17 @@ class TeacherNoteRead(BaseModel):
     links: list[NoteLink]
     is_published: bool
     pdf_downloadable: bool
+    sent_at: datetime | None
+    recipient_user_ids: list[UUID] | None
     created_at: datetime
     updated_at: datetime
+
+
+class TeacherNoteSend(BaseModel):
+    """
+    recipient_user_ids omitted or null: send to the whole class.
+    recipient_user_ids a non-empty list: send only to those students —
+    each id is validated against the tenant's actual student roster
+    before anything is sent (see the /send endpoint).
+    """
+    recipient_user_ids: list[UUID] | None = Field(None, max_length=500)

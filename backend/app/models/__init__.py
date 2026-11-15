@@ -5,6 +5,7 @@ from app.models.deployment import Deployment
 from app.models.email_change_token import EmailChangeToken
 from app.models.game_score import GameScore
 from app.models.gate_evaluation import GateEvaluation
+from app.models.notification import Notification
 from app.models.password_reset_token import PasswordResetToken
 from app.models.plan import Plan, Subscription
 from app.models.project import Project
@@ -37,4 +38,5 @@ __all__ = [
     "TeacherNote",
     "GameScore",
     "Resource",
+    "Notification",
 ]

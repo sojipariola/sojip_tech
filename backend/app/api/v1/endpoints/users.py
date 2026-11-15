@@ -5,6 +5,7 @@ The student roster a teacher/admin uses to decide who to push a project
 to, plus self-service profile actions (avatar upload/removal).
 """
 from datetime import UTC, datetime
+from uuid import UUID
 
 from fastapi import (
     APIRouter,
@@ -79,6 +80,54 @@ async def list_students(
         )
         for s in students
     ]
+
+
+@router.get("/students/{student_id}/projects")
+async def list_student_projects(
+    student_id: UUID,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: AsyncSession = Depends(get_tenant_db),
+):
+    """
+    A specific student's projects — the drill-down from the roster's
+    project count. Teacher/admin only, same as the roster itself; a
+    student id from another tenant 404s rather than leaking whether
+    it exists.
+    """
+    if ctx.role not in STAFF_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only teachers and admins can view a student's projects",
+        )
+
+    student = (await db.execute(
+        select(User).where(
+            User.id == student_id, User.tenant_id == ctx.tenant_id, User.role == "student"
+        )
+    )).scalar_one_or_none()
+    if student is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
+
+    projects_result = await db.execute(
+        select(Project)
+        .where(Project.tenant_id == ctx.tenant_id, Project.owner_id == student_id)
+        .order_by(Project.updated_at.desc())
+    )
+    projects = list(projects_result.scalars().all())
+
+    return {
+        "student": {"id": student.id, "full_name": student.full_name},
+        "projects": [
+            {
+                "id": p.id,
+                "name": p.name,
+                "slug": p.slug,
+                "current_phase": p.current_phase,
+                "updated_at": p.updated_at,
+            }
+            for p in projects
+        ],
+    }
 
 
 MAX_AVATAR_BYTES = 5 * 1024 * 1024  # keep in sync with avatar_service.MAX_UPLOAD_BYTES

@@ -72,6 +72,23 @@ async def _add_validations(client, project_id: str, validator_emails: list[str])
 
 # ─── Tests ───────────────────────────────────────────────
 
+async def _gate_body(client, resp) -> dict:
+    """
+    The Idea gate answers instantly (200) when the rules already fail
+    the canvas, and hands off to a worker (202 + job id) when the rules
+    accept it and the AI still has to weigh in. Return the finished
+    result either way, so tests assert on what the gate DECIDED and not
+    on which route it took to get there.
+    """
+    if resp.status_code == 202:
+        poll = await client.get(f"/api/v1/ai/jobs/{resp.json()['job_id']}")
+        assert poll.status_code == 200, poll.text
+        assert poll.json()["status"] == "done", poll.json()
+        return poll.json()["result"]
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
 async def test_idea_gate_blocks_when_canvas_empty(auth_client):
     """
     A project with an empty canvas should fail the gate, and the
@@ -111,8 +128,7 @@ async def test_idea_gate_blocks_without_peer_validations(
     resp = await auth_client.post(
         f"/api/v1/projects/{project['id']}/gates/idea/validate"
     )
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
+    body = await _gate_body(auth_client, resp)
 
     assert body["passed"] is False
     missing_text = " ".join(body["missing"]).lower()
@@ -142,8 +158,7 @@ async def test_idea_gate_passes_with_full_canvas_and_validations(
     resp = await auth_client.post(
         f"/api/v1/projects/{project['id']}/gates/idea/validate"
     )
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
+    body = await _gate_body(auth_client, resp)
 
     assert body["passed"] is True, body
     assert body["missing"] == []

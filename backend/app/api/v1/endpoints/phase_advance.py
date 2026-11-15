@@ -8,10 +8,21 @@ Runs the current phase gate, and if it passes:
 2. Marks the old version as is_current=False
 3. Updates projects.current_phase
 4. Writes a gate_evaluations row
+
+Responses:
+  200  advanced (body names the new phase)
+  409  the gate isn't met (body lists exactly what's missing)
+  202  the Idea gate needs the AI Mentor's verdict on the canvas as it
+       stands now and none is stored yet. A worker asks the model;
+       poll the returned job, then call this endpoint again — it will
+       find the stored verdict and decide instantly. The phase change
+       itself always happens in THIS request, in the caller's own
+       tenant-scoped session, never in a background worker.
 """
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +43,9 @@ from app.models.gate_evaluation import GateEvaluation
 from app.models.tenant import Tenant
 from app.repositories.artifact import ArtifactRepository
 from app.repositories.validation import PeerValidationRepository
-from app.services.ai_service import AIServiceError, get_ai_service
+from app.services.idea_verdict import cached_verdict
+from app.services.notification_service import notify
+from app.workers.ai_tasks import check_gate_task
 
 router = APIRouter()
 
@@ -49,6 +62,10 @@ async def _load_tenant(ctx, db):
     return tenant
 
 
+class _VerdictNeeded(Exception):
+    """The Idea gate needs an AI verdict for the current canvas and none is stored yet."""
+
+
 async def _evaluate_idea_gate(project, ctx, db):
     artifact_repo = ArtifactRepository(db, ctx)
     artifact = await artifact_repo.get_current(project.id, "lean_canvas")
@@ -63,30 +80,11 @@ async def _evaluate_idea_gate(project, ctx, db):
     ai_result = None
 
     if not check_canvas_completeness(canvas):
-        try:
-            ai = get_ai_service()
-            from pathlib import Path
-            prompt_path = (
-                Path(__file__).parent.parent.parent.parent
-                / "prompts"
-                / "idea_gate.txt"
-            )
-            msg = (
-                "Lean Canvas submitted by the student:" + chr(10) + chr(10)
-                + "Problem: " + canvas.get("problem", "") + chr(10)
-                + "Solution: " + canvas.get("solution", "") + chr(10)
-                + "Unique Value: " + canvas.get("unique_value", "") + chr(10)
-                + "Unfair Advantage: " + canvas.get("unfair_advantage", "") + chr(10)
-            )
-            ai_result = await ai.chat_json(
-                system_prompt=prompt_path.read_text(encoding="utf-8").strip(),
-                user_message=msg,
-            )
-        except AIServiceError as e:
-            ai_result = {
-                "passed": True,
-                "reasoning": "AI Mentor unavailable (" + str(e) + "). Gate evaluated without AI.",
-            }
+        # Rules accept the canvas, so the AI's verdict on it counts. Only
+        # a verdict for this exact canvas will do (see idea_verdict).
+        ai_result = await cached_verdict(project.id, canvas)
+        if ai_result is None:
+            raise _VerdictNeeded()
 
     policy = resolve_policy(tenant.gate_policy, project.gate_policy_override)
     gate = evaluate_idea_gate(
@@ -203,6 +201,32 @@ async def _evaluate_blueprint_gate(project, ctx, db):
     return g, 0
 
 
+async def _evaluate_scaffold_gate(project, ctx, db):
+    """Gate for advancing from Scaffold -> Development.
+
+    The one thing Development needs is a real repository to work in:
+    scaffolding links it to the project when generation succeeds.
+    """
+    from types import SimpleNamespace
+
+    missing = []
+    if not project.github_repo:
+        missing.append(
+            "Generate your repository first \u2014 Development works in the repo "
+            "that Scaffold creates."
+        )
+    return SimpleNamespace(
+        passed=not missing,
+        missing=missing,
+        reason=(
+            "Scaffold phase met. Ready to advance to Development."
+            if not missing
+            else "Scaffold phase not yet met."
+        ),
+        ai_feedback=None,
+    ), 0
+
+
 async def _evaluate_deployment_gate(project, ctx, db):
     """Gate for advancing from Deployment → Maintenance.
 
@@ -285,11 +309,27 @@ async def advance_phase(
         )
 
     if current_phase == "idea":
-        gate, peer_count = await _evaluate_idea_gate(project, ctx, db)
+        try:
+            gate, peer_count = await _evaluate_idea_gate(project, ctx, db)
+        except _VerdictNeeded:
+            task = check_gate_task.delay(
+                tenant_id=str(ctx.tenant_id),
+                user_id=str(ctx.user_id),
+                role=ctx.role,
+                skill_tier=ctx.skill_tier,
+                project_id=str(project_id),
+                gate="idea",
+            )
+            return JSONResponse(
+                status_code=status.HTTP_202_ACCEPTED,
+                content={"job_id": task.id, "status": "pending"},
+            )
     elif current_phase == "plan":
         gate, peer_count = await _evaluate_plan_gate(project, ctx, db)
     elif current_phase == "blueprint":
         gate, peer_count = await _evaluate_blueprint_gate(project, ctx, db)
+    elif current_phase == "scaffold":
+        gate, peer_count = await _evaluate_scaffold_gate(project, ctx, db)
     elif current_phase == "development":
         # Development has no gate — the next phase (Deployment) does.
         # If someone advances from Development, they go straight to Deployment.
@@ -353,6 +393,17 @@ async def advance_phase(
             db.add(new_version)
 
     project.current_phase = next_target
+    if project.owner_id != ctx.user_id:
+        # A teacher moved a student's project: never silently.
+        notify(
+            db,
+            tenant_id=ctx.tenant_id,
+            user_ids=[project.owner_id],
+            actor_id=ctx.user_id,
+            message=f'Your teacher moved "{project.name}" on to {next_target.capitalize()}',
+            kind="phase_advanced",
+            link=f"/projects/{project.slug}/{next_target}",
+        )
     await db.flush()
 
     return {

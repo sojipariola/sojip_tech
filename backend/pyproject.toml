@@ -24,7 +24,6 @@ markers = [
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:passlib.*",
-    "ignore::DeprecationWarning:jose.*",
 ]
 
 [tool.coverage.run]

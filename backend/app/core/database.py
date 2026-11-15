@@ -46,3 +46,23 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         except Exception:
             await session.rollback()
             raise
+
+
+def get_task_session_factory():
+    """
+    Returns the session factory a Celery task should call to open its
+    own DB session (see app/workers/ai_tasks.py).
+
+    A task runs in a separate process from the API request that
+    enqueued it, so it always needs its OWN session — it can't reuse
+    the request's. In production that's just `AsyncSessionLocal`
+    directly.
+
+    tests/conftest.py monkeypatches this function (inside the same
+    `client` fixture that overrides `get_db`/`get_tenant_db`) to return
+    the test's own shared, rolled-back session instead — otherwise, in
+    Celery's eager test mode, a task's independent session can never
+    see a row the test created moments earlier in its own
+    not-yet-committed transaction.
+    """
+    return AsyncSessionLocal

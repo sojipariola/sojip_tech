@@ -18,6 +18,7 @@ import { PlanMetaPanel } from "@/components/plan/PlanMetaPanel";
 import { PlanDiagram } from "@/components/plan/PlanDiagram";
 import { AIPlannerDialog } from "@/components/plan/AIPlannerDialog";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
+import { AdvanceButton } from "@/components/shared/AdvanceButton";
 import { apiFetch } from "@/lib/api-client";
 import {
   CriticalPath,
@@ -316,14 +317,13 @@ export default function PlanWorkspacePage() {
                   </Button>
                 </div>
 
-                <button
-                  disabled
-                  title="Step 12.5C delivers the Plan → Blueprint gate"
-                  className="inline-flex items-center gap-2 bg-slate-200 text-slate-500 px-5 py-3 rounded-lg text-sm font-medium cursor-not-allowed"
-                >
-                  Advance to Blueprint
-                  <Lock className="w-4 h-4" />
-                </button>
+                <AdvanceButton
+                  projectId={project.id}
+                  projectSlug={project.slug}
+                  currentPhase={project.current_phase}
+                  viewedPhase="plan"
+                  ownerId={project.owner_id}
+                />
               </div>
             </div>
 

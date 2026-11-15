@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, LogOut, ArrowRight, Gamepad2, BookOpen } from "lucide-react";
+import { Plus, LogOut, ArrowRight, Gamepad2, BookOpen, Lightbulb } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -13,6 +13,7 @@ import { PHASE_LABEL, PHASE_ORDER, phaseLabel } from "@/lib/phases";
 import { PlanBadge } from "@/components/billing/PlanBadge";
 import { Avatar } from "@/components/shared/Avatar";
 import { Logo } from "@/components/shared/Logo";
+import { NotificationBell } from "@/components/shared/NotificationBell";
 
 type Project = {
   id: string;
@@ -154,6 +155,15 @@ export default function DashboardPage() {
             </Link>
 
             <Link
+              href="/project-ideas"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+              title="Real problems you could take on as a project"
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              Ideas
+            </Link>
+
+            <Link
               href="/resources"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
               title="Curriculum guides for the stack you're building with"
@@ -174,6 +184,8 @@ export default function DashboardPage() {
               <Github className="w-3.5 h-3.5" />
               {githubConnected ? "GitHub" : "Connect GitHub"}
             </Link>
+
+            <NotificationBell />
 
             <Link
               href="/profile"

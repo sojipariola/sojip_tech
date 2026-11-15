@@ -17,6 +17,7 @@ from app.api.v1.dependencies.project_access import load_project_or_404
 from app.core.deploy_scripts import generate_deploy_script, generate_env_example
 from app.core.tenant_context import TenantContext
 from app.core.token_crypto import TokenCryptoError, decrypt_token, encrypt_token
+from app.core.url_safety import UnsafeUrlError, safe_get
 from app.models.deployment import ENVIRONMENTS, STATUSES, TARGETS, Deployment
 from app.schemas.deployment import (
     DeploymentCreate,
@@ -104,8 +105,8 @@ async def _run_health_check(deployment: Deployment, db: AsyncSession) -> HealthC
         )
 
     try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            r = await client.get(deployment.url)
+        # Public addresses only, redirects included — see app/core/url_safety.py.
+        r = await safe_get(deployment.url, timeout=10.0)
 
         deployment.health_check_status = r.status_code
         if 200 <= r.status_code < 400:
@@ -132,6 +133,17 @@ async def _run_health_check(deployment: Deployment, db: AsyncSession) -> HealthC
                 error=deployment.health_check_error,
                 checked_at=now,
             )
+    except UnsafeUrlError as e:
+        deployment.status = "unreachable"
+        deployment.health_check_status = None
+        deployment.health_check_error = str(e)
+        await db.flush()
+        return HealthCheckResult(
+            status_code=None,
+            is_healthy=False,
+            error=str(e),
+            checked_at=now,
+        )
     except httpx.TimeoutException:
         deployment.status = "unreachable"
         deployment.health_check_status = None

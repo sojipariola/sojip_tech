@@ -14,10 +14,11 @@ the Blueprint phase (or about a specific topic within it) and every
 student in their institution sees it once it's published — drafts
 stay teacher-only until pushed.
 """
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Boolean, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -68,6 +69,30 @@ class TeacherNote(Base, UUIDMixin, TimestampMixin):
     # generating a PDF nobody asked to make available.
     pdf_downloadable: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
+    )
+
+    # Publishing alone no longer makes a note visible to students — it
+    # just means the note is finished and ready. A teacher must
+    # separately "send" it (see POST /teacher-notes/{id}/send), which
+    # sets sent_at and, optionally, which students it goes to.
+    #
+    # sent_at NULL: never sent — invisible to every student, regardless
+    #   of is_published (a published-but-unsent note behaves like a
+    #   draft from a student's point of view).
+    # sent_at set, recipient_user_ids NULL/empty: sent to the whole
+    #   class — this is the ORIGINAL default behavior, preserved for
+    #   every note published before this feature existed (backfilled by
+    #   migration 8f1c3e6a2b90 to sent_at=created_at) and still
+    #   available as an explicit choice going forward.
+    # sent_at set, recipient_user_ids non-empty: sent only to those
+    #   specific students.
+    sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # [<user_id as str>, ...] — see sent_at's docstring for what
+    # None/empty vs non-empty means.
+    recipient_user_ids: Mapped[list | None] = mapped_column(
+        JSONB, nullable=True, default=None
     )
 
     tenant: Mapped["Tenant"] = relationship("Tenant")

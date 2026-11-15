@@ -4,18 +4,24 @@ Plan endpoints.
 Public:
   GET /plans               — list active plans (for the pricing page)
 
-Admin-only:
+Institution admins:
   GET    /plans/all        — list all plans, including inactive
-  PATCH  /plans/{slug}     — update a plan's copy, price, or limits
+
+Platform admins only:
+  PATCH  /plans/{slug}     — update a plan's copy, price, or limits. Plans
+                             are shared by EVERY institution, so one
+                             institution's admin must not be able to edit them.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.api.v1.dependencies.platform import require_platform_admin
 from app.core.database import get_db
 from app.core.tenant_context import TenantContext
 from app.models.plan import Plan
+from app.models.user import User
 from app.schemas.billing import PlanRead, PlanUpdate
 
 router = APIRouter()
@@ -61,10 +67,10 @@ async def list_all_plans(
 async def update_plan(
     slug: str,
     payload: PlanUpdate,
-    ctx: TenantContext = Depends(get_tenant_context),
+    _platform_admin: User = Depends(require_platform_admin),
     db: AsyncSession = Depends(get_tenant_db),
 ):
-    _ensure_admin(ctx)
+    """Platform admins only: a plan's price and limits apply to every institution."""
 
     stmt = select(Plan).where(Plan.slug == slug)
     plan = (await db.execute(stmt)).scalar_one_or_none()

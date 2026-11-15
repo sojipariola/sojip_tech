@@ -1,0 +1,232 @@
+============================================================================================
+PROJECT 113: Streaming CDC Pipeline with Schema Registry
+============================================================================================
+Category      : Data Engineering (dataeng)
+Domain        : Data platforms / pipelines / reliability
+Schema        : 3.0
+Generated     : 2026-11-10 10:50
+Slug          : streaming_cdc_pipeline_with_schema_registry
+
+--------------------------------------------------------------------------------------------
+1. OVERVIEW
+--------------------------------------------------------------------------------------------
+Streaming CDC Pipeline with Schema Registry is a data engineering project. This plan is
+written for three audiences: beginners who will build the smallest working version,
+intermediates who will harden it for real users, and professionals who will take it to
+production with proper safety, compliance, and operations.
+
+--------------------------------------------------------------------------------------------
+2. PROBLEM STATEMENT
+--------------------------------------------------------------------------------------------
+Teams cannot reliably replicate operational databases in real time without breaking
+downstream consumers.
+
+Before writing any code, restate the problem in one sentence:   <who> struggles with <what>
+because <why>, causing <measurable cost>.  If you cannot fill in '<measurable cost>',
+interview 5 users before continuing.
+
+--------------------------------------------------------------------------------------------
+3. TARGET USERS & PERSONAS
+--------------------------------------------------------------------------------------------
+Data engineers, platform teams, analytics engineers.
+
+Identify 2–3 primary personas (end user, operator/admin, and any regulator or partner). For
+each: one-line goal, one-line pain, the moment in the day they would use this. Recruit at
+least 5 real users for interviews before building.
+
+--------------------------------------------------------------------------------------------
+4. RECOMMENDED TECHNOLOGY STACK
+--------------------------------------------------------------------------------------------
+Debezium, Kafka, Schema Registry, Kafka Connect, PostgreSQL, Docker.
+
+Suggested stack is a starting point, not a mandate. Prefer boring, well-documented tools you
+already know. Deviate only with a written reason in docs/adr/.
+
+--------------------------------------------------------------------------------------------
+5. SCAFFOLDING (FOLDER STRUCTURE)
+--------------------------------------------------------------------------------------------
+Project-specific scaffold (from projects.json):
+debezium/, kafka/, schemas/, sinks/, tests/, docs/.
+
+A conventional monorepo layout:
+
+streaming_cdc_pipeline_with_schema_registry/
+├── README.md                # one-paragraph pitch + how to run
+├── docs/                    # architecture, decisions, user research, threat model
+│   ├── adr/                 # architecture decision records (0001-*.md)
+│   ├── user-research.md
+│   └── threat-model.md
+├── debezium/
+kafka/
+schemas/
+sinks/
+tests/
+docs/.
+├── tests/                   # unit / integration / e2e / load
+├── scripts/                 # dev + ops helpers (seed, backup, restore-drill)
+├── infra/                   # docker-compose, migrations, IaC
+└── .github/workflows/       # CI (lint, test, build, deploy)
+
+
+--------------------------------------------------------------------------------------------
+6. LEARNING PATH — BEGINNER
+--------------------------------------------------------------------------------------------
+Build one idempotent pipeline end-to-end. Learn SQL, a scheduler, a warehouse. Add one
+data-quality check.
+
+Beginner checklist:
+  - Repo + README + a runnable 'hello world' for each major component.
+  - User story and acceptance criteria for the MVP written down before coding.
+  - One thin vertical slice implemented end-to-end (UI → API → DB → back to UI).
+  - 3–5 unit tests for the slice; CI runs them on every push.
+  - Demo to one real user; log what confused them in docs/user-research.md.
+
+--------------------------------------------------------------------------------------------
+7. LEARNING PATH — INTERMEDIATE
+--------------------------------------------------------------------------------------------
+Add orchestration, retries, alerting, schema management, unit + integration tests. Document
+SLAs and ownership.
+
+Intermediate checklist:
+  - Authentication, authorization, and role separation.
+  - Structured logging, error tracking (Sentry or equivalent), basic metrics.
+  - Integration tests for the API + DB boundary.
+  - Threat model (STRIDE) for the MVP; fix the top 3 findings.
+  - Staging environment separate from production.
+  - User guide and a data-retention policy drafted.
+
+--------------------------------------------------------------------------------------------
+8. LEARNING PATH — PROFESSIONAL
+--------------------------------------------------------------------------------------------
+Add lineage, contracts, cost monitoring, disaster recovery. Plan for schema evolution and
+multi-tenancy. Run game days.
+
+Professional checklist:
+  - Architecture decision record (ADR) for every major choice.
+  - Threat model reviewed by a second engineer; mitigations tracked.
+  - Observability: SLIs/SLOs, dashboards, alerting with runbooks.
+  - Security: dependency scanning, secrets management, SBOM, code review.
+  - Accessibility audit (WCAG 2.2 AA) if the UI serves the public.
+  - Data protection: PII inventory, retention schedule, backup + restore drill.
+  - Field pilot with a partner org; evaluation plan and outcome metrics.
+  - Handover plan: who operates it, how it's funded, how it's updated.
+
+--------------------------------------------------------------------------------------------
+9. TESTING STAGES
+--------------------------------------------------------------------------------------------
+Project-specific tests (from projects.json):
+1) Schema evolution. 2) Replay. 3) Exactly-once. 4) Failure recovery. 5) Load tests.
+
+Standard testing layers:
+
+Layer          What it covers                                              Tools
+-------------  ----------------------------------------------------------  -------------------------------------
+Unit           One function/component in isolation. Fast, no network.      pytest / vitest / Jest / Flutter test
+Integration    Components together (API + DB, client + mocked API).        pytest + Testcontainers / supertest
+Contract       API schemas match between client and server.                 OpenAPI + Schemathesis / Pact
+End-to-end     Full critical path on real (or emulated) device/browser.     Playwright / Flutter integration_test
+Performance    Latency + throughput under realistic load.                   k6 / Locust / JMeter
+Security       Automated scanning + manual review of top risks.             OWASP ZAP / bandit / semgrep
+Accessibility  Keyboard nav, contrast, screen-reader labels.                axe-core / Lighthouse / NVDA
+Usability      Watch 5 real users attempt the core task.                    Moderated think-aloud sessions
+Field/Pilot    Real environment, real users, defined period.                Pilot agreement + eval plan
+Regression     Re-run critical tests on every change + before release.      CI pipeline
+
+Definition of Done for MVP: unit + integration + one E2E for the critical path pass in CI;
+one short usability session completed; known risks documented in docs/threat-model.md.
+
+--------------------------------------------------------------------------------------------
+10. MVP (MINIMUM VIABLE PRODUCT)
+--------------------------------------------------------------------------------------------
+CDC from Postgres → Kafka → warehouse with schema registry and evolution policy.
+
+MVP rules:
+  - One persona, one core job, one path. No settings, no extra roles in v0.1.
+  - Every screen answers: what can the user do here, and what happens next?
+  - Ship to 5 real users before expanding scope. Log what they did not understand.
+  - Write an explicit 'not in MVP' list to resist scope creep.
+
+--------------------------------------------------------------------------------------------
+11. RISKS, ETHICS & REGULATORY NOTES
+--------------------------------------------------------------------------------------------
+Primary risk (from projects.json): Exactly-once is hard; schema evolution will break
+consumers; document compatibility policy.
+
+Regulatory context: Data residency, PII handling, retention, audit logging.
+
+Category rule: Idempotency and schema evolution are the two things that break pipelines in
+production.
+
+Baseline every project should meet: minimize data collected, encrypt at rest and in transit,
+log access to sensitive data, write an incident-response plan, and get review from someone
+who is not you.
+
+--------------------------------------------------------------------------------------------
+12. IMPROVEMENTS / ROADMAP
+--------------------------------------------------------------------------------------------
+Multi-source, tombstone handling, compaction strategy, Burrow monitoring, data contracts.
+
+Order of leverage:
+  - Deepen the core job (better advice, better matching, better dashboards) before adding
+  new jobs.
+  - Localization and accessibility — often highest-impact for real users.
+  - Offline-first / low-bandwidth modes if users are not always connected.
+  - Integrations (SMS gateways, existing systems of record, open data sources).
+  - Analytics with privacy safeguards to guide the next iteration.
+  - Operational maturity: monitoring, alerting, backups, restore drills.
+  - A formal evaluation (controlled pilot) with published methodology and outcomes.
+
+--------------------------------------------------------------------------------------------
+13. DEPLOYMENT
+--------------------------------------------------------------------------------------------
+Kafka + Connect on Kubernetes; managed Schema Registry; compat CI.
+
+Standard deployment path:
+  - Containerize the backend (Dockerfile) and define docker-compose for local dev.
+  - CI: lint + unit + integration on every push; build artifacts on tags.
+  - Staging: deploy on every merge to main; smoke-test automatically; manual QA on critical
+  path.
+  - Production: deploy by tag; use a hosting provider suited to the stack.
+  - Secrets: platform secret manager (never commit). Rotate on a schedule.
+  - Observability: structured logs, error tracking (Sentry), uptime checks, dashboards.
+  - Backups: automated daily, encrypted, and tested with a restore drill before pilot.
+  - Rollback: keep the previous release deployable; document exact rollback steps in docs/.
+  - For field/IoT: OTA update channel, device identity, and a way to recover a bricked
+  device.
+
+Before any real-user pilot: threat model reviewed, backup restored successfully, incident
+contact published, and a data-retention policy written.
+
+--------------------------------------------------------------------------------------------
+14. DOMAIN REFERENCE (REGS & SPECIAL NOTES)
+--------------------------------------------------------------------------------------------
+Regulations: Data residency, PII handling, retention, audit logging.
+
+Special note: Idempotency and schema evolution are the two things that break pipelines in
+production.
+
+--------------------------------------------------------------------------------------------
+15. FIRST-WEEK PLAN (DAY 1–5)
+--------------------------------------------------------------------------------------------
+  1. Create repo, README, folder skeleton from section 5, and CI that runs a single passing
+  test.
+  2. Interview 2–3 target users; write the problem statement and one-sentence MVP in
+  docs/user-research.md.
+  3. Build the thinnest vertical slice (UI → API → DB → back). Demo it end-to-end.
+  4. Add 3–5 unit tests and 1 integration test; wire them into CI.
+  5. Draft the threat model and the 'not in MVP' list. Show the slice to one real user and
+  log feedback.
+
+--------------------------------------------------------------------------------------------
+16. DEFINITION OF DONE
+--------------------------------------------------------------------------------------------
+  - MVP demonstrated to at least 5 real users from the target group.
+  - Critical path covered by unit + integration + one E2E test in CI.
+  - Threat model reviewed; top risks mitigated or documented.
+  - Backup restored successfully at least once.
+  - Incident contact + data-retention policy published.
+  - Known limitations documented in README and docs/.
+
+============================================================================================
+END OF PLAN
+============================================================================================

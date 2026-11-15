@@ -1,7 +1,12 @@
 .PHONY: dev down logs migrate migration seed test lint clean pdf-all \
-        prod-up prod-down prod-logs prod-ps prod-bootstrap backup-now backup-verify legal-check smoke
+        prod-up prod-down prod-logs prod-ps prod-bootstrap backup-now backup-verify legal-check smoke check-links init seed-all version verify-build resource-pdfs
 
-dev:
+# Creates .env from the template if you don't have one. Never overwrites an existing .env.
+init:
+	@if [ -f .env ]; then echo ".env already exists - leaving it alone"; \
+	else cp .env.example .env && echo "Created .env from .env.example"; fi
+
+dev: init
 	docker compose -f docker-compose.dev.yml up --build
 
 down:
@@ -12,6 +17,29 @@ logs:
 
 migrate:
 	docker compose -f docker-compose.dev.yml exec backend alembic upgrade head
+
+# Everything a fresh database needs to look like the full demo (safe to re-run).
+seed-all:
+	bash scripts/seed-all.sh
+
+# Which build is on disk, and does every file match it?
+version:
+	@cat BUILD.txt 2>/dev/null || echo "No BUILD.txt: extract the newest sojip.zip over this folder."
+
+verify-build:
+	python3 scripts/verify-build.py
+
+# Rebuild the ten Resource Library PDFs (nine curriculum guides + How to Use SOJIP) straight into
+# backend/static/resources, then check their layout. Needs: pip install reportlab pillow pypdf
+resource-pdfs:
+	@for f in tools/resource-pdfs/build_*.py; do python3 $$f || exit 1; done
+	python3 tools/user-guide/render.py
+	python3 tools/resource-pdfs/audit_pdfs.py backend/static/resources
+
+# Checks every link on the Resource Library against the RUNNING dev stack and
+# says what's wrong with any that fail. Runs on your machine, not in a container.
+check-links:
+	python3 scripts/check-links.py
 
 migration:
 	@read -p "Migration name: " name; \

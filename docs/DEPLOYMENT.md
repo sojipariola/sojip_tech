@@ -17,6 +17,9 @@ A single-server production setup: one machine, Docker Compose, automatic HTTPS.
 
 One domain serves the site *and* the API (same origin, so no CORS and one certificate).
 
+**Going live at sojip.tech?** Follow [DEPLOY_SOJIP_TECH.md](DEPLOY_SOJIP_TECH.md): server setup
+script, DNS, first deploy and automatic deploys from GitHub after CI passes.
+
 ## What has and hasn't been verified
 
 Read this before trusting the rest. The files were written and tested on a machine
@@ -71,6 +74,43 @@ An 8B model wants ~6 GB RAM *for itself*: on a laptop with 8 GB the whole machin
 this app can fix. If the machine itself freezes, check Docker's memory limit and pick a smaller model, or stop the
 container (`docker compose -f docker-compose.dev.yml stop ollama`) when you're not using the mentor.
 The busy limit is **per API worker** (production runs two), so two calls can run at once there.
+
+### Testing on a machine with a GPU
+
+`docker-compose.dev.yml` and `docker-compose.prod.yml` do **not** pass a GPU into the `ollama` container by
+default — Docker never exposes a host GPU to a container unless a compose file or `--gpus` flag asks for it, so
+"the box has a GPU" is not enough on its own. Layer `docker-compose.gpu.yml` on top of whichever base file you're using:
+
+```bash
+# Before touching sojip at all: confirm Docker itself can see the GPU.
+nvidia-smi                                                              # on the host
+docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi  # in a container
+
+# Dev:
+docker compose -f docker-compose.dev.yml -f docker-compose.gpu.yml up -d
+# Prod (ollama is behind the "ai" profile there):
+docker compose -f docker-compose.prod.yml -f docker-compose.gpu.yml --profile ai up -d
+
+# Confirm Ollama itself detected the GPU (it logs this at startup):
+docker compose logs ollama | grep -i -E "gpu|cuda|vram"
+```
+
+If either `nvidia-smi` command fails, that's a host/Docker problem — fix it there before suspecting sojip.
+`docker-compose.gpu.yml` itself has the install steps for the NVIDIA Container Toolkit if you haven't set that up yet.
+
+Before changing `OLLAMA_MODEL` based on a GPU test, measure it rather than going by feel: `scripts/benchmark_ai.sh`
+sends a realistic prompt straight to Ollama (bypassing the app entirely) and times it, so you can compare CPU vs.
+GPU, and model sizes, as plain numbers:
+
+```bash
+scripts/benchmark_ai.sh http://localhost:11434 qwen3:8b 5
+scripts/benchmark_ai.sh http://localhost:11434 qwen3:4b 5
+```
+
+Run the *warm* numbers (the script's first call always pays the one-time model-load cost — that's expected, not a
+regression). Whichever model clears a few-second response time on your target hardware is the one to ship as the
+default in `.env` (dev) and `.env.production` (prod) — and update the table above if the numbers meaningfully change
+what you'd recommend to someone reading this later.
 
 * **The AI mentor and hosted APIs**: the backend talks to an OpenAI-style `/chat/completions` endpoint
   **without an API key**, so it works with Ollama/vLLM but *not* with hosted services that require a key.

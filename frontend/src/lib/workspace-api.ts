@@ -78,12 +78,17 @@ export function deleteRemark(projectId: string, remarkId: string) {
 }
 
 // ─── AI Critique ─────────────────────────────────────────
+/**
+ * Ask the AI Mentor to critique a field. Runs in the background (can
+ * take up to ~2 minutes) — returns a job id immediately; use
+ * pollAiJob(jobId) from api-client to wait for the resulting Remark.
+ */
 export function critiqueField(
   projectId: string,
   kind: string,
   fieldPath: string
 ) {
-  return apiFetch<Remark>(
+  return apiFetch<{ job_id: string; status: string }>(
     `/projects/${projectId}/artifacts/${kind}/critique`,
     {
       method: "POST",

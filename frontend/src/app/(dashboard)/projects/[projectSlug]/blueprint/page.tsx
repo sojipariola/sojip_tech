@@ -15,6 +15,7 @@ import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { LockedBanner } from "@/components/shared/LockedBanner";
 import { DangerZone } from "@/components/projects/DangerZone";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
+import { AdvanceButton } from "@/components/shared/AdvanceButton";
 import { BlueprintCanvas } from "@/components/blueprint/BlueprintCanvas";
 import { NodePalette } from "@/components/blueprint/NodePalette";
 import { NodeInspector } from "@/components/blueprint/NodeInspector";
@@ -348,6 +349,16 @@ export default function BlueprintPage() {
               <AIMentorPanel projectId={project.id} gate="blueprint" />
             </aside>
           </div>
+          <div className="mt-8 flex justify-end">
+            <AdvanceButton
+              projectId={project.id}
+              projectSlug={project.slug}
+              currentPhase={project.current_phase}
+              viewedPhase="blueprint"
+              ownerId={project.owner_id}
+            />
+          </div>
+
           <DangerZone
           projectId={project.id}
           projectSlug={project.slug}

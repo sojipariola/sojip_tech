@@ -25,7 +25,7 @@ from app.schemas.blueprint import (
     SystemDiagram,
     SystemDiagramRead,
 )
-from app.services.ai_service import AIServiceError, get_ai_service
+from app.workers.ai_tasks import critique_blueprint_task
 
 router = APIRouter()
 
@@ -307,7 +307,10 @@ async def lint_blueprint(
 
 # ─── AI architecture critique ────────────────────────────
 
-@router.post("/{project_id}/blueprint/critique")
+@router.post(
+    "/{project_id}/blueprint/critique",
+    status_code=status.HTTP_202_ACCEPTED,
+)
 async def critique_blueprint(
     project_id: UUID,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -316,7 +319,9 @@ async def critique_blueprint(
     """
     Ask the AI to critique the diagram as an architect would.
 
-    Returns a free-form paragraph plus a list of specific issues.
+    The AI call runs in the background. Returns a job id immediately —
+    poll GET /ai/jobs/{job_id} for the result, a
+    {"critique": ..., "model": ...} dict once the job's status is "done".
     """
     await load_project_or_404(project_id, ctx, db)
     artifact = await _load_or_create_artifact(project_id, ctx, db)
@@ -328,47 +333,11 @@ async def critique_blueprint(
             detail="Add at least one node before asking the AI.",
         )
 
-    # Build a compact text summary of the diagram
-    node_lines = []
-    for n in diagram.nodes:
-        tech = ", ".join(n.tech_stack) if n.tech_stack else "(no tech stack)"
-        node_lines.append(f"- [{n.kind}] {n.label} — {tech}")
-
-    edge_lines = []
-    for e in diagram.edges:
-        src = next((n.label for n in diagram.nodes if n.id == e.source), e.source)
-        dst = next((n.label for n in diagram.nodes if n.id == e.target), e.target)
-        method_path = ""
-        if e.method or e.path:
-            method_path = f" ({e.method or '?'} {e.path or '?'})"
-        edge_lines.append(f"- {src} → {dst}{method_path}")
-
-    user_message = (
-        "System diagram submitted by the student:\n\n"
-        "Nodes:\n" + ("\n".join(node_lines) or "(none)") + "\n\n"
-        "Edges:\n" + ("\n".join(edge_lines) or "(none)") + "\n"
+    task = critique_blueprint_task.delay(
+        tenant_id=str(ctx.tenant_id),
+        user_id=str(ctx.user_id),
+        role=ctx.role,
+        skill_tier=ctx.skill_tier,
+        project_id=str(project_id),
     )
-
-    system_prompt = (
-        "You are a senior software architect reviewing a student's "
-        "system diagram. In 3–5 sentences, name the single biggest "
-        "architectural concern. Then list 1–3 specific questions the "
-        "student should be able to answer. Be concrete, not generic. "
-        "Return plain prose, not JSON. /no_think"
-    )
-
-    ai = get_ai_service()
-    try:
-        text = await ai.chat(
-            max_tokens=2048,  # long output (plan / code / diagram text)
-            system_prompt=system_prompt,
-            user_message=user_message,
-            timeout=120.0,
-        )
-    except AIServiceError as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"AI critique unavailable: {e}",
-        ) from e
-
-    return {"critique": text.strip(), "model": ai.model}
+    return {"job_id": task.id, "status": "pending"}

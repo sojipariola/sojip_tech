@@ -9,6 +9,8 @@ interface Props {
   currentPhaseName: string;
   nextPhaseName: string;
   missing: string[];
+  /** The AI Mentor's own words, when it had something to say. */
+  aiFeedback?: string | null;
 }
 
 export function GateModal({
@@ -17,6 +19,7 @@ export function GateModal({
   currentPhaseName,
   nextPhaseName,
   missing,
+  aiFeedback,
 }: Props) {
   if (!open) return null;
 
@@ -57,6 +60,15 @@ export function GateModal({
             </li>
           ))}
         </ul>
+
+        {aiFeedback && (
+          <div className="mb-6 rounded-lg border border-terracotta-200 bg-terracotta-50/60 px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-terracotta-700 mb-1">
+              AI Mentor
+            </p>
+            <p className="text-sm text-slate-700 leading-snug">{aiFeedback}</p>
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-3">
           <Button variant="ghost"

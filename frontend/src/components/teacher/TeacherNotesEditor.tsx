@@ -8,6 +8,7 @@ import {
   Plus,
   Save,
   Search,
+  Send,
   Trash2,
   X,
 } from "lucide-react";
@@ -17,6 +18,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PHASE_ORDER } from "@/lib/phases";
 import {
   NoteLink,
@@ -25,8 +33,10 @@ import {
   createNote,
   deleteNote,
   listNotes,
+  sendNote,
   updateNote,
 } from "@/lib/teacher-notes-api";
+import { getStudents, StudentSummary } from "@/lib/students-api";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -50,6 +60,7 @@ export function TeacherNotesEditor() {
   const [isPublished, setIsPublished] = useState(true);
   const [pdfDownloadable, setPdfDownloadable] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [sendTarget, setSendTarget] = useState<TeacherNote | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -406,6 +417,7 @@ export function TeacherNotesEditor() {
                           {note.topic}
                         </span>
                       )}
+                      {note.is_published && <SentBadge note={note} />}
                       <span className="text-xs text-slate-700 truncate">
                         {note.title}
                       </span>
@@ -418,6 +430,15 @@ export function TeacherNotesEditor() {
                 title="Delete">
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>
+                        {note.is_published && (
+                          <button
+                            onClick={() => setSendTarget(note)}
+                            className="text-xs font-medium text-terracotta-600 hover:text-terracotta-700 px-2.5 py-1 rounded hover:bg-terracotta-50 transition inline-flex items-center gap-1"
+                          >
+                            <Send className="w-3 h-3" />
+                            Send
+                          </button>
+                        )}
                         <button
                           onClick={() => startEdit(note)}
                           className="text-xs font-medium text-terracotta-600 hover:text-terracotta-700 px-2.5 py-1 rounded hover:bg-terracotta-50 transition"
@@ -434,6 +455,160 @@ export function TeacherNotesEditor() {
           </div>
         );
       })}
+
+      {sendTarget && (
+        <SendDialog
+          note={sendTarget}
+          onClose={() => setSendTarget(null)}
+          onSent={() => {
+            setSendTarget(null);
+            load();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function SentBadge({ note }: { note: TeacherNote }) {
+  if (!note.sent_at) {
+    return (
+      <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 shrink-0">
+        Not sent yet
+      </span>
+    );
+  }
+  const count = note.recipient_user_ids?.length;
+  return (
+    <span className="text-[10px] uppercase tracking-wide font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded shrink-0">
+      {count ? `Sent to ${count} student${count === 1 ? "" : "s"}` : "Sent to everyone"}
+    </span>
+  );
+}
+
+function SendDialog({
+  note,
+  onClose,
+  onSent,
+}: {
+  note: TeacherNote;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const [mode, setMode] = useState<"everyone" | "selected">(
+    note.recipient_user_ids?.length ? "selected" : "everyone"
+  );
+  const [students, setStudents] = useState<StudentSummary[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(
+    new Set(note.recipient_user_ids ?? [])
+  );
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    getStudents()
+      .then(setStudents)
+      .catch(() => toast.error("Could not load the student roster"))
+      .finally(() => setLoadingStudents(false));
+  }, []);
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function submit() {
+    if (mode === "selected" && selected.size === 0) {
+      toast.error("Select at least one student, or choose \u201cEntire class\u201d");
+      return;
+    }
+    setSending(true);
+    try {
+      await sendNote(note.id, mode === "selected" ? Array.from(selected) : undefined);
+      toast.success(
+        mode === "selected"
+          ? `Sent to ${selected.size} student${selected.size === 1 ? "" : "s"}`
+          : "Sent to the whole class"
+      );
+      onSent();
+    } catch (e) {
+      toast.error("Could not send", {
+        description: e instanceof Error ? e.message : "Unknown error",
+      });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Send &ldquo;{note.title}&rdquo;</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          <div className="flex gap-2">
+            <button
+              onClick={() => setMode("everyone")}
+              className={`flex-1 text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                mode === "everyone"
+                  ? "bg-terracotta-500 text-white border-terracotta-500"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-terracotta-300"
+              }`}
+            >
+              Entire class
+            </button>
+            <button
+              onClick={() => setMode("selected")}
+              className={`flex-1 text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                mode === "selected"
+                  ? "bg-terracotta-500 text-white border-terracotta-500"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-terracotta-300"
+              }`}
+            >
+              Selected students
+            </button>
+          </div>
+
+          {mode === "selected" && (
+            <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
+              {loadingStudents ? (
+                <div className="p-4 flex justify-center">
+                  <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                </div>
+              ) : students.length === 0 ? (
+                <p className="p-4 text-xs text-slate-400 text-center">No students yet.</p>
+              ) : (
+                students.map((s) => (
+                  <label
+                    key={s.id}
+                    className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 cursor-pointer hover:bg-slate-50"
+                  >
+                    <Checkbox checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
+                    {s.full_name}
+                    <span className="text-xs text-slate-400 ml-auto">{s.email}</span>
+                  </label>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={sending}>
+            Cancel
+          </Button>
+          <Button onClick={submit} disabled={sending}>
+            {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            Send
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

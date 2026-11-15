@@ -62,6 +62,13 @@ export default function NewProjectPage() {
             Give it a working name. You can refine it later — the AI Mentor
             will help you sharpen the idea in the Idea phase.
           </p>
+          <p className="mt-2 text-sm text-slate-500">
+            Not sure what to build?{" "}
+            <Link href="/project-ideas" className="text-terracotta-600 hover:text-terracotta-700 underline">
+              Browse project ideas
+            </Link>{" "}
+            for real problems worth solving.
+          </p>
         </div>
 
         <form
