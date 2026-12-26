@@ -77,12 +77,23 @@ export default function PrivacyPage() {
 
       <Section title="AI features">
         <p>
-          When you use AI-assisted features (such as the AI mentor or idea checks), the text you
-          submit is sent to Claude, an AI model provided by {LEGAL.aiProvider}, which processes it
-          on our behalf to produce the feedback and returns it to us. {LEGAL.aiProvider} does not
-          use that text to train its models. Only the text needed for the check is sent, not your
-          name or email address. Please don&rsquo;t put sensitive personal information about
-          yourself or others into project text.
+          When you use AI-assisted features (such as the AI mentor or idea checks),{" "}
+          {LEGAL.aiProvider ? (
+            <>
+              the text you submit is sent to Claude, an AI model provided by {LEGAL.aiProvider},
+              which processes it on our behalf to produce the feedback and returns it to us.{" "}
+              {LEGAL.aiProvider} does not use that text to train its models. Only the text needed
+              for the check is sent, not your name or email address.
+            </>
+          ) : (
+            <>
+              the text you submit is processed by an open-source AI model that runs on our own
+              servers. It is not sent to an outside AI company, and it is not used to train any
+              model.
+            </>
+          )}{" "}
+          Please don&rsquo;t put sensitive personal information about yourself or others into
+          project text.
         </p>
       </Section>
 
@@ -108,9 +119,11 @@ export default function PrivacyPage() {
           <li>
             <strong>Service providers</strong> who help us run SOJIP: hosting ({LEGAL.hostingProvider})
             and email delivery ({LEGAL.emailProvider}, which sees your email address and the
-            password-reset messages we send), and AI feedback ({LEGAL.aiProvider}, which receives
-            the project text you ask the AI mentor to check). If you connect GitHub, GitHub receives
-            what you ask us to send it.
+            password-reset messages we send)
+            {LEGAL.aiProvider
+              ? `, and AI feedback (${LEGAL.aiProvider}, which receives the project text you ask the AI mentor to check)`
+              : ""}
+            . If you connect GitHub, GitHub receives what you ask us to send it.
           </li>
         </List>
         <p>We do not sell your information and we do not use it for advertising.</p>
@@ -205,8 +218,11 @@ export default function PrivacyPage() {
 
       <Section title="Where your information is handled">
         <p>
-          Our servers are with {LEGAL.hostingProvider}. AI feedback is produced by{" "}
-          {LEGAL.aiProvider}, which may process it in the United States. If information is
+          Our servers are with {LEGAL.hostingProvider}.
+          {LEGAL.aiProvider
+            ? ` AI feedback is produced by ${LEGAL.aiProvider}, which may process it in the United States.`
+            : ""}{" "}
+          If information is
           processed outside the country you live in, we make sure it is protected to the standard
           the law requires.
         </p>

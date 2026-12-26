@@ -26,8 +26,10 @@ export const LEGAL = {
   regulator: "the Information Commissioner's Office (ICO), the UK's data protection regulator",
   hostingProvider: "Hostinger",
   emailProvider: "Hostinger",
-  /** Runs the AI mentor and idea checks (AI_BACKEND=anthropic). */
-  aiProvider: "Anthropic",
+  /** Who runs the AI mentor and idea checks. Keep in step with AI_BACKEND on the
+   *  server: "" while it is a model on our own servers (ollama), "Anthropic" if
+   *  AI_BACKEND=anthropic. The privacy policy's wording follows this. */
+  aiProvider: "",
 
   /** Whole passages a lawyer must supply. Replace with real text (no brackets). */
   paymentTerms:

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { LEGAL } from "@/lib/legal";
-import { SKILLPATH_URL } from "@/lib/links";
+import { CLAUDE_DESKTOP_URL, SKILLPATH_URL } from "@/lib/links";
 
 /** Footer for public pages: the legal links must be reachable from anywhere a
  *  person might be asked to agree to them. */
@@ -14,6 +14,14 @@ export function SiteFooter() {
         </span>
         <nav className="flex items-center gap-5" aria-label="Legal">
           <a href={SKILLPATH_URL} className="hover:text-slate-800">Sojip Skillpath</a>
+          <a
+            href={CLAUDE_DESKTOP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-slate-800"
+          >
+            Get Claude
+          </a>
           <Link href="/terms" className="hover:text-slate-800">Terms</Link>
           <Link href="/privacy" className="hover:text-slate-800">Privacy</Link>
           <Link href="/contact" className="hover:text-slate-800">Contact</Link>
