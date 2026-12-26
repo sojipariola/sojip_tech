@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
@@ -64,5 +65,25 @@ def get_task_session_factory():
     Celery's eager test mode, a task's independent session can never
     see a row the test created moments earlier in its own
     not-yet-committed transaction.
+
+    It is NOT the API's pooled `AsyncSessionLocal`: each Celery task runs
+    in its own `asyncio.run()` loop, and asyncpg connections belong to the
+    loop that opened them. A pooled connection kept from one task and handed
+    to the next fails with "attached to a different loop" (the first AI
+    check after a worker restart worked; the next one crashed). So tasks get
+    an engine with no pool: every session opens a fresh connection on the
+    current loop and closes it when the session ends.
     """
-    return AsyncSessionLocal
+    global _task_session_factory
+    if _task_session_factory is None:
+        task_engine = create_async_engine(settings.database_url, poolclass=NullPool)
+        _task_session_factory = async_sessionmaker(
+            task_engine,
+            class_=AsyncSession,
+            expire_on_commit=False,
+            autoflush=False,
+        )
+    return _task_session_factory
+
+
+_task_session_factory: async_sessionmaker[AsyncSession] | None = None
