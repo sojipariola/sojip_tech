@@ -17,6 +17,20 @@ import {
 } from "@/lib/project-ideas-api";
 
 const ALL = "all";
+/** Shown before someone searches or picks a category: one idea per category. */
+const FEATURED = 9;
+
+function featured(ideas: IdeaSummary[]): IdeaSummary[] {
+  const seen = new Set<string>();
+  const out: IdeaSummary[] = [];
+  for (const idea of ideas) {
+    if (out.length >= FEATURED) break;
+    if (seen.has(idea.category)) continue;
+    seen.add(idea.category);
+    out.push(idea);
+  }
+  return out;
+}
 
 export default function ProjectIdeasPage() {
   const [catalogue, setCatalogue] = useState<IdeaCatalogue | null>(null);
@@ -24,6 +38,13 @@ export default function ProjectIdeasPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
+  const [showAll, setShowAll] = useState(false);
+
+  // A search started elsewhere (the dashboard) arrives as ?q=...
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setQuery(q);
+  }, []);
 
   useEffect(() => {
     listProjectIdeas()
@@ -48,6 +69,8 @@ export default function ProjectIdeasPage() {
 
   const total = catalogue?.ideas.length ?? 0;
   const filtered = query.trim() !== "" || category !== ALL;
+  const browsing = filtered || showAll;
+  const shown = browsing ? visible : featured(catalogue?.ideas ?? []);
 
   return (
     <div className="min-h-screen bg-offwhite">
@@ -108,31 +131,48 @@ export default function ProjectIdeasPage() {
               <span>
                 {filtered
                   ? `${visible.length} of ${total} ideas`
-                  : `${total} ideas in ${catalogue.categories.length} categories`}
+                  : showAll
+                    ? `All ${total} ideas in ${catalogue.categories.length} categories`
+                    : "A few ideas to start with. Search, or pick a category, to see more."}
               </span>
-              {filtered && (
+              {browsing && (
                 <Button
                   variant="link"
                   size="sm"
                   onClick={() => {
                     setQuery("");
                     setCategory(ALL);
+                    setShowAll(false);
                   }}
                 >
-                  Clear filters
+                  {filtered ? "Clear filters" : "Show fewer"}
                 </Button>
               )}
             </div>
 
-            {visible.length === 0 ? (
+            {shown.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-xl px-6 py-12 text-center text-slate-500">
                 No ideas match that. Try fewer words or another category.
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {visible.map((idea) => (
+                {shown.map((idea) => (
                   <IdeaCard key={idea.slug} idea={idea} categoryLabel={labels[idea.category]} />
                 ))}
+              </div>
+            )}
+
+            {!browsing && (
+              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <Button variant="outline" onClick={() => setShowAll(true)}>
+                  Browse all {total} ideas
+                </Button>
+                <Link href="/dashboard/new">
+                  <Button>
+                    Start your own project
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
               </div>
             )}
           </>

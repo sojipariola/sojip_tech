@@ -40,6 +40,8 @@ export default function ContactPage() {
           {LEGAL.entityName}
           <br />
           {LEGAL.postalAddress}
+          <br />
+          Registered in England and Wales, company number {LEGAL.companyNumber}
         </p>
       </Section>
     </LegalDocument>
