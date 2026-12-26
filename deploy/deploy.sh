@@ -29,6 +29,11 @@ main() {
   env_value() { { grep -E "^$1=" "$ENV_FILE" || true; } | tail -1 | cut -d= -f2- | sed -e 's/^["'\'']//' -e 's/["'\'']$//'; }
   DOMAIN="$(env_value DOMAIN)"
   [[ -n "$DOMAIN" ]] || { echo "DOMAIN is not set in $ENV_FILE" >&2; exit 1; }
+  COMPOSE=(docker compose -f docker-compose.prod.yml)
+  if [[ "$(env_value SHARED_PROXY)" == "1" ]]; then
+    COMPOSE+=(-f docker-compose.shared-proxy.yml)   # another stack's Caddy serves this site
+  fi
+  COMPOSE+=(--env-file "$ENV_FILE")
   if [[ "${SOJIP_AI:-$(env_value SOJIP_AI)}" == "1" ]]; then
     export COMPOSE_PROFILES=ai
   fi
@@ -49,7 +54,7 @@ main() {
   echo "    $BEFORE -> $AFTER"
 
   if [[ "$BEFORE" != "$AFTER" ]] && git diff --name-only "$BEFORE" "$AFTER" | grep -qE '(^|/)(alembic|migrations)/'; then
-    if docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" ps --status running --services 2>/dev/null | grep -qx backup; then
+    if "${COMPOSE[@]}" ps --status running --services 2>/dev/null | grep -qx backup; then
       echo "==> Schema changes in this deploy: taking a backup first"
       make backup-now
     fi
@@ -67,7 +72,7 @@ main() {
     if [[ $i -eq 60 ]]; then
       echo "Not healthy after 5 minutes. Recent logs:" >&2
       make prod-ps >&2 || true
-      docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" logs --tail=60 migrate backend >&2 || true
+      "${COMPOSE[@]}" logs --tail=60 migrate backend >&2 || true
       exit 1
     fi
     sleep 5
