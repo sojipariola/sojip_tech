@@ -1,15 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Trophy } from "lucide-react";
 
 import { HeaderBrand } from "@/components/shared/HeaderBrand";
 import { PhaseRush } from "@/components/games/PhaseRush";
+import { PhaseRushLeaderboard } from "@/components/games/PhaseRushLeaderboard";
 import { isPhase, phaseLabelLong } from "@/lib/phases";
 
 export default function PhaseRushPage() {
   const params = useParams<{ phase: string }>();
   const phase = params.phase;
+  const [scoresVersion, setScoresVersion] = useState(0);
 
   if (!isPhase(phase)) {
     return (
@@ -48,7 +52,15 @@ export default function PhaseRushPage() {
           </p>
         </div>
 
-        <PhaseRush phase={phase} />
+        <PhaseRush phase={phase} onFinished={() => setScoresVersion((v) => v + 1)} />
+
+        <section className="mt-8 bg-white border border-slate-200 rounded-xl p-5" aria-labelledby="leaderboard-title">
+          <h2 id="leaderboard-title" className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-2">
+            <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />
+            Top scores in your institution · {phaseLabelLong(phase)}
+          </h2>
+          <PhaseRushLeaderboard phase={phase} refreshKey={scoresVersion} />
+        </section>
       </main>
     </div>
   );

@@ -4,6 +4,8 @@ export type PhaseRushQuestion = {
   id: string;
   prompt: string;
   choices: string[];
+  /** The round these choices were shuffled for; sent back on submit. */
+  round_id?: string | null;
 };
 
 export type PhaseRushQuestionResult = {
@@ -46,6 +48,7 @@ export function submitPhaseRush(
     question_ids: string[];
     answers: number[];
     duration_seconds: number;
+    round_id?: string | null;
   }
 ) {
   return apiFetch<PhaseRushResult>(`/games/phase-rush/${phase}/submit`, {

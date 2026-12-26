@@ -15,6 +15,9 @@ import {
 import clsx from "clsx";
 import { toast } from "sonner";
 
+import Link from "next/link";
+
+import { PhaseRush } from "@/components/games/PhaseRush";
 import { AIMentorPanel } from "@/components/shared/AIMentorPanel";
 import { TeacherNotesPanel } from "@/components/shared/TeacherNotesPanel";
 import { Button } from "@/components/ui/button";
@@ -327,66 +330,29 @@ function SupportDrawer({
 
 // ─── Games tab ────────────────────────────────────────────
 
+/**
+ * A quick Phase Rush round for this phase, playable right here. (This tab used
+ * to list seven named games that were all "being built" — a dead end.)
+ */
 function GamesTab({ phase }: { phase: PhaseId }) {
-  const GAME_CATALOG: Record<PhaseId, { title: string; teaches: string }> = {
-    idea: {
-      title: "Idea Spark",
-      teaches: "Sharpen a vague problem into a specific one.",
-    },
-    plan: {
-      title: "Critical Path",
-      teaches: "Spot which task is actually on the critical path.",
-    },
-    blueprint: {
-      title: "Boxes & Arrows",
-      teaches: "Match a system diagram to its described behaviour.",
-    },
-    scaffold: {
-      title: "Template Match",
-      teaches: "Pick the right starter template for a given project.",
-    },
-    development: {
-      title: "Commit Detective",
-      teaches: "Find the bug the commit message is hiding.",
-    },
-    deployment: {
-      title: "Health Check Hero",
-      teaches: "Diagnose why a URL isn't returning 200.",
-    },
-    maintenance: {
-      title: "Changelog Racer",
-      teaches: "Write a changelog that a user would actually read.",
-    },
-  };
-
-  const game = GAME_CATALOG[phase];
-
   return (
-    <div className="p-5">
-      <div className="bg-rose-50 border border-rose-200 rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <Gamepad2 className="w-5 h-5 text-rose-600" />
-          <span className="text-xs font-semibold uppercase tracking-wide text-rose-700">
-            Focus break
-          </span>
-        </div>
-        <h3 className="text-lg font-semibold text-slate-900 mb-1">
-          {game.title}
-        </h3>
-        <p className="text-sm text-slate-700 leading-relaxed">
-          {game.teaches}
-        </p>
+    <div className="p-4 space-y-3">
+      <div className="flex items-center gap-2">
+        <Gamepad2 className="w-4 h-4 text-rose-600" aria-hidden="true" />
+        <span className="text-xs font-semibold uppercase tracking-wide text-rose-700">
+          Focus break · Phase Rush
+        </span>
       </div>
-
-      <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-center">
-        <p className="text-sm text-slate-500 mb-1">
-          This game is being built.
-        </p>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          It will take about 2 minutes and reward you with a small badge when
-          you finish.
-        </p>
-      </div>
+      <p className="text-xs text-slate-500 leading-relaxed">
+        A short quiz on what the {PHASE_LABEL_LONG[phase]} gate actually checks.
+      </p>
+      <PhaseRush phase={phase} />
+      <Link
+        href={`/games/${phase}`}
+        className="block text-center text-xs font-medium text-terracotta-600 hover:text-terracotta-700"
+      >
+        Open the full page and leaderboard
+      </Link>
     </div>
   );
 }
