@@ -153,21 +153,27 @@ RESOURCES = [
 ]
 
 
-async def seed_resources() -> None:
+async def seed_resources(
+    tenant_slug: str = "alpha", author_email: str = "teacher@alpha.edu"
+) -> None:
+    """The curriculum PDFs for `tenant_slug`, credited to `author_email` if that
+    account exists there. Defaults are Alpha Academy's demo teacher."""
     async with AsyncSessionLocal() as db:
         tenant = (
-            await db.execute(select(Tenant).where(Tenant.slug == "alpha"))
+            await db.execute(select(Tenant).where(Tenant.slug == tenant_slug))
         ).scalar_one_or_none()
         if tenant is None:
-            print("Tenant 'alpha' not found — run `python -m app.utils.seed` first.")
+            print(f"Tenant '{tenant_slug}' not found — run `python -m app.utils.seed` first.")
             return
 
         teacher = (await db.execute(
-            select(User).where(User.tenant_id == tenant.id, User.email == "teacher@alpha.edu")
+            select(User).where(User.tenant_id == tenant.id, User.email == author_email)
         )).scalar_one_or_none()
 
         slugs = [r["slug"] for r in RESOURCES]
-        existing_result = await db.execute(select(Resource.slug).where(Resource.slug.in_(slugs)))
+        existing_result = await db.execute(select(Resource.slug).where(
+            Resource.tenant_id == tenant.id, Resource.slug.in_(slugs)
+        ))
         existing_slugs = {row[0] for row in existing_result.all()}
 
         created = 0
