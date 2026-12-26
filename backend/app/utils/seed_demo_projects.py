@@ -1256,33 +1256,42 @@ async def seed_demo_projects() -> None:
             print(f"{len(existing_slugs)} of {len(DEMO_SLUGS)} demo projects already exist — "
                   "skipping those, creating the rest.")
 
-        tid = tenant.id
-
-        if "bike-share-tracker" not in existing_slugs:
-            await _seed_bike_share_tracker(db, tid, owners, validators_for)
-        if "homework-deadline-cli" not in existing_slugs:
-            await _seed_homework_deadline_cli(db, tid, owners, validators_for)
-        if "climate-data-explorer" not in existing_slugs:
-            await _seed_climate_data_explorer(db, tid, owners, validators_for)
-        if "offline-recipe-box" not in existing_slugs:
-            await _seed_offline_recipe_box(db, tid, owners, validators_for)
-        if "study-group-matcher" not in existing_slugs:
-            await _seed_study_group_matcher(db, tid, owners, validators_for)
-        if "campus-events-aggregator" not in existing_slugs:
-            await _seed_campus_events_aggregator(db, tid, owners, validators_for)
-        if "personal-finance-dashboard" not in existing_slugs:
-            await _seed_personal_finance_dashboard(db, tid, owners, validators_for)
-        if "ticket-queue-platform" not in existing_slugs:
-            await _seed_ticket_queue_platform(db, tid, owners, validators_for)
-        if "dorm-sensor-network" not in existing_slugs:
-            await _seed_dorm_sensor_network(db, tid, owners, validators_for)
-        if "oss-contribution-tracker" not in existing_slugs:
-            await _seed_oss_contribution_tracker(db, tid, owners, validators_for)
+        await build_demo_projects(db, tenant.id, owners, validators_for, existing_slugs)
 
         await db.commit()
         newly_created = len(DEMO_SLUGS) - len(existing_slugs)
         print(f"Done: {newly_created} demo project(s) created, "
               f"{len(existing_slugs)} already existed.")
+
+
+async def build_demo_projects(db, tid, owners, validators_for, existing_slugs) -> None:
+    """Add the 10 demonstration projects to tenant `tid` (skipping `existing_slugs`).
+
+    `owners` are cycled across the projects; `validators_for(owner)` returns at
+    least three OTHER users for peer validations. Doesn't commit. Used by this
+    script (Alpha Academy's demo users) and by app.utils.seed_showcase (a live
+    institution, owned by its admin).
+    """
+    if "bike-share-tracker" not in existing_slugs:
+        await _seed_bike_share_tracker(db, tid, owners, validators_for)
+    if "homework-deadline-cli" not in existing_slugs:
+        await _seed_homework_deadline_cli(db, tid, owners, validators_for)
+    if "climate-data-explorer" not in existing_slugs:
+        await _seed_climate_data_explorer(db, tid, owners, validators_for)
+    if "offline-recipe-box" not in existing_slugs:
+        await _seed_offline_recipe_box(db, tid, owners, validators_for)
+    if "study-group-matcher" not in existing_slugs:
+        await _seed_study_group_matcher(db, tid, owners, validators_for)
+    if "campus-events-aggregator" not in existing_slugs:
+        await _seed_campus_events_aggregator(db, tid, owners, validators_for)
+    if "personal-finance-dashboard" not in existing_slugs:
+        await _seed_personal_finance_dashboard(db, tid, owners, validators_for)
+    if "ticket-queue-platform" not in existing_slugs:
+        await _seed_ticket_queue_platform(db, tid, owners, validators_for)
+    if "dorm-sensor-network" not in existing_slugs:
+        await _seed_dorm_sensor_network(db, tid, owners, validators_for)
+    if "oss-contribution-tracker" not in existing_slugs:
+        await _seed_oss_contribution_tracker(db, tid, owners, validators_for)
 
 
 if __name__ == "__main__":
