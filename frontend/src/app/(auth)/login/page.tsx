@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AccessBlockedNotice } from "@/components/auth/AccessBlockedNotice";
+import { readSkillpathMessage, SkillpathButton } from "@/components/auth/SkillpathButton";
 import { ApiError, isBlockCode, type BlockedNotice } from "@/lib/api-client";
 import { getPublicTenants, type TenantOption } from "@/lib/tenant-api";
 import { useAuthStore } from "@/store/authStore";
@@ -51,6 +52,12 @@ export default function LoginPage() {
       .catch(() => setTenantOptions([]))
       .finally(() => setTenantsLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Back from "Continue with Sojip Skillpath" with a problem to explain.
+  useEffect(() => {
+    const sso = readSkillpathMessage();
+    if (sso) setError(sso.message);
   }, []);
 
   // If already logged in, redirect
@@ -181,6 +188,8 @@ export default function LoginPage() {
           Sign in
         </Button>
       </form>
+
+      <SkillpathButton />
 
       {/* Footer links */}
       <div className="mt-6 flex items-center justify-between text-sm">

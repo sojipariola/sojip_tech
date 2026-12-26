@@ -98,6 +98,17 @@ class Settings(BaseSettings):
     # Frontend URL for post-OAuth redirects
     frontend_url: str = "http://localhost:3001"
 
+    # "Continue with Sojip Skillpath": one account for both sites. Skillpath
+    # (www.sojip.tech) is the sign-in provider and confirms email addresses;
+    # Studio trusts only addresses it says are confirmed. On only when
+    # SKILLPATH_SSO_URL and SKILLPATH_CLIENT_SECRET are set; the secret is
+    # Skillpath's SSO_STUDIO_SECRET. People who sign in this way join
+    # SKILLPATH_SSO_TENANT (an open-registration institution) as students.
+    skillpath_sso_url: str = ""
+    skillpath_client_id: str = "studio"
+    skillpath_client_secret: str = ""
+    skillpath_sso_tenant: str = "sojip"
+
     # Token encryption
     token_encryption_key: str = ""
 
