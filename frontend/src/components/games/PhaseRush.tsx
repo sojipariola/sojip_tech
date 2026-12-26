@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trophy, Clock, CheckCircle2, XCircle, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { ApiError } from "@/lib/api-client";
 
 type Stage = "loading" | "playing" | "submitting" | "result" | "error";
 
-export function PhaseRush({ phase }: { phase: string }) {
+export function PhaseRush({ phase, onFinished }: { phase: string; onFinished?: () => void }) {
   const [stage, setStage] = useState<Stage>("loading");
   const [error, setError] = useState<string | null>(null);
   const [questions, setQuestions] = useState<PhaseRushQuestion[]>([]);
@@ -24,6 +24,9 @@ export function PhaseRush({ phase }: { phase: string }) {
   const [answers, setAnswers] = useState<number[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [result, setResult] = useState<PhaseRushResult | null>(null);
+  // One answer per question even when a click lands twice before React re-renders
+  // (a double-click could record two answers or submit the round twice).
+  const answering = useRef(false);
 
   async function startRound() {
     setStage("loading");
@@ -31,6 +34,7 @@ export function PhaseRush({ phase }: { phase: string }) {
     setCurrent(0);
     setAnswers([]);
     setResult(null);
+    answering.current = false;
     try {
       const round = await getPhaseRushQuestions(phase);
       setQuestions(round);
@@ -48,11 +52,15 @@ export function PhaseRush({ phase }: { phase: string }) {
   }, [phase]);
 
   async function choose(optionIndex: number) {
+    if (answering.current || answers.length !== current) return;
+    answering.current = true;
     const next = [...answers, optionIndex];
     setAnswers(next);
 
     if (current + 1 < questions.length) {
       setCurrent(current + 1);
+      // Let the next question render before accepting another click.
+      setTimeout(() => { answering.current = false; }, 150);
       return;
     }
 
@@ -66,9 +74,11 @@ export function PhaseRush({ phase }: { phase: string }) {
         question_ids: questions.map((q) => q.id),
         answers: next,
         duration_seconds: durationSeconds,
+        round_id: questions[0]?.round_id ?? null,
       });
       setResult(res);
       setStage("result");
+      onFinished?.();
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Couldn't submit your round.");
       setStage("error");
@@ -170,7 +180,7 @@ export function PhaseRush({ phase }: { phase: string }) {
         <div className="grid gap-2">
           {question.choices.map((choice, idx) => (
             <button
-              key={idx}
+              key={`${question.id}-${idx}`}
               onClick={() => choose(idx)}
               disabled={stage === "submitting"}
               className="text-left rounded-lg border border-slate-200 px-4 py-3 text-sm

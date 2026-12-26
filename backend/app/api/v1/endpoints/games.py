@@ -7,13 +7,15 @@ score, so there's nothing to trust on the way in except "which options
 did this user pick."
 """
 import random
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_tenant_context, get_tenant_db
+from app.config import settings
 from app.core.game_questions import questions_for_phase
-from app.core.phase_rush import PhaseRushError, score_attempt
+from app.core.phase_rush import PhaseRushError, choice_order, score_attempt
 from app.core.phases import PHASE_ORDER
 from app.core.tenant_context import TenantContext
 from app.repositories.game_score import GameScoreRepository
@@ -60,10 +62,15 @@ async def get_phase_rush_questions(
         )
     round_size = min(MAX_QUESTIONS_PER_ROUND, len(pool))
     chosen = random.sample(pool, round_size)
-    return [
-        PhaseRushQuestionPublic(id=q["id"], prompt=q["prompt"], choices=q["choices"])
-        for q in chosen
-    ]
+    round_id = secrets.token_urlsafe(12)
+    out = []
+    for q in chosen:
+        order = choice_order(round_id, q["id"], len(q["choices"]), settings.secret_key)
+        out.append(PhaseRushQuestionPublic(
+            id=q["id"], prompt=q["prompt"], choices=[q["choices"][i] for i in order],
+            round_id=round_id,
+        ))
+    return out
 
 
 @router.post(
@@ -84,6 +91,8 @@ async def submit_phase_rush(
             question_ids=payload.question_ids,
             answers=payload.answers,
             duration_seconds=payload.duration_seconds,
+            round_id=payload.round_id,
+            key=settings.secret_key,
         )
     except PhaseRushError as e:
         raise HTTPException(

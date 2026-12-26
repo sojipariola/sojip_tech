@@ -97,3 +97,46 @@ def test_negative_duration_raises():
         score_attempt(
             phase="idea", question_ids=["idea-01"], answers=[1], duration_seconds=-1
         )
+
+
+# ─── Shuffled answer order ────────────────────────────────
+
+def test_choice_order_is_a_stable_permutation_per_round():
+    from app.core.phase_rush import choice_order
+
+    a = choice_order("round-1", "idea-01", 4, "k")
+    assert sorted(a) == [0, 1, 2, 3]
+    assert choice_order("round-1", "idea-01", 4, "k") == a  # same round, same order
+    orders = {tuple(choice_order(f"round-{i}", "idea-01", 4, "k")) for i in range(40)}
+    assert len(orders) > 5, "rounds should not all share one order"
+
+
+def test_correct_answer_moves_around_across_rounds():
+    from app.core.game_questions import question_by_id
+    from app.core.phase_rush import choice_order
+
+    q = question_by_id("idea-01")
+    positions = {choice_order(f"r{i}", "idea-01", 4, "k").index(q["correct_index"]) for i in range(60)}
+    assert positions == {0, 1, 2, 3}
+
+
+def test_scoring_maps_shown_positions_through_the_round_shuffle():
+    from app.core.game_questions import question_by_id
+    from app.core.phase_rush import choice_order
+
+    q = question_by_id("idea-01")
+    order = choice_order("abc", "idea-01", 4, "k")
+    shown_correct = order.index(q["correct_index"])
+    right = score_attempt(phase="idea", question_ids=["idea-01"], answers=[shown_correct],
+                          duration_seconds=5, round_id="abc", key="k")
+    assert right["correct_count"] == 1
+    assert right["results"][0]["correct_index"] == shown_correct
+    wrong_pick = (shown_correct + 1) % 4
+    wrong = score_attempt(phase="idea", question_ids=["idea-01"], answers=[wrong_pick],
+                          duration_seconds=5, round_id="abc", key="k")
+    assert wrong["correct_count"] == 0 and wrong["results"][0]["chosen_index"] == wrong_pick
+
+
+def test_out_of_range_answer_is_rejected():
+    with pytest.raises(PhaseRushError):
+        score_attempt(phase="idea", question_ids=["idea-01"], answers=[9], duration_seconds=5)

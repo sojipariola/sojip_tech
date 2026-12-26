@@ -101,6 +101,34 @@ function redirectUnlessOn(prefixes: string[], to: string) {
  * downloadFile alike, so they can't drift apart (they had): 401 = we don't know
  * who you are (session over), 403 + block code = we know, and you can't come in.
  */
+/**
+ * `detail` as a sentence, whatever shape the server sent. FastAPI's validation
+ * errors (422) are a list of objects; rendering that as text crashed whole pages
+ * ("Objects are not valid as a React child").
+ */
+function readableDetail(raw: unknown, fallback: string): string {
+  if (typeof raw === "string" && raw.trim()) return raw;
+  if (Array.isArray(raw)) {
+    const msgs = raw
+      .map((e) => {
+        if (typeof e === "string") return e;
+        if (!e || typeof e !== "object") return "";
+        const { msg, loc } = e as { msg?: unknown; loc?: unknown };
+        const field = Array.isArray(loc) ? String(loc[loc.length - 1] ?? "") : "";
+        const text = typeof msg === "string" ? msg.replace(/^Value error, /, "") : "";
+        return text && field && field !== "body" ? `${field.replace(/_/g, " ")}: ${text}` : text;
+      })
+      .filter(Boolean);
+    if (msgs.length) return msgs.join("; ");
+  }
+  if (raw && typeof raw === "object") {
+    const { message, msg } = raw as { message?: unknown; msg?: unknown };
+    if (typeof message === "string" && message) return message;
+    if (typeof msg === "string" && msg) return msg;
+  }
+  return fallback;
+}
+
 async function throwForFailedResponse(response: Response, fallback: string): Promise<never> {
   let detail = fallback;
   let code: string | undefined;
@@ -108,8 +136,8 @@ async function throwForFailedResponse(response: Response, fallback: string): Pro
   let body: Record<string, unknown> | undefined;
   try {
     const data = await response.json();
-    detail = data.detail || detail;
-    if (data.detail && typeof data.detail === "object") body = data.detail;
+    detail = readableDetail(data.detail, detail);
+    if (data.detail && typeof data.detail === "object" && !Array.isArray(data.detail)) body = data.detail;
     code = data.code;
     supportEmail = data.support_email ?? null;
   } catch {
