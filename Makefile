@@ -75,7 +75,9 @@ pdf-all:
 	@echo "✓ PDFs generated in docs/pdf/"
 
 # ── Production (see docs/DEPLOYMENT.md) ─────────────────────
-PROD = docker compose -f docker-compose.prod.yml --env-file .env.production
+# SHARED_PROXY=1 in .env.production: another stack's Caddy serves this site (docker-compose.shared-proxy.yml).
+SHARED_PROXY := $(shell grep -qsE '^SHARED_PROXY=1' .env.production && echo 1)
+PROD = docker compose -f docker-compose.prod.yml $(if $(SHARED_PROXY),-f docker-compose.shared-proxy.yml) --env-file .env.production
 
 prod-up:          ## build and (re)start; migrations run automatically first
 	$(PROD) up -d --build
@@ -94,7 +96,7 @@ prod-ps:          ## service status incl. health (the backup service goes unheal
 prod-bootstrap:
 	@test -n "$$PLATFORM_SEED_PASSWORD" || { echo "Set PLATFORM_SEED_PASSWORD first (see docs/DEPLOYMENT.md)"; exit 1; }
 	$(PROD) run --rm migrate python -m app.utils.seed_plans
-	$(PROD) run --rm -e PLATFORM_SEED_PASSWORD migrate python -m app.utils.seed_platform
+	$(PROD) run --rm -e PLATFORM_SEED_PASSWORD -e PLATFORM_ADMIN_EMAIL -e SEED_DEMO_ACCOUNTS migrate python -m app.utils.seed_platform
 
 backup-now:       ## take a backup immediately, then prove it restores
 	$(PROD) exec backup sh /scripts/backup.sh

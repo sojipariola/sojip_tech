@@ -28,6 +28,11 @@ What "platform admin" means: `users.is_platform_admin`. It unlocks the
 suspension). It is set ONLY here or by direct database change — no API
 endpoint can grant it.
 
+Production (ENVIRONMENT=production) creates only the SOJIP tenant and its platform
+admin, unless SEED_DEMO_ACCOUNTS=1: the other accounts use addresses at domains we
+don't own, so their password-reset emails would go to strangers. Set
+PLATFORM_ADMIN_EMAIL to an inbox you read; admin@sojip.com is the development default.
+
 Passwords: set PLATFORM_SEED_PASSWORD to choose one. The built-in default
 exists purely for local development and this script REFUSES to use it
 when ENVIRONMENT=production. Existing accounts keep their password.
@@ -66,6 +71,19 @@ USERS = [
 ]
 
 
+def _admin_email() -> str:
+    return (os.environ.get("PLATFORM_ADMIN_EMAIL") or "admin@sojip.com").strip().lower()
+
+
+def _plan() -> tuple[list, list]:
+    """The tenants and users to create: everything in development, the essentials in production."""
+    users = [(t, _admin_email() if platform else email, name, role, tier, platform)
+             for t, email, name, role, tier, platform in USERS]
+    if settings.environment == "production" and os.environ.get("SEED_DEMO_ACCOUNTS") != "1":
+        return [t for t in TENANTS if t[0] == "sojip"], [u for u in users if u[5]]
+    return TENANTS, users
+
+
 def _password() -> str:
     pw = os.environ.get("PLATFORM_SEED_PASSWORD") or DEV_DEFAULT_PASSWORD
     if settings.environment == "production" and pw == DEV_DEFAULT_PASSWORD:
@@ -78,13 +96,14 @@ def _password() -> str:
 
 async def seed_platform() -> None:
     password = _password()
+    tenant_plan, user_plan = _plan()
 
     async with AsyncSessionLocal() as db:
         tenants: dict[str, Tenant] = {
             t.slug: t for t in (await db.execute(select(Tenant))).scalars().all()
         }
 
-        for slug, name, mode, plan_slug, note in TENANTS:
+        for slug, name, mode, plan_slug, note in tenant_plan:
             if slug in tenants:
                 print(f"Tenant '{slug}' already exists — skipping.")
                 continue
@@ -99,7 +118,7 @@ async def seed_platform() -> None:
             tenants[slug] = tenant
             print(f"Created tenant '{slug}' ({mode}, plan {plan_slug})")
 
-        for tenant_slug, email, full_name, role, tier, is_platform in USERS:
+        for tenant_slug, email, full_name, role, tier, is_platform in user_plan:
             tenant = tenants.get(tenant_slug)
             if tenant is None:
                 print(f"Tenant '{tenant_slug}' not found — skipping {email}.")

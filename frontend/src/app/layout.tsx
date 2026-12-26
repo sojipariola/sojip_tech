@@ -6,7 +6,15 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
-const SITE_URL = "https://sojip.com";
+// The public origin, taken from the API address the build was given
+// (https://<domain>/api/v1), so the canonical URL follows wherever it's deployed.
+const SITE_URL = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL || "").origin;
+  } catch {
+    return "https://studio.sojip.tech";
+  }
+})();
 const SITE_NAME = "SOJIP";
 const SITE_DESCRIPTION =
   "SOJIP is a phase-gated project workspace that turns abstract ideas into " +

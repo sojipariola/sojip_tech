@@ -1,0 +1,32 @@
+# Co-hosting: another stack's Caddy already owns ports 80/443 on this server
+# (on the sojip.tech VPS, sojip_skillpath's Caddy serves studio.sojip.tech).
+# Turned on by SHARED_PROXY=1 in .env.production; the Makefile and
+# deploy/deploy.sh then add this file after docker-compose.prod.yml.
+#
+#   - our own caddy isn't started (it's moved to a profile nobody enables);
+#   - backend and frontend also join the shared "sojip_edge" network, under
+#     names that can't collide with the other stack's services. The other
+#     Caddy proxies to studio-backend:8000 and studio-frontend:3000 using
+#     deploy/routes.caddy (with BACKEND_UPSTREAM / FRONTEND_UPSTREAM set).
+#
+# The network is created by the stack that owns the proxy; this one only joins it.
+services:
+  caddy:
+    profiles: ["own-proxy"]
+
+  backend:
+    networks:
+      default: {}
+      edge:
+        aliases: [studio-backend]
+
+  frontend:
+    networks:
+      default: {}
+      edge:
+        aliases: [studio-frontend]
+
+networks:
+  edge:
+    name: sojip_edge
+    external: true

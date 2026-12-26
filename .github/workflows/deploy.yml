@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: production
-      url: https://sojip.tech
+      url: https://studio.sojip.tech
     steps:
       - name: SSH key
         env:
