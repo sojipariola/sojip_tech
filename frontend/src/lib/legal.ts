@@ -15,14 +15,17 @@ export const LEGAL = {
   effectiveDate: "2026-09-28",
 
   product: "SOJIP",
-  entityName: "[COMPANY LEGAL NAME]",
+  /** The company behind sojip.tech: SOJIP Studio and Sojip Skillpath are its products. */
+  entityName: "JP Grace Logistech Ltd",
   postalAddress: "[REGISTERED ADDRESS]",
   contactEmail: "[CONTACT EMAIL]",
   privacyEmail: "[PRIVACY CONTACT EMAIL]",
-  governingLaw: "[COUNTRY / STATE WHOSE LAW GOVERNS]",
-  regulator: "[YOUR DATA PROTECTION REGULATOR, e.g. the ICO in the UK]",
-  hostingProvider: "[HOSTING PROVIDER AND COUNTRY]",
-  emailProvider: "[EMAIL SENDING PROVIDER]",
+  governingLaw: "England and Wales",
+  regulator: "the Information Commissioner's Office (ICO), the UK's data protection regulator",
+  hostingProvider: "Hostinger",
+  emailProvider: "Hostinger",
+  /** Runs the AI mentor and idea checks (AI_BACKEND=anthropic). */
+  aiProvider: "Anthropic",
 
   /** Whole passages a lawyer must supply. Replace with real text (no brackets). */
   paymentTerms:

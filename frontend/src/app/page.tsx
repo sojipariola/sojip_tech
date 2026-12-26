@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 
 import { Logo } from "@/components/shared/Logo";
+import { SKILLPATH_URL } from "@/lib/links";
 import { PHASE_LABEL_LONG, PHASE_ORDER, type PhaseId } from "@/lib/phases";
 
 const PHASE_BLURB: Record<PhaseId, string> = {
@@ -103,6 +104,13 @@ export default function HomePage() {
             <Link href="/pricing" className="text-slate-600 hover:text-slate-900">
               Pricing
             </Link>
+            <a
+              href={SKILLPATH_URL}
+              className="text-slate-600 hover:text-slate-900"
+              title="Sojip Skillpath: learning roadmaps for your career"
+            >
+              Skillpath
+            </a>
             <Link href="/login" className="text-slate-600 hover:text-slate-900">
               Sign in
             </Link>

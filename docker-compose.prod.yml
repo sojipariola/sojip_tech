@@ -56,9 +56,13 @@ x-backend: &backend
     # email provider, so set SMTP_FROM if you send from a different one.
     SMTP_FROM: ${SMTP_FROM:-SOJIP <no-reply@${DOMAIN}>}
     SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
-    AI_BACKEND: ollama
+    # "ollama" runs a local model (start it with --profile ai); "anthropic" uses
+    # the Claude API and needs ANTHROPIC_API_KEY in .env.production.
+    AI_BACKEND: ${AI_BACKEND:-ollama}
     OLLAMA_URL: http://ollama:11434/v1
     OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
 
 services:
   postgres:

@@ -61,8 +61,16 @@ class Settings(BaseSettings):
     reset_requests_per_ip: int = 20
     reset_window_seconds: int = 3600
 
-    # AI Serving
+    # AI Serving: "ollama" (local), "vllm" (local GPU) or "anthropic" (Claude API)
     ai_backend: str = "ollama"
+    # Claude API, used when ai_backend == "anthropic". The key is read from
+    # ANTHROPIC_API_KEY; it is never logged or returned to clients.
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-haiku-5-5"
+    # How hard Claude thinks before answering: low keeps mentor replies quick.
+    anthropic_effort: str = "low"
+    # Hosted models answer many requests at once, unlike a CPU model.
+    anthropic_max_concurrent: int = 8
     ollama_url: str = "http://ollama:11434/v1"
     ollama_model: str = "qwen3:8b"
     vllm_url: str = "http://vllm:8000/v1"

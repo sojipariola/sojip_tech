@@ -13,6 +13,7 @@ import { PHASE_LABEL, PHASE_ORDER, phaseLabel } from "@/lib/phases";
 import { PlanBadge } from "@/components/billing/PlanBadge";
 import { Avatar } from "@/components/shared/Avatar";
 import { Logo } from "@/components/shared/Logo";
+import { SKILLPATH_URL } from "@/lib/links";
 import { NotificationBell } from "@/components/shared/NotificationBell";
 
 type Project = {
@@ -163,6 +164,14 @@ export default function DashboardPage() {
               Ideas
             </Link>
 
+            <a
+              href={SKILLPATH_URL}
+              className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
+              title="Sojip Skillpath: learning roadmaps for your career, on www.sojip.tech"
+            >
+              Skillpath ↗
+            </a>
+
             <Link
               href="/resources"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition"
@@ -246,16 +255,37 @@ export default function DashboardPage() {
         )}
 
         {!loading && !error && projects.length === 0 && (
-          <div className="text-center py-16 border border-dashed border-slate-300 rounded-xl bg-white">
-            <p className="text-slate-600 mb-4">
-              You don't have any projects yet.
+          <div className="text-center py-14 px-6 border border-dashed border-slate-300 rounded-xl bg-white">
+            <h2 className="text-lg font-semibold text-slate-900">Start your first project</h2>
+            <p className="text-slate-600 mt-1 mb-5 max-w-lg mx-auto">
+              Bring your own idea, or find one worth building. Either way, the AI mentor
+              helps you at every step.
             </p>
             <Link href="/dashboard/new">
               <Button>
                 <Plus className="w-4 h-4" />
-                Create your first project
+                Create your own project
               </Button>
             </Link>
+            <form
+              action="/project-ideas"
+              method="get"
+              role="search"
+              className="mt-6 flex flex-col sm:flex-row gap-2 justify-center max-w-md mx-auto"
+            >
+              <label htmlFor="idea-search" className="sr-only">Search project ideas</label>
+              <input
+                id="idea-search"
+                name="q"
+                type="search"
+                placeholder="Or search ideas: health, school, water…"
+                className="flex-1 h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500"
+              />
+              <Button type="submit" variant="outline">
+                <Lightbulb className="w-4 h-4" />
+                Find an idea
+              </Button>
+            </form>
           </div>
         )}
 

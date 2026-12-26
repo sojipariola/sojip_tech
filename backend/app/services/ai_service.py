@@ -1,8 +1,11 @@
 """
-Thin wrapper around Ollama's OpenAI-compatible API.
+The one place SOJIP talks to an AI model.
 
-All AI calls in SOJIP flow through this module. When we migrate from
-Ollama to vLLM (or to an external provider), only this file changes.
+Three backends, picked by settings.ai_backend:
+- "ollama" / "vllm": a local model behind an OpenAI-compatible HTTP API.
+- "anthropic": Claude, through the official Anthropic SDK.
+
+Callers only see chat() / chat_json() and AIServiceError, whichever is used.
 """
 import asyncio
 import hashlib
@@ -10,6 +13,7 @@ import json
 import time
 from typing import Any
 
+import anthropic
 import httpx
 
 from app.config import settings
@@ -52,7 +56,14 @@ _CACHE_MAX_ENTRIES = 256
 
 class AIService:
     def __init__(self) -> None:
-        if settings.ai_backend == "vllm":
+        self.backend = settings.ai_backend
+        self._claude: anthropic.AsyncAnthropic | None = None
+        slots = settings.ai_max_concurrent
+        if self.backend == "anthropic":
+            self.base_url = ""
+            self.model = settings.anthropic_model
+            slots = max(slots, settings.anthropic_max_concurrent)
+        elif self.backend == "vllm":
             self.base_url = settings.vllm_url
             self.model = settings.vllm_model
         else:
@@ -64,7 +75,7 @@ class AIService:
         self._json_cache: dict[str, tuple[float, dict]] = {}
         # asyncio.Semaphore binds to the running loop on first use, so this is
         # safe to create here.
-        self._slots = asyncio.Semaphore(max(1, settings.ai_max_concurrent))
+        self._slots = asyncio.Semaphore(max(1, slots))
 
     def _cache_get(self, key: str) -> dict | None:
         entry = self._json_cache.get(key)
@@ -139,6 +150,15 @@ class AIService:
         If json_mode is True, requests structured JSON output. Note:
         Ollama's `response_format` support depends on the model.
         """
+        if self.backend == "anthropic":
+            return await self._chat_claude(
+                system_prompt,
+                user_message,
+                json_mode=json_mode,
+                timeout=timeout or settings.ai_timeout_seconds,
+                max_tokens=max_tokens,
+            )
+
         # Prepend /no_think so Qwen3 skips its reasoning preamble.
         effective_system = f"{NO_THINK}\n\n{system_prompt}"
 
@@ -184,6 +204,74 @@ class AIService:
             )
 
         return content
+
+    def _claude_client(self) -> anthropic.AsyncAnthropic:
+        if not settings.anthropic_api_key:
+            raise AIServiceError("The AI mentor isn't set up: no Claude API key is configured.")
+        if self._claude is None:
+            self._claude = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+        return self._claude
+
+    async def _chat_claude(
+        self,
+        system_prompt: str,
+        user_message: str,
+        *,
+        json_mode: bool,
+        timeout: float,
+        max_tokens: int | None,
+    ) -> str:
+        """One Claude Messages API call, with errors mapped to AIServiceError."""
+        client = self._claude_client()
+        # Prompts written for Qwen carry a /no_think switch; Claude doesn't use it.
+        system = system_prompt.replace(NO_THINK, "").strip()
+        user = user_message.replace(NO_THINK, "").strip() or "(empty)"
+        if json_mode:
+            system += (
+                "\n\nReply with a single JSON object only: no prose before or after it, "
+                "and no code fences."
+            )
+        # Thinking shares max_tokens with the reply, so callers' small caps
+        # (sized for a CPU model's reply alone) get room on top.
+        budget = max(max_tokens or settings.ai_max_tokens, 4096)
+
+        try:
+            await asyncio.wait_for(self._slots.acquire(), timeout=settings.ai_queue_wait_seconds)
+        except TimeoutError as e:
+            raise AIBusyError(
+                "The AI mentor is busy with another request. Please try again in a minute."
+            ) from e
+        try:
+            response = await client.with_options(timeout=timeout).messages.create(
+                model=self.model,
+                max_tokens=budget,
+                system=system,
+                messages=[{"role": "user", "content": user}],
+                output_config={"effort": settings.anthropic_effort},
+            )
+        except anthropic.APITimeoutError as e:
+            raise AIServiceError(
+                f"The AI mentor did not answer within {timeout:.0f}s. Please try again."
+            ) from e
+        except anthropic.RateLimitError as e:
+            raise AIBusyError(
+                "The AI mentor is handling a lot of requests. Please try again in a minute."
+            ) from e
+        except anthropic.AuthenticationError as e:
+            raise AIServiceError("The AI mentor's Claude API key was rejected.") from e
+        except anthropic.APIStatusError as e:
+            raise AIServiceError(f"Claude API returned HTTP {e.status_code}.") from e
+        except anthropic.APIConnectionError as e:
+            raise AIServiceError("Couldn't reach the Claude API.") from e
+        finally:
+            self._slots.release()
+
+        if response.stop_reason == "refusal":
+            raise AIServiceError("The AI mentor declined to answer this request.")
+        text = "".join(b.text for b in response.content if b.type == "text").strip()
+        if not text:
+            raise AIServiceError(f"Claude returned no text (stop_reason={response.stop_reason}).")
+        return text
 
     async def chat_json(
         self,
