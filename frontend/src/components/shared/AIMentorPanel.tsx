@@ -10,6 +10,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, Sparkles } from "lucide-react";
 
+import { CLAUDE_DESKTOP_URL } from "@/lib/links";
+
 import { Button } from "@/components/ui/button";
 import { isAbortError, pollAiJob } from "@/lib/api-client";
 import { askMentor } from "@/lib/mentor-request";
@@ -221,6 +223,18 @@ export function AIMentorPanel({
           </Button>
         </div>
       )}
+
+      <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-400">
+        Want an AI assistant of your own?{" "}
+        <a
+          href={CLAUDE_DESKTOP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-slate-500 underline hover:text-slate-700"
+        >
+          Get Claude for desktop ↗
+        </a>
+      </p>
     </div>
   );
 }
