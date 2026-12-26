@@ -127,7 +127,8 @@ export default function TermsPage() {
 
       <Section title="14. Contact">
         <p>
-          {LEGAL.entityName}, {LEGAL.postalAddress} &middot; {LEGAL.contactEmail}
+          {LEGAL.entityName} (registered in England and Wales, company number{" "}
+          {LEGAL.companyNumber}), {LEGAL.postalAddress} &middot; {LEGAL.contactEmail}
         </p>
       </Section>
     </LegalDocument>

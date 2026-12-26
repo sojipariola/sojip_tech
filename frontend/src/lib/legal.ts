@@ -16,8 +16,10 @@ export const LEGAL = {
 
   product: "SOJIP",
   /** The company behind sojip.tech: SOJIP Studio and Sojip Skillpath are its products. */
-  entityName: "JP Grace Logistech Ltd",
-  postalAddress: "[REGISTERED ADDRESS]",
+  entityName: "JP Grace Logistech Limited",
+  /** As on the Companies House register (company 17592961). */
+  companyNumber: "17592961",
+  postalAddress: "66 Paul Street, London, EC2A 4NA, United Kingdom",
   contactEmail: "[CONTACT EMAIL]",
   privacyEmail: "[PRIVACY CONTACT EMAIL]",
   governingLaw: "England and Wales",
