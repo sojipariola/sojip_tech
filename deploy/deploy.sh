@@ -63,16 +63,20 @@ main() {
   echo "==> Building and starting"
   make prod-up
 
-  echo "==> Waiting for https://$DOMAIN/api/v1/health"
+  # Both halves: the backend's health check AND the frontend's home page. The
+  # frontend restarts after the backend, so checking only the API let the smoke
+  # test run while the pages still returned 502.
+  echo "==> Waiting for https://$DOMAIN/api/v1/health and https://$DOMAIN/"
   for i in $(seq 1 60); do
-    if curl -fsS --max-time 5 "https://$DOMAIN/api/v1/health" >/dev/null 2>&1; then
+    if curl -fsS --max-time 5 "https://$DOMAIN/api/v1/health" >/dev/null 2>&1 &&
+       curl -fsS --max-time 10 -o /dev/null "https://$DOMAIN/" 2>/dev/null; then
       echo "    healthy after $((i * 5))s"
       break
     fi
     if [[ $i -eq 60 ]]; then
       echo "Not healthy after 5 minutes. Recent logs:" >&2
       make prod-ps >&2 || true
-      "${COMPOSE[@]}" logs --tail=60 migrate backend >&2 || true
+      "${COMPOSE[@]}" logs --tail=60 migrate backend frontend >&2 || true
       exit 1
     fi
     sleep 5
