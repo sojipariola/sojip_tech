@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, LogOut, ArrowRight, Gamepad2, BookOpen, Lightbulb } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { getGitHubStatus } from "@/lib/github-api";
@@ -273,13 +274,12 @@ export default function DashboardPage() {
               role="search"
               className="mt-6 flex flex-col sm:flex-row gap-2 justify-center max-w-md mx-auto"
             >
-              <label htmlFor="idea-search" className="sr-only">Search project ideas</label>
-              <input
-                id="idea-search"
+              <Input
                 name="q"
                 type="search"
+                aria-label="Search project ideas"
                 placeholder="Or search ideas: health, school, water…"
-                className="flex-1 h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500"
+                className="sm:flex-1"
               />
               <Button type="submit" variant="outline">
                 <Lightbulb className="w-4 h-4" />
