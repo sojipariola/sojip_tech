@@ -140,3 +140,28 @@ def test_scoring_maps_shown_positions_through_the_round_shuffle():
 def test_out_of_range_answer_is_rejected():
     with pytest.raises(PhaseRushError):
         score_attempt(phase="idea", question_ids=["idea-01"], answers=[9], duration_seconds=5)
+
+
+# ─── The question bank ────────────────────────────────────
+
+def test_every_phase_has_a_full_round_of_questions():
+    from app.api.v1.endpoints.games import MAX_QUESTIONS_PER_ROUND
+    from app.core.game_questions import questions_for_phase
+    from app.core.phases import PHASE_ORDER
+
+    for phase in PHASE_ORDER:
+        assert len(questions_for_phase(phase)) >= MAX_QUESTIONS_PER_ROUND, phase
+
+
+def test_question_bank_is_well_formed():
+    from app.core.game_questions import QUESTIONS
+    from app.core.phases import PHASE_ORDER
+
+    ids = [q["id"] for q in QUESTIONS]
+    assert len(ids) == len(set(ids)), "question ids must be unique"
+    for q in QUESTIONS:
+        assert q["phase"] in PHASE_ORDER, q["id"]
+        assert q["id"].startswith(q["phase"] + "-"), q["id"]
+        assert len(q["choices"]) == 4 and len(set(q["choices"])) == 4, q["id"]
+        assert 0 <= q["correct_index"] < len(q["choices"]), q["id"]
+        assert q["prompt"].strip() and q["explanation"].strip(), q["id"]

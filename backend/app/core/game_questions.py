@@ -96,16 +96,16 @@ QUESTIONS: list[Question] = [
     {
         "id": "blueprint-01",
         "phase": "blueprint",
-        "prompt": "Which node description would the security linter flag?",
+        "prompt": "Which node will the Blueprint linter warn about?",
         "choices": [
-            "PostgreSQL",
-            "a database",
-            "Next.js frontend",
-            "FastAPI backend",
+            "A 'Database' node with PostgreSQL as its tech stack.",
+            "A 'Worker' node with an empty tech stack.",
+            "A note node with no tech stack.",
+            "A 'Web' node with Next.js as its tech stack.",
         ],
         "correct_index": 1,
-        "explanation": "\"a database\" isn't a concrete tech stack — the linter wants "
-        "a real, named technology.",
+        "explanation": "Every node except notes needs a concrete technology, and the "
+        "Blueprint gate won't pass until each one has a tech stack.",
     },
     {
         "id": "blueprint-02",
@@ -120,22 +120,23 @@ QUESTIONS: list[Question] = [
             "Only flags it if it's a DELETE.",
         ],
         "correct_index": 1,
-        "explanation": "Any mutating edge that's genuinely public must be "
-        "rate-limited, since it isn't gated by auth.",
+        "explanation": "An unauthenticated POST, PUT, PATCH or DELETE is an error that "
+        "blocks the gate, and a public one with no rate limit also gets a warning.",
     },
     {
         "id": "blueprint-03",
         "phase": "blueprint",
-        "prompt": "What's the minimum a Blueprint needs to avoid failing outright?",
+        "prompt": "When does the Blueprint linter fail a diagram outright, before "
+        "checking anything else?",
         "choices": [
-            "At least a frontend and a backend node.",
-            "At least 5 nodes total.",
-            "A database node specifically.",
-            "A deployment target named.",
+            "When it has no nodes at all.",
+            "When it has fewer than 5 nodes.",
+            "When there's no database node.",
+            "When no deployment target is named.",
         ],
         "correct_index": 0,
-        "explanation": "An empty or single-node diagram fails before the linter "
-        "even checks individual rules.",
+        "explanation": "An empty diagram fails straight away. A backend with no database "
+        "is only a note, and a frontend with no backend is a warning.",
     },
     # ---- scaffold -----------------------------------------------------
     {
@@ -259,6 +260,279 @@ QUESTIONS: list[Question] = [
         "correct_index": 1,
         "explanation": "Severity should reflect what actually broke or shipped — "
         "not what feels more impressive to report.",
+    },
+    # ---- more questions, so every phase has a full round of 5 -----------
+    # Each is grounded in a real rule: app.core.idea_gate, app.core.critical_path,
+    # app.core.blueprint_lint, the gates in api/v1/endpoints/phase_advance.py,
+    # the health check in deployments.py and the retrospective/release schemas.
+    {
+        "id": "idea-04",
+        "phase": "idea",
+        "prompt": "The same classmate validates your canvas three times. How many "
+        "validations does the Idea gate count?",
+        "choices": ["3", "1", "0", "2"],
+        "correct_index": 1,
+        "explanation": "Each classmate counts once per phase, so you need three "
+        "different people.",
+    },
+    {
+        "id": "idea-05",
+        "phase": "idea",
+        "prompt": "Your project's gate policy is \"strict\". What does the Idea gate "
+        "need on top of the usual checks?",
+        "choices": [
+            "A fifth canvas field.",
+            "A teacher's written approval.",
+            "The canvas locked for review.",
+            "Five peer validations instead of three.",
+        ],
+        "correct_index": 2,
+        "explanation": "Strict mode adds one requirement: lock the canvas so it can't "
+        "change while it's being reviewed.",
+    },
+    {
+        "id": "plan-03",
+        "phase": "plan",
+        "prompt": "Which of these blocks the Plan gate?",
+        "choices": [
+            "A task with an estimate of one day.",
+            "Two tasks that can run at the same time.",
+            "A task marked \"nice to have\".",
+            "A task with no owner.",
+        ],
+        "correct_index": 3,
+        "explanation": "Every task needs an owner. A task nobody owns is a task "
+        "nobody is going to do.",
+    },
+    {
+        "id": "plan-04",
+        "phase": "plan",
+        "prompt": "Your critical path is 24 days and your budget is 20 days. What "
+        "does the Plan gate say?",
+        "choices": [
+            "It passes, because budgets are only a guide.",
+            "It fails: trim the path or extend the budget.",
+            "It passes once you add more people.",
+            "It moves the deadline for you.",
+        ],
+        "correct_index": 1,
+        "explanation": "When a budget is set, the critical path has to fit inside "
+        "it. Otherwise the plan is promising a date it can't hit.",
+    },
+    {
+        "id": "plan-05",
+        "phase": "plan",
+        "prompt": "Task C depends on Task A (3 days) and Task B (5 days). A and B "
+        "both start on day 0. When is the earliest C can start?",
+        "choices": ["Day 3", "Day 8", "Day 5", "Day 0"],
+        "correct_index": 2,
+        "explanation": "A task can start only when its slowest dependency is done: "
+        "the later of day 3 and day 5.",
+    },
+    {
+        "id": "blueprint-04",
+        "phase": "blueprint",
+        "prompt": "Your Next.js frontend node has an arrow straight to the PostgreSQL "
+        "node. What does the linter do?",
+        "choices": [
+            "Nothing, because it's a read-only connection.",
+            "Reports an error: the frontend should talk to a backend.",
+            "Shows a warning you can ignore.",
+            "Adds a backend node for you.",
+        ],
+        "correct_index": 1,
+        "explanation": "Reaching the database from the browser exposes its credentials "
+        "and skips your business logic, so it blocks the gate.",
+    },
+    {
+        "id": "blueprint-05",
+        "phase": "blueprint",
+        "prompt": "An API call arrow in your diagram has no method or path. What "
+        "happens at the Blueprint gate?",
+        "choices": [
+            "It passes, because the arrow already shows the connection.",
+            "The method is assumed to be GET and it passes.",
+            "It's blocked until you set both the method and the path.",
+            "Only the path is required.",
+        ],
+        "correct_index": 2,
+        "explanation": "An API arrow has to say what it calls, such as GET "
+        "/api/climate, so reviewers and the security checks know what it does.",
+    },
+    {
+        "id": "scaffold-03",
+        "phase": "scaffold",
+        "prompt": "What does the gate from Scaffold to Development actually check?",
+        "choices": [
+            "That a repository has been generated and linked to the project.",
+            "That the README is at least 500 words.",
+            "That every test already passes.",
+            "That the project has a logo.",
+        ],
+        "correct_index": 0,
+        "explanation": "Development works inside the repository that Scaffold creates, "
+        "so you can't move on without one.",
+    },
+    {
+        "id": "scaffold-04",
+        "phase": "scaffold",
+        "prompt": "Your Blueprint is a command-line tool written in Python, with no "
+        "user interface. Which starter template fits?",
+        "choices": [
+            "Next.js + FastAPI",
+            "Chrome extension",
+            "Electron desktop app",
+            "Python command-line tool",
+        ],
+        "correct_index": 3,
+        "explanation": "Pick the template that matches the design you committed to: a "
+        "web stack would give you a UI you'd have to delete.",
+    },
+    {
+        "id": "scaffold-05",
+        "phase": "scaffold",
+        "prompt": "Why does the Development phase need the repository Scaffold links "
+        "to your project?",
+        "choices": [
+            "To count your lines of code.",
+            "Commit reviews read your commits from that repository.",
+            "So teachers can download a zip file.",
+            "It doesn't; any folder on your laptop works.",
+        ],
+        "correct_index": 1,
+        "explanation": "The AI review fetches each commit's changes from the linked "
+        "GitHub repository, so it can't review code that isn't there.",
+    },
+    {
+        "id": "development-03",
+        "phase": "development",
+        "prompt": "What does the AI commit review check your code against?",
+        "choices": [
+            "Your project's Blueprint.",
+            "The most popular repository on GitHub.",
+            "A generic style guide only.",
+            "Your classmates' code.",
+        ],
+        "correct_index": 0,
+        "explanation": "The review is given your system design, so it can tell you when "
+        "the code drifts from the plan you already had approved.",
+    },
+    {
+        "id": "development-04",
+        "phase": "development",
+        "prompt": "Your Blueprint marks POST /orders as authenticated, but your commit "
+        "adds that route with no login check. What should the review flag?",
+        "choices": [
+            "Nothing, because the Blueprint was only a draft.",
+            "The commit message is too short.",
+            "The code breaks a security decision in your Blueprint.",
+            "The route should be renamed.",
+        ],
+        "correct_index": 2,
+        "explanation": "Security decisions in the Blueprint are promises. Code that "
+        "quietly drops them is exactly what a review exists to catch.",
+    },
+    {
+        "id": "development-05",
+        "phase": "development",
+        "prompt": "Which commit is easiest to review well?",
+        "choices": [
+            "A week of unrelated changes in one commit.",
+            "Only formatting changes mixed with a new feature.",
+            "Every file in the repository touched at once.",
+            "One focused change you can describe in a sentence.",
+        ],
+        "correct_index": 3,
+        "explanation": "A small, single-purpose commit lets the reviewer check that it "
+        "does what it says, and nothing else.",
+    },
+    {
+        "id": "deployment-03",
+        "phase": "deployment",
+        "prompt": "The health check on your deployment gets HTTP 500. Does it count "
+        "as healthy?",
+        "choices": [
+            "Yes, because the server answered.",
+            "No: only 2xx and 3xx responses count as healthy.",
+            "Yes, if the frontend still loads.",
+            "Only on weekends.",
+        ],
+        "correct_index": 1,
+        "explanation": "A 500 means the server crashed while handling the request. The "
+        "gate needs at least one deployment that's actually working.",
+    },
+    {
+        "id": "deployment-04",
+        "phase": "deployment",
+        "prompt": "You enter http://localhost:3000 as your deployment URL. What "
+        "happens when you run the health check?",
+        "choices": [
+            "It's refused: only public http(s) addresses can be checked.",
+            "It checks your own laptop.",
+            "It passes automatically.",
+            "It switches to port 80.",
+        ],
+        "correct_index": 0,
+        "explanation": "A deployment has to be reachable on the public internet. "
+        "Localhost and private network addresses are refused.",
+    },
+    {
+        "id": "deployment-05",
+        "phase": "deployment",
+        "prompt": "Besides one healthy deployment, what else must you have before "
+        "moving on to Maintenance?",
+        "choices": [
+            "A custom domain name.",
+            "A thousand visitors.",
+            "At least one documented environment variable.",
+            "A mobile app.",
+        ],
+        "correct_index": 2,
+        "explanation": "Documenting your settings is part of shipping. Even "
+        "NODE_ENV=production counts.",
+    },
+    {
+        "id": "maintenance-03",
+        "phase": "maintenance",
+        "prompt": "How long must your retrospective be before the AI will critique it?",
+        "choices": [
+            "At least 10 words.",
+            "At least 1,000 words.",
+            "Any length at all.",
+            "At least 100 words.",
+        ],
+        "correct_index": 3,
+        "explanation": "Under 100 words there isn't enough reflection to give useful "
+        "feedback on.",
+    },
+    {
+        "id": "maintenance-04",
+        "phase": "maintenance",
+        "prompt": "You fixed a small bug and added nothing new. Which release "
+        "severity fits?",
+        "choices": [
+            "Major",
+            "Patch",
+            "Minor",
+            "None, because fixes don't need a changelog.",
+        ],
+        "correct_index": 1,
+        "explanation": "Patch is for fixes, minor for new features and major for "
+        "changes that break how people already use it.",
+    },
+    {
+        "id": "maintenance-05",
+        "phase": "maintenance",
+        "prompt": "What are the three prompts of a SOJIP retrospective?",
+        "choices": [
+            "What surprised you, what you'd do differently, and the lesson you'll "
+            "carry forward.",
+            "Your best feature, your worst bug, and your final grade.",
+            "Lines of code, hours spent, and commits made.",
+            "Who helped, who didn't, and who should be thanked.",
+        ],
+        "correct_index": 0,
+        "explanation": "They move you from what happened to what you'll do next time.",
     },
 ]
 
