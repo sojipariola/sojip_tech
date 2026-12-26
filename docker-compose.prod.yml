@@ -39,6 +39,9 @@ x-backend: &backend
     GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     GITHUB_ORG: ${GITHUB_ORG:-sojip-projects}
+    SKILLPATH_SSO_URL: ${SKILLPATH_SSO_URL:-}
+    SKILLPATH_CLIENT_SECRET: ${SKILLPATH_CLIENT_SECRET:-}
+    SKILLPATH_SSO_TENANT: ${SKILLPATH_SSO_TENANT:-sojip}
     TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
     # Exactly one proxy (Caddy) sits in front: read the client address it
     # appended to X-Forwarded-For. Left at 0, every user would share one

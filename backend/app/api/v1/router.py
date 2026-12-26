@@ -27,6 +27,7 @@ from app.api.v1.endpoints import (
     releases,
     resources,
     scaffold,
+    skillpath_sso,
     subscriptions,
     teacher_notes,
     tenant,
@@ -39,6 +40,7 @@ api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(github_oauth.router, prefix="/auth", tags=["github"])
+api_router.include_router(skillpath_sso.router, prefix="/auth", tags=["auth"])
 api_router.include_router(tenant.router, prefix="/tenants", tags=["tenants"])
 api_router.include_router(users.router, prefix="/users", tags=["users"])
 api_router.include_router(admin_users.router, prefix="/admin", tags=["admin-users"])

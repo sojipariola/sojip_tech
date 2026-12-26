@@ -19,6 +19,7 @@ import {
 import { ApiError, apiFetch } from "@/lib/api-client";
 import { LEGAL } from "@/lib/legal";
 import { getPublicTenants, type TenantOption } from "@/lib/tenant-api";
+import { readSkillpathMessage, SkillpathButton } from "@/components/auth/SkillpathButton";
 import { useAuthStore } from "@/store/authStore";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -64,6 +65,12 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // New people arriving from "Continue with Sojip Skillpath" are told to accept the terms here.
+  const [ssoNotice, setSsoNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const sso = readSkillpathMessage();
+    if (sso) setSsoNotice(sso.message);
+  }, []);
 
   // Offer only institutions that accept self-registration. If the list
   // can't load, fall back to typing the code so sign-up is never blocked
@@ -320,6 +327,13 @@ export default function RegisterPage() {
           Create account
         </Button>
       </form>
+
+      {ssoNotice && (
+        <div className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 text-sm text-amber-800" role="status">
+          {ssoNotice}
+        </div>
+      )}
+      <SkillpathButton acceptedTerms={acceptedTerms} disabled={!acceptedTerms} />
 
       {/* Footer */}
       <div className="mt-6 flex items-center justify-between text-sm">
