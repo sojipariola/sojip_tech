@@ -1,5 +1,7 @@
 "use client";
 
+import { SKILLPATH_URL } from "@/lib/links";
+import { useSkillpathOnly } from "@/lib/use-skillpath-only";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, Shield, UserCog } from "lucide-react";
 import clsx from "clsx";
@@ -68,6 +70,8 @@ export default function AdminUsersPage() {
   const [link, setLink] = useState<{ person: AdminUser; url: string; mins: number } | null>(null);
 
   const isAdmin = user?.role === "admin";
+  // With Sojip Skillpath sign-in, accounts, roles and institutions are managed there.
+  const skillpathOnly = useSkillpathOnly() === true;
 
   // Recent activity: reload it after anything this page changes.
   const [auditTick, setAuditTick] = useState(0);
@@ -156,16 +160,30 @@ export default function AdminUsersPage() {
               <UserCog className="w-7 h-7 text-terracotta-500" />
               People
             </h1>
-            <p className="mt-2 text-slate-500 max-w-xl">
-              Create accounts, set roles, and switch people off. Teachers and
-              admins can only be created here &mdash; they can&rsquo;t sign
-              themselves up.
-            </p>
+            {skillpathOnly ? (
+              <p className="mt-2 text-slate-500 max-w-xl">
+                Everyone signs in with their Sojip Skillpath account. New people, roles and
+                institutions are set in Skillpath (Admin &rarr; Users) and apply at each
+                person&rsquo;s next sign-in. Here you can set skill tiers and switch people off.
+              </p>
+            ) : (
+              <p className="mt-2 text-slate-500 max-w-xl">
+                Create accounts, set roles, and switch people off. Teachers and
+                admins can only be created here &mdash; they can&rsquo;t sign
+                themselves up.
+              </p>
+            )}
           </div>
-          <Button onClick={() => setAdding(true)}>
-            <Plus className="w-4 h-4" />
-            Add person
-          </Button>
+          {skillpathOnly ? (
+            <Button asChild variant="outline">
+              <a href={`${SKILLPATH_URL}/admin?tab=users`}>Manage people in Skillpath ↗</a>
+            </Button>
+          ) : (
+            <Button onClick={() => setAdding(true)}>
+              <Plus className="w-4 h-4" />
+              Add person
+            </Button>
+          )}
         </div>
 
         {settings && (
@@ -220,9 +238,9 @@ export default function AdminUsersPage() {
                   <Select
                     value={u.role}
                     onValueChange={(v) => patch(u, { role: v }, `${u.full_name} is now ${v}`)}
-                    disabled={isMe || busy === u.id}
+                    disabled={skillpathOnly || isMe || busy === u.id}
                   >
-                    <SelectTrigger className="h-8 w-[120px] text-xs" title={isMe ? "You can't change your own role" : ROLE_HELP[u.role]}>
+                    <SelectTrigger className="h-8 w-[120px] text-xs" title={skillpathOnly ? "Set in Sojip Skillpath" : isMe ? "You can't change your own role" : ROLE_HELP[u.role]}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -231,9 +249,11 @@ export default function AdminUsersPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button size="sm" variant="outline" onClick={() => reset(u)} disabled={busy === u.id}>
-                    Reset link
-                  </Button>
+                  {!skillpathOnly && (
+                    <Button size="sm" variant="outline" onClick={() => reset(u)} disabled={busy === u.id}>
+                      Reset link
+                    </Button>
+                  )}
                   {!isMe && (
                     <Button
                       size="sm"

@@ -1,5 +1,6 @@
 "use client";
 
+import { SkillpathOnly } from "@/components/auth/SkillpathOnly";
 import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 
@@ -143,10 +144,15 @@ function ResetPasswordForm() {
   );
 }
 
-export default function ResetPasswordPage() {
+function ResetPasswordWithSuspense() {
   return (
     <Suspense fallback={<Loader2 className="w-6 h-6 animate-spin text-slate-400 mx-auto" />}>
       <ResetPasswordForm />
     </Suspense>
   );
+}
+
+/** With Sojip Skillpath sign-in on, this page lives on Skillpath (see SkillpathOnly). */
+export default function ResetPasswordPage() {
+  return <SkillpathOnly to="/forgot-password" fallback={<ResetPasswordWithSuspense />} />;
 }

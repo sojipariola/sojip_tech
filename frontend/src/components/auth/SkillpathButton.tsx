@@ -47,7 +47,8 @@ export function SkillpathButton({ acceptedTerms, disabled }: { acceptedTerms?: b
 const MESSAGES: Record<string, string> = {
   cancelled: "Sign-in with Sojip Skillpath was cancelled.",
   expired: "That sign-in took too long or was started in another browser. Please try again.",
-  failed: "We couldn't sign you in with Sojip Skillpath. Please try again, or sign in with your password.",
+  failed: "We couldn't sign you in with Sojip Skillpath. Please try again.",
+  moved: "Your account now belongs to another institution, but your projects are still in the old one. Contact support and we'll move them.",
   blocked: "This account can't sign in right now. Contact support if you think that's a mistake.",
   terms: "You're new here. Tick the box to accept the Terms and Privacy Policy, then continue with Sojip Skillpath.",
 };

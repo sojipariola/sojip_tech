@@ -13,6 +13,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.core.sign_in_mode import refuse_local_accounts
 from app.legal import TERMS_VERSION
 from app.models.audit_event import SCOPE_SELF
 from app.models.password_reset_token import PasswordResetToken
@@ -54,6 +55,7 @@ _GENERIC_FORGOT_PASSWORD_RESPONSE = MessageResponse(
     "/register",
     response_model=UserRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(refuse_local_accounts)],
 )
 async def register(
     payload: RegisterRequest,
@@ -150,7 +152,7 @@ async def register(
     return user
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(refuse_local_accounts)])
 async def login(
     payload: LoginRequest,
     request: Request,
@@ -204,7 +206,10 @@ async def login(
     return TokenResponse(access_token=token, expires_in=expires_in)
 
 
-@router.post("/forgot-password", response_model=MessageResponse)
+@router.post(
+    "/forgot-password", response_model=MessageResponse,
+    dependencies=[Depends(refuse_local_accounts)],
+)
 async def forgot_password(
     payload: ForgotPasswordRequest,
     request: Request,
@@ -247,7 +252,10 @@ async def forgot_password(
     return _GENERIC_FORGOT_PASSWORD_RESPONSE
 
 
-@router.post("/reset-password", response_model=MessageResponse)
+@router.post(
+    "/reset-password", response_model=MessageResponse,
+    dependencies=[Depends(refuse_local_accounts)],
+)
 async def reset_password(
     payload: ResetPasswordRequest,
     db: AsyncSession = Depends(get_db),
@@ -316,7 +324,10 @@ class ConfirmEmailChangeRequest(BaseModel):
     token: str = Field(..., min_length=10, max_length=200)
 
 
-@router.post("/confirm-email-change", response_model=MessageResponse)
+@router.post(
+    "/confirm-email-change", response_model=MessageResponse,
+    dependencies=[Depends(refuse_local_accounts)],
+)
 async def confirm_email_change_endpoint(
     payload: ConfirmEmailChangeRequest,
     request: Request,

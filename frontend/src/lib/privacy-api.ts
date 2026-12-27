@@ -9,9 +9,12 @@ export type AccountDeletion = {
   github_revocation_requested: boolean;
 };
 
-/** Permanently deletes the signed-in person's account. Needs their password. */
-export const deleteMyAccount = (password: string) =>
-  apiFetch<AccountDeletion>("/users/me", { method: "DELETE", body: { password } });
+/** Permanently deletes the signed-in person's account. Needs their password, or, when
+ *  accounts live at Sojip Skillpath, their email address typed out. */
+export const deleteMyAccount = (password: string, confirmEmail = "") =>
+  apiFetch<AccountDeletion>("/users/me", {
+    method: "DELETE", body: { password, confirm_email: confirmEmail },
+  });
 
 /** An institution admin erasing someone. Needs that person's email typed. */
 export const deletePerson = (userId: string, confirmEmail: string) =>

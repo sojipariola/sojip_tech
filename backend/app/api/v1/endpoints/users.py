@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user, get_tenant_context, get_tenant_db
 from app.core.security import verify_password
+from app.core.sign_in_mode import refuse_local_accounts, skillpath_only
 from app.core.tenant_context import TenantContext
 from app.models.audit_event import SCOPE_SELF
 from app.models.project import Project
@@ -211,7 +212,10 @@ async def export_my_data(
 
 
 class DeleteAccountRequest(BaseModel):
-    password: str
+    # This site's password; or, when accounts live at Sojip Skillpath (and so have no
+    # password here), the account's email address typed out.
+    password: str = ""
+    confirm_email: str = ""
 
 
 @router.delete("/me")
@@ -229,7 +233,13 @@ async def delete_my_account(
     throttle = await throttle_action(
         "delete-account", str(user.id), 8, 900, "attempts to delete this account"
     )
-    if not verify_password(payload.password, user.hashed_password):
+    if skillpath_only():
+        if payload.confirm_email.strip().lower() != user.email.lower():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Type your account's email address exactly to confirm.",
+            )
+    elif not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="That password isn't right."
         )
@@ -287,7 +297,7 @@ class EmailChangeRequest(BaseModel):
     password: str
 
 
-@router.post("/me/email-change")
+@router.post("/me/email-change", dependencies=[Depends(refuse_local_accounts)])
 async def request_my_email_change(
     payload: EmailChangeRequest,
     background_tasks: BackgroundTasks,
