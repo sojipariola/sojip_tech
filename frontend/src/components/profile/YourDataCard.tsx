@@ -1,5 +1,6 @@
 "use client";
 
+import { useSkillpathOnly } from "@/lib/use-skillpath-only";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,8 @@ const errText = (e: unknown) => (e instanceof ApiError ? e.detail : "Something w
 export function YourDataCard() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  // Accounts at Sojip Skillpath have no password here: they confirm with their email instead.
+  const skillpathOnly = useSkillpathOnly() === true;
   const [downloading, setDownloading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
@@ -51,7 +54,7 @@ export function YourDataCard() {
     setDeleting(true);
     setError(null);
     try {
-      await deleteMyAccount(password);
+      await deleteMyAccount(skillpathOnly ? "" : password, skillpathOnly ? password : "");
       toast.success("Your account has been deleted");
       logout();
       router.push("/");
@@ -134,13 +137,20 @@ export function YourDataCard() {
           </ul>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-slate-600 mb-1.5 block">Your password</Label>
+              <Label className="text-xs text-slate-600 mb-1.5 block">
+                {skillpathOnly ? "Your email address" : "Your password"}
+              </Label>
               <Input
-                type="password"
-                autoComplete="current-password"
+                type={skillpathOnly ? "email" : "password"}
+                autoComplete={skillpathOnly ? "off" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              {skillpathOnly && (
+                <p className="mt-1 text-xs text-slate-500">
+                  This deletes your SOJIP Studio account only. Your Sojip Skillpath account stays.
+                </p>
+              )}
             </div>
             <div>
               <Label className="text-xs text-slate-600 mb-1.5 block">

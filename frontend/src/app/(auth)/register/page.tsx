@@ -1,5 +1,6 @@
 "use client";
 
+import { SkillpathOnly } from "@/components/auth/SkillpathOnly";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -48,7 +49,7 @@ const SKILL_TIERS = [
   { value: "expert", label: "Expert" },
 ] as const;
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
   const { user, initialized, login } = useAuthStore();
 
@@ -366,4 +367,9 @@ export default function RegisterPage() {
       )}
     </div>
   );
+}
+
+/** With Sojip Skillpath sign-in on, this page lives on Skillpath (see SkillpathOnly). */
+export default function RegisterPage() {
+  return <SkillpathOnly to="sign-in" fallback={<RegisterForm />} />;
 }

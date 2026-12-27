@@ -1,5 +1,6 @@
 "use client";
 
+import { SkillpathOnly } from "@/components/auth/SkillpathOnly";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -22,7 +23,7 @@ import { ApiError, isBlockCode, type BlockedNotice } from "@/lib/api-client";
 import { getPublicTenants, type TenantOption } from "@/lib/tenant-api";
 import { useAuthStore } from "@/store/authStore";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const { login, loading, user, initialized } = useAuthStore();
 
@@ -221,4 +222,9 @@ export default function LoginPage() {
       )}
     </div>
   );
+}
+
+/** With Sojip Skillpath sign-in on, this page lives on Skillpath (see SkillpathOnly). */
+export default function LoginPage() {
+  return <SkillpathOnly to="sign-in" fallback={<LoginForm />} />;
 }

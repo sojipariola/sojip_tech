@@ -18,14 +18,18 @@ Safety:
   * Only an email Skillpath reports as confirmed is used to find or create the account.
     This site doesn't confirm addresses at sign-up, so an existing account here with that
     address is linked: the person who proved they own the address gets it.
-  * New accounts are created only after the person ticked this site's Terms box (`terms=1`
-    on /start), in the configured open-registration institution, as a student.
+  * Skillpath is the one place accounts live. It sends the person's institution (our tenant
+    slug and name) and their role in it; we apply both at every sign-in, creating the
+    tenant (invite-only) the first time someone from a new institution arrives.
+  * New accounts are created only after the person accepted this site's Terms (`terms=1`
+    on /start; Skillpath's consent page shows them).
   * The session token never appears in a URL: the browser gets a one-time code that works
     for 60 seconds, kept in Redis.
 """
 import hashlib
 import hmac
 import logging
+import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
@@ -45,8 +49,9 @@ from app.core.database import get_db
 from app.core.errors import ensure_access
 from app.core.security import create_access_token, hash_password
 from app.legal import TERMS_VERSION
-from app.models.tenant import REGISTRATION_OPEN, Tenant
-from app.models.user import User
+from app.models.project import Project
+from app.models.tenant import REGISTRATION_INVITE_ONLY, REGISTRATION_OPEN, Tenant
+from app.models.user import ROLES, User
 from app.schemas.auth import TokenResponse
 
 logger = logging.getLogger(__name__)
@@ -57,6 +62,7 @@ _STATE_TTL = timedelta(minutes=10)
 _COOKIE = "sojip_skillpath_sso"
 _COOKIE_PATH = "/api/v1/auth/skillpath"
 _LOGIN_CODE_TTL_SECONDS = 60
+_SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?")
 
 
 def enabled() -> bool:
@@ -158,31 +164,66 @@ async def skillpath_callback(
     if not email or info.get("email_verified") is not True:
         return _front("/login", skillpath="failed")
 
-    tenant = (await db.execute(
-        select(Tenant).where(Tenant.slug == settings.skillpath_sso_tenant)
-    )).scalar_one_or_none()
-    if tenant is None:
-        logger.error("Skillpath sign-in: tenant %r not found", settings.skillpath_sso_tenant)
+    # Skillpath is where accounts live: it says which institution (tenant) the person belongs
+    # to and their role there, and we apply both at every sign-in.
+    # (A Skillpath too old to send them leaves roles alone and uses the configured home
+    # institution, open-registration only, as before.)
+    assigned = bool(info.get("institution_slug"))
+    slug = str(info.get("institution_slug") or settings.skillpath_sso_tenant).strip().lower()
+    if not _SLUG.fullmatch(slug):
+        logger.error("Skillpath sign-in: bad institution slug %r", slug)
         return _front("/login", skillpath="failed")
+    role: str | None = str(info["studio_role"]) if info.get("studio_role") else None
+    if role is not None and role not in ROLES:
+        logger.warning("Skillpath sign-in: unknown role %r, using student", role)
+        role = "student"
+    tenant = (await db.execute(select(Tenant).where(Tenant.slug == slug))).scalar_one_or_none()
+    if tenant is None:
+        # A new institution added in Skillpath: its workspace starts here. Invite-only, so only
+        # people Skillpath assigns to it can get in.
+        name = str(info.get("institution_name") or slug).strip()[:255] or slug
+        tenant = Tenant(name=name, slug=slug, registration_mode=REGISTRATION_INVITE_ONLY)
+        db.add(tenant)
+        await db.flush()
+        logger.info("Skillpath sign-in: created institution %r", slug)
 
     user = (await db.execute(
         select(User).where(User.tenant_id == tenant.id, func.lower(User.email) == email)
     )).scalar_one_or_none()
+    if user is None and assigned:
+        elsewhere = (await db.execute(
+            select(User).where(func.lower(User.email) == email).limit(1)
+        )).scalar_one_or_none()
+        if elsewhere is not None:
+            # Moved to another institution in Skillpath. Their projects belong to the old one,
+            # so moving an account with work is for a platform admin, not a sign-in.
+            has_projects = (await db.execute(
+                select(func.count()).select_from(Project).where(Project.owner_id == elsewhere.id)
+            )).scalar_one()
+            if has_projects:
+                logger.warning("Skillpath sign-in: %s now in %r but has projects elsewhere",
+                               email, slug)
+                return _front("/login", skillpath="moved")
+            elsewhere.tenant_id = tenant.id
+            user = elsewhere
     if user is None:
         if not claims.get("terms"):
             return _front("/register", skillpath="terms")
-        if tenant.registration_mode != REGISTRATION_OPEN or not tenant.is_active:
+        if not assigned and (tenant.registration_mode != REGISTRATION_OPEN or not tenant.is_active):
             return _front("/login", skillpath="failed")
         name = str(info.get("name") or "").strip()[:255] or email.split("@")[0]
         user = User(
             tenant_id=tenant.id, email=email, full_name=name,
-            # No usable password: it signs in through Skillpath (or sets one via "Forgot password").
+            # No usable password: sign-in is through Skillpath.
             hashed_password=hash_password(secrets.token_urlsafe(32)),
-            role="student", skill_tier="beginner",
+            role=role or "student", skill_tier="beginner",
             terms_accepted_at=datetime.now(UTC), terms_version=TERMS_VERSION,
         )
         db.add(user)
-        await db.flush()  # get_db commits when the request succeeds
+    elif role is not None and user.role != role:
+        logger.info("Skillpath sign-in: %s role %s -> %s", email, user.role, role)
+        user.role = role
+    await db.flush()  # get_db commits when the request succeeds
 
     try:
         ensure_access(role=user.role, user_active=user.is_active, tenant_active=tenant.is_active)

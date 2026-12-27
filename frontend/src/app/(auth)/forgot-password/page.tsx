@@ -1,5 +1,6 @@
 "use client";
 
+import { SkillpathOnly } from "@/components/auth/SkillpathOnly";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -19,7 +20,7 @@ import { ApiError } from "@/lib/api-client";
 import { forgotPassword } from "@/lib/auth-api";
 import { getPublicTenants, type TenantOption } from "@/lib/tenant-api";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
   const [tenantSlug, setTenantSlug] = useState("");
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -153,4 +154,9 @@ export default function ForgotPasswordPage() {
       </div>
     </div>
   );
+}
+
+/** With Sojip Skillpath sign-in on, this page lives on Skillpath (see SkillpathOnly). */
+export default function ForgotPasswordPage() {
+  return <SkillpathOnly to="/forgot-password" fallback={<ForgotPasswordForm />} />;
 }

@@ -210,3 +210,100 @@ async def test_deactivated_account_is_blocked(client, db_session, skillpath, hom
     await db_session.flush()
     state, nonce = await _start(client)
     assert (await _callback(client, state, nonce)) == ("/login", {"skillpath": ["blocked"]})
+
+
+# -- Skillpath as the one home for accounts, institutions and roles ------------------------
+
+def _assigned(skillpath, **over):
+    skillpath["data"] = {**skillpath["data"], "studio_role": "student",
+                         "institution_slug": "sso-home", "institution_name": "SSO Home", **over}
+
+
+async def _sign_in(client, terms=True):
+    state, nonce = await _start(client, terms=terms)
+    path, q = await _callback(client, state, nonce)
+    assert path == "/auth/skillpath", (path, q)
+    token = (await client.post(f"{API}/auth/skillpath/exchange",
+                               json={"code": q["code"][0]})).json()["access_token"]
+    return (await client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"})).json()
+
+
+async def test_role_from_skillpath_is_applied_at_every_sign_in(client, db_session, skillpath, home):
+    db_session.add(User(tenant_id=home.id, email="kim@example.com", full_name="Kim",
+                        hashed_password=hash_password("whatever-1"), role="student",
+                        skill_tier="beginner"))
+    await db_session.flush()
+    _assigned(skillpath, studio_role="teacher")
+    assert (await _sign_in(client))["role"] == "teacher"
+    _assigned(skillpath, studio_role="innovator")
+    assert (await _sign_in(client))["role"] == "innovator"
+
+
+async def test_old_skillpath_without_roles_leaves_the_role_alone(client, db_session, skillpath, home):
+    db_session.add(User(tenant_id=home.id, email="kim@example.com", full_name="Kim",
+                        hashed_password=hash_password("whatever-1"), role="admin",
+                        skill_tier="beginner"))
+    await db_session.flush()
+    assert (await _sign_in(client))["role"] == "admin"
+
+
+async def test_new_institution_from_skillpath_gets_an_invite_only_workspace(
+        client, db_session, skillpath, home):
+    _assigned(skillpath, studio_role="teacher", institution_slug="hill-school",
+              institution_name="Hill School")
+    me = await _sign_in(client)
+    assert me["role"] == "teacher"
+    tenant = (await db_session.execute(select(Tenant).where(Tenant.slug == "hill-school"))).scalar_one()
+    assert tenant.name == "Hill School" and tenant.registration_mode == REGISTRATION_INVITE_ONLY
+    user = (await db_session.execute(select(User).where(User.email == "kim@example.com"))).scalar_one()
+    assert user.tenant_id == tenant.id
+
+
+async def test_assigned_people_join_an_invite_only_institution(client, db_session, skillpath, home):
+    home.registration_mode = REGISTRATION_INVITE_ONLY
+    await db_session.flush()
+    _assigned(skillpath)
+    assert (await _sign_in(client))["role"] == "student"
+
+
+async def test_moving_institution_moves_an_account_without_projects(client, db_session, skillpath, home):
+    db_session.add(User(tenant_id=home.id, email="kim@example.com", full_name="Kim",
+                        hashed_password=hash_password("whatever-1"), role="student",
+                        skill_tier="beginner"))
+    await db_session.flush()
+    _assigned(skillpath, institution_slug="hill-school", institution_name="Hill School")
+    await _sign_in(client, terms=False)  # an existing account: no Terms step
+    rows = (await db_session.execute(
+        select(User.tenant_id).where(func.lower(User.email) == "kim@example.com"))).scalars().all()
+    hill = (await db_session.execute(select(Tenant.id).where(Tenant.slug == "hill-school"))).scalar_one()
+    assert rows == [hill]
+
+
+async def test_moving_institution_refuses_an_account_with_projects(client, db_session, skillpath, home):
+    from app.models.project import Project
+    kim = User(tenant_id=home.id, email="kim@example.com", full_name="Kim",
+               hashed_password=hash_password("whatever-1"), role="student", skill_tier="beginner")
+    db_session.add(kim)
+    await db_session.flush()
+    db_session.add(Project(tenant_id=home.id, owner_id=kim.id, name="Mine", slug="mine"))
+    await db_session.flush()
+    _assigned(skillpath, institution_slug="hill-school", institution_name="Hill School")
+    state, nonce = await _start(client)
+    assert (await _callback(client, state, nonce)) == ("/login", {"skillpath": ["moved"]})
+
+
+async def test_bad_institution_slug_is_refused(client, skillpath, home):
+    _assigned(skillpath, institution_slug="../../etc")
+    state, nonce = await _start(client, terms=True)
+    assert (await _callback(client, state, nonce)) == ("/login", {"skillpath": ["failed"]})
+
+
+async def test_own_passwords_and_role_editing_are_off_while_skillpath_is_on(
+        client, db_session, skillpath, home):
+    for path, body in [("/auth/login", {"email": "a@example.com", "password": "x" * 10,
+                                        "tenant_slug": "sso-home"}),
+                       ("/auth/register", {}), ("/auth/forgot-password", {"email": "a@example.com"}),
+                       ("/auth/reset-password", {})]:
+        r = await client.post(f"{API}{path}", json=body)
+        assert r.status_code == 410, (path, r.status_code, r.text)
+        assert "Skillpath" in r.json()["detail"]

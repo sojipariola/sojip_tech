@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user, get_tenant_context, get_tenant_db
 from app.core.security import hash_password
+from app.core.sign_in_mode import refuse_local_accounts, refuse_role_change
 from app.core.tenant_context import TenantContext
 from app.models.audit_event import SCOPE_INSTITUTION, SCOPE_PLATFORM, AuditEvent
 from app.models.tenant import REGISTRATION_MODES, Tenant
@@ -95,6 +96,7 @@ async def create_user(
     """Create an account in this institution, in any role — this is how
     teachers and other admins come to exist (they can't self-register)."""
     _require_admin(ctx)
+    refuse_local_accounts()  # with Skillpath sign-in, accounts are created there
     validate_role_and_tier(payload.role, payload.skill_tier)
 
     exists = (await db.execute(
@@ -130,6 +132,10 @@ async def update_user(
     A deactivated user is locked out on their very next request."""
     _require_admin(ctx)
     target = await _user_in_tenant(db, ctx, user_id)
+    if payload.role is not None and payload.role != target.role:
+        refuse_role_change()
+    if payload.email is not None and str(payload.email).strip() != target.email:
+        refuse_local_accounts()
     before = {"role": target.role, "skill_tier": target.skill_tier, "is_active": target.is_active}
     await apply_user_update(
         db, actor=actor, target=target,
@@ -178,6 +184,7 @@ async def issue_reset_link_for_user(
     """Help someone who's locked out. With no email provider wired in yet,
     the admin relays the link (single-use, expires in an hour)."""
     _require_admin(ctx)
+    refuse_local_accounts()
     target = await _user_in_tenant(db, ctx, user_id)
     if target.is_platform_admin and not actor.is_platform_admin:
         raise HTTPException(

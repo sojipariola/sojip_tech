@@ -1,5 +1,7 @@
 "use client";
 
+import { SKILLPATH_URL } from "@/lib/links";
+import { useSkillpathOnly } from "@/lib/use-skillpath-only";
 import { FormEvent, useState } from "react";
 import { Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +25,7 @@ export function AccountDetailsCard() {
   const [sending, setSending] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const skillpathOnly = useSkillpathOnly() === true;
 
   if (!user) return null;
   const nameChanged = name.trim().replace(/\s+/g, " ") !== user.full_name;
@@ -71,6 +74,19 @@ export function AccountDetailsCard() {
         </Button>
       </form>
 
+      {skillpathOnly ? (
+        <div className="mt-8 pt-6 border-t border-slate-200">
+          <div className="text-sm font-medium text-slate-900">Email, password and role</div>
+          <p className="text-sm text-slate-500 mt-0.5">
+            You sign in with <strong className="text-slate-700">{user.email}</strong> through your Sojip
+            Skillpath account. Change your email or password there; your role and institution are set
+            there too.
+          </p>
+          <Button asChild variant="outline" className="mt-3">
+            <a href={`${SKILLPATH_URL}/account`}>Manage your account on Sojip Skillpath ↗</a>
+          </Button>
+        </div>
+      ) : (
       <div className="mt-8 pt-6 border-t border-slate-200">
         <div className="text-sm font-medium text-slate-900">Email address</div>
         <p className="text-sm text-slate-500 mt-0.5">
@@ -110,6 +126,7 @@ export function AccountDetailsCard() {
           </form>
         )}
       </div>
+      )}
     </div>
   );
 }
